@@ -147,6 +147,13 @@ assembled from them. The cache takes 12 bytes per pair (about
 factorization, in the \code{fastkcv.max_gb} budget (see \code{\link[=kcv_engine]{kcv_engine()}}).
 }
 
+The choice counts operations, not their speed. In benchmarks on uniform
+and clustered locations (n = 1,000 to 10,000) it picked the faster
+strategy everywhere except with a multithreaded BLAS, a large n and few
+\code{targets} (n = 10,000, 500 targets, \eqn{m} about 140: shared pairs took
+1.7 times as long as per point with OpenBLAS); the per-point strategy
+would have been 8 times slower there with the reference BLAS.
+
 Each point also needs a Cholesky factorization of \eqn{Q_{II}}
 (\eqn{m^3 / 3} operations). Since \eqn{m} grows with the area of the
 buffer, large radii are expensive at large \eqn{n}; \code{targets} restricts

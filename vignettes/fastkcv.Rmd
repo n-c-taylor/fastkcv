@@ -250,12 +250,12 @@ simulated data (exponential model with a nugget, random folds), from the
 benchmark scripts in the package sources (`inst/bench/`). Each cell gives
 fastkcv's time, then `krige.cv()`'s time and the speed-up.
 
-| n      | LOO                  | 10-fold             | 5-fold              |
-|-------:|:---------------------|:--------------------|:--------------------|
-| 1,000  | 0.06; 67 (1,100x)    | 0.06; 1.4 (21x)     | 0.07; 0.8 (12x)     |
-| 2,000  | 0.25; 368 (1,500x)   | 0.27; 7.7 (28x)     | 0.29; 5.7 (19x)     |
-| 5,000  | 2.1; ~3,500 (~1,700x)\* | 2.4; 112 (47x)  | 2.6; 85 (32x)       |
-| 10,000 | 13; --               | 15; --              | 17; --              |
+| n      | LOO                    | 10-fold          | 5-fold           |
+|-------:|:-----------------------|:-----------------|:-----------------|
+| 1,000  | 0.07; 68 (1,000x)      | 0.07; 1.4 (19x)  | 0.08; 0.8 (11x)  |
+| 2,000  | 0.28; 391 (1,400x)     | 0.32; 8.5 (27x)  | 0.34; 6.7 (19x)  |
+| 5,000  | 2.5; ~4,000 (~1,600x)\* | 2.8; 127 (45x)   | 3.3; 98 (29x)    |
+| 10,000 | 15; --                 | 17; --           | 20; --           |
 
 \* Not run: predicted from the smaller n. "--": `krige.cv()` not run
 (predicted above 10 minutes).
@@ -264,8 +264,16 @@ The speed-up is largest for leave-one-out and shrinks as the folds become
 fewer and larger. A refit of k folds costs about k factorizations of size
 n (k - 1) / k, while fastkcv's single factorization dominates its own time
 for all but a few large folds (each fold of size m adds about m^2 n
-operations; at n = 3,000, the 2 folds of 2-fold cross-validation take about
-as long as the factorization, 10 folds a fifth of it).
+operations). Against a competent refit (one Cholesky factorization of the
+remaining data per fold and one solve for all right-hand sides, rather
+than gstat's general-purpose code), fastkcv stops winning at 2 folds: with
+OpenBLAS the refit took 0.46 to 0.94 times fastkcv's time for 2 folds at
+n = 250 to 10,000, while fastkcv was 1.1 to 1.5 times faster for 3 folds,
+1.5 to 2.5 times for 5 and 2.7 to 5.8 times for 10. With the
+reference BLAS the refit took 0.38 to 0.52 times fastkcv's time for 2
+folds, about the same time for 3 (0.95 to 1.2 times) and 2.1 to 2.9 and
+4.5 to 5.8 times as long for 5 and 10 folds. For 2-fold
+cross-validation a plain refit is therefore the better tool.
 
 fastkcv computes exact global kriging. `krige.cv()` with a local
 neighborhood (`nmax`) solves a different, approximate kriging system of
@@ -280,9 +288,9 @@ number of folds: local leave-one-out took 58 s at n = 4,000, against
 0.9 s for fastkcv (OpenBLAS, 4 threads) and 24 s with the reference BLAS.
 DiceKriging, which uses the same closed-form leave-one-out formulas, is
 compared in the section "Related packages". With the reference BLAS every
-method is slower, and fastkcv's
-gain over `krige.cv()` is still about 600x for leave-one-out at
-n = 1,000 and 2.5x to 6x for 5 to 10 folds at n = 1,000 to 5,000. At
+method is slower, and fastkcv's gain over `krige.cv()` is still about
+580x for leave-one-out at n = 1,000 and 2.3x to 6x for 5 to 10 folds at
+n = 1,000 to 5,000, but for 2 folds `krige.cv()` is faster from n = 500. At
 n = 20,000, `kcv()` takes about 110 seconds.
 
 Several responses share the factorization. At n = 5,000 (OpenBLAS), 100
@@ -351,14 +359,17 @@ and also returns the covariance matrices of the cross-validation errors,
 which fastkcv does not. DiceKriging works with tensor-product kernels on a
 design matrix rather than gstat variogram models on spatial data. From the
 same covariance matrix, with or without a nugget, the two give the same
-variances to about 1e-15 and predictions to about 1e-13. The exception is the smoother
-`matern5_2` kernel without a nugget and with the trend re-estimated: its
-covariance matrix is badly conditioned, and the predictions agree only to
-between 1e-9 and 1e-7. On leave-one-out without a nugget, fastkcv is 1.6
-to 4.1 times faster end to end (model setup plus leave-one-out) with
-OpenBLAS and 1.4 to 2.1 times with the reference BLAS; on the
-leave-one-out step alone the two are about level (0.9 to 1.8 times with
-OpenBLAS, 0.75 to 0.9 times with the reference BLAS).
+variances to about 1e-15 and predictions to within 6e-12. The exception
+is the smoother `matern5_2` kernel without a nugget and with the trend
+re-estimated: its covariance matrix is badly conditioned, and the
+predictions agree only to between 1e-8 and 2e-7. For leave-one-out and
+5- and 10-fold cross-validation, with and without a nugget (n = 250 to
+5,000), fastkcv is 1.3 to 3.5 times faster end to end (model setup plus
+cross-validation) with OpenBLAS and 0.9 to 2.0 times with the reference
+BLAS. The cross-validation step alone is faster in DiceKriging, which
+starts from the factorization that `km()` has already done: fastkcv,
+which factorizes, takes 0.8 to 2.4 times as long with OpenBLAS and 1.2 to
+2.1 times with the reference BLAS.
 
 spmodel fits spatial linear models with its own covariance families
 (including a nugget and anisotropy) and computes exact leave-one-out
@@ -366,10 +377,17 @@ spmodel fits spatial linear models with its own covariance families
 `folds_index`) from one inverse of the covariance matrix, updated for each
 fold, with the trend re-estimated by generalized least squares. Above
 n = 5,000 it switches to local approximations by default. It reports
-bias, MSPE, RMSPE, the squared correlation and interval coverage. spmodel
-also exports a function named `kcv()`: when both packages are attached,
-the one attached last masks the other, so call `fastkcv::kcv()` or
-`spmodel::kcv()` explicitly. Given a fitted spmodel model, fastkcv's
+bias, MSPE, RMSPE, the squared correlation and interval coverage. With
+fixed covariance parameters, `splm()` followed by `loocv()` or `kcv()`
+agrees with fastkcv to 2e-11 and, with standard errors, takes 17 to 54
+times as long for 5- and 10-fold and 310 to 380 times as long for
+leave-one-out (OpenBLAS, n = 250 to 5,000; 12 to 21 and 38 to 90 times
+with predictions only), 7 to 17 and 26 to 210 times with the reference
+BLAS.
+
+spmodel also exports a function named `kcv()`: when both packages are
+attached, the one attached last masks the other, so call `fastkcv::kcv()`
+or `spmodel::kcv()` explicitly. Given a fitted spmodel model, fastkcv's
 `kcv()` stops with a pointer to `spmodel::kcv()`.
 
 For computer experiments, hetGP (`LOO_preds()`, for homoscedastic and
