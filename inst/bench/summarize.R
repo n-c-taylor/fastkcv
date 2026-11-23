@@ -10,7 +10,14 @@ read_all <- function(name) {
   files <- list.files(results_dir, sprintf("^%s-(openblas|refblas)\\.csv$", name),
     full.names = TRUE)
   if (!length(files)) return(NULL)
-  do.call(rbind, lapply(files, utils::read.csv, stringsAsFactors = FALSE))
+  dfs <- lapply(files, utils::read.csv, stringsAsFactors = FALSE)
+  # The two BLAS runs of a script may come from versions with different
+  # columns; missing ones are filled with NA.
+  cols <- unique(unlist(lapply(dfs, names)))
+  do.call(rbind, lapply(dfs, function(d) {
+    d[setdiff(cols, names(d))] <- NA
+    d[cols]
+  }))
 }
 
 lines <- character()
@@ -127,6 +134,12 @@ if (!is.null(b)) {
 # 6. The automatic pairs/points rule.
 a <- read_all("auto-rule")
 if (!is.null(a)) {
+  # A strategy skipped at the time cap counts with its predicted time.
+  if (!is.null(a$points_predicted_s)) {
+    a$pairs_s <- ifelse(is.na(a$pairs_s), a$pairs_predicted_s, a$pairs_s)
+    a$points_s <- ifelse(is.na(a$points_s), a$points_predicted_s,
+      a$points_s)
+  }
   a$auto_s <- ifelse(a$auto == "pairs", a$pairs_s, a$points_s)
   a$best_s <- pmin(a$pairs_s, a$points_s)
   a$loss <- round(a$auto_s / a$best_s - 1, 2)
@@ -137,7 +150,9 @@ if (!is.null(a)) {
     "pairs_s", "points_s", "auto", "faster", "loss")]
   for (col in c("pairs_s", "points_s", "mean_m")) a[[col]] <- sig(a[[col]])
   emit("Automatic pairs/points choice", a,
-    "cost_ratio = cost_points / cost_pairs (auto picks pairs when > 1); loss = time of auto's pick / faster - 1.")
+    paste("cost_ratio = cost_points / cost_pairs (auto picks pairs when > 1);",
+      "loss = time of auto's pick / faster - 1; a strategy skipped at the",
+      "time cap counts with its predicted time."))
 }
 
 # 7. Several responses from one factorization.

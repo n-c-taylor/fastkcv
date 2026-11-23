@@ -18,7 +18,8 @@
 # choice on the cheaper runs).
 #
 # Writes results/auto-rule-<blas>.csv; summarize.R reports where auto picks
-# the slower strategy and by how much, per BLAS.
+# the slower strategy and by how much, per BLAS. A strategy predicted to
+# take longer than FASTKCV_BENCH_CAP (600 s) is skipped (time NA).
 # See common.R for how to run it.
 
 source(file.path("inst", "bench", "common.R"))
@@ -81,6 +82,23 @@ rule_costs <- function(coords, r, targets) {
     mean_m = mean(m), max_m = max(m))
 }
 
+# Times one strategy, unless its time predicted from the seconds per flop
+# of its previous run exceeds the cap (then time = NA and the prediction is
+# recorded, as in the other scripts). Under the reference BLAS the points
+# strategy on the clustered design would otherwise take hours per cell.
+cap <- bench_cap()
+rate <- c(pairs = NA_real_, points = NA_real_)
+timed <- function(method, cost, p, y, r, tg) {
+  pred <- cost * rate[[method]]
+  if (!is.na(pred) && pred > cap) {
+    return(list(time = NA_real_, pred = pred, res = NULL))
+  }
+  t <- time_expr(res <- fastkcv:::run_buffer_prepared(p, y, r, tg,
+    method = method), quick = 1)
+  rate[[method]] <<- t$time / cost
+  list(time = t$time, pred = pred, res = res)
+}
+
 rows <- list()
 for (design in c("uniform", "clustered")) for (n in ns) {
   d <- if (design == "uniform") sim_data(n) else clustered_data(n)
@@ -96,23 +114,31 @@ for (design in c("uniform", "clustered")) for (n in ns) {
     message(sprintf("%s, n = %d, r = %g, targets = %d", design, n, r,
       length(targets)))
     cs <- rule_costs(coords, r, targets)
-    tpa <- time_expr(a <- fastkcv:::run_buffer_prepared(p, y, r, tg,
-      method = "pairs"), quick = 1)
-    tpo <- time_expr(b <- fastkcv:::run_buffer_prepared(p, y, r, tg,
-      method = "points"), quick = 1)
+    tpa <- timed("pairs", cs$cost_pairs, p, y, r, tg)
+    tpo <- timed("points", cs$cost_points, p, y, r, tg)
     auto_r <- if (cs$cost_pairs < cs$cost_points) "pairs" else "points"
-    auto_cpp <- if (min(tpa$time, tpo$time) < 5) {
+    times <- c(tpa$time, tpo$time)
+    auto_cpp <- if (any(!is.na(times)) && min(times, na.rm = TRUE) < 5) {
       fastkcv:::run_buffer_prepared(p, y, r, tg)$method
     } else {
       NA_character_
     }
     rows[[length(rows) + 1]] <- data.frame(
-      design = design, n = n, target_m = m, radius = r, n_targets = length(targets),
-      mean_m = cs$mean_m, max_m = cs$max_m, pairs = cs$pairs, cost_pairs = cs$cost_pairs,
+      design = design, n = n, target_m = m, radius = r,
+      n_targets = length(targets), mean_m = cs$mean_m, max_m = cs$max_m,
+      pairs = cs$pairs, cost_pairs = cs$cost_pairs,
       cost_points = cs$cost_points, pairs_s = tpa$time, points_s = tpo$time,
+      pairs_predicted_s = tpa$pred, points_predicted_s = tpo$pred,
       auto = auto_r, auto_cpp = auto_cpp,
-      faster = if (tpa$time < tpo$time) "pairs" else "points",
-      max_abs_diff = max(abs(a$pred - b$pred), abs(a$var - b$var))
+      faster = if (all(is.na(times))) {
+        NA_character_
+      } else if (is.na(tpo$time) || isTRUE(tpa$time < tpo$time)) {
+        "pairs"
+      } else {
+        "points"
+      },
+      max_abs_diff = if (is.null(tpa$res) || is.null(tpo$res)) NA else
+        max(abs(tpa$res$pred - tpo$res$pred), abs(tpa$res$var - tpo$res$var))
     )
   }
   rm(p)
