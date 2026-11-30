@@ -60,8 +60,9 @@ First release.
   orthonormal trend basis at least 1e-6; see
   [`?kcv_engine`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)).
 - [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) given
-  a fitted spmodel model points to `spmodel::kcv()`, which has the same
-  name.
+  a fitted spmodel model points to
+  [`spmodel::kcv()`](https://usepa.github.io/spmodel/reference/kcv.html),
+  which has the same name.
 - Ordinary and universal kriging estimate the trend in an orthonormal
   basis of the trend matrix, so trends in large raw coordinates (such as
   a quadratic trend in UTM meters) stay accurate.

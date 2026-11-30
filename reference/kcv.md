@@ -187,6 +187,13 @@ Two strategies are used, whichever needs fewer operations:
   budget (see
   [`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)).
 
+The choice counts operations, not their speed. In benchmarks on uniform
+and clustered locations (n = 1,000 to 10,000) it picked the faster
+strategy everywhere except with a multithreaded BLAS, a large n and few
+`targets` (n = 10,000, 500 targets, \\m\\ about 140: shared pairs took
+1.7 times as long as per point with OpenBLAS); the per-point strategy
+would have been 8 times slower there with the reference BLAS.
+
 Each point also needs a Cholesky factorization of \\Q\_{II}\\ (\\m^3 /
 3\\ operations). Since \\m\\ grows with the area of the buffer, large
 radii are expensive at large \\n\\; `targets` restricts the predictions
@@ -244,7 +251,8 @@ small nugget usually restores the accuracy.
 spmodel also exports a function `kcv()`, for its fitted models. When
 both packages are attached, the one attached last masks the other; call
 `fastkcv::kcv()` explicitly. Given a fitted spmodel model, this `kcv()`
-stops with a pointer to `spmodel::kcv()`.
+stops with a pointer to
+[`spmodel::kcv()`](https://usepa.github.io/spmodel/reference/kcv.html).
 
 ## Examples
 

@@ -219,7 +219,13 @@ roughly \(2 \bar m n^2\) in total) and each \(Q_{II}\) is
 assembled from them. The cache takes 12 bytes per pair (about
 \(24 \bar m n\) bytes) and is used only if it fits, together with the
 factorization, in the <code>fastkcv.max_gb</code> budget (see <code><a href="kcv_engine.html">kcv_engine()</a></code>).</p></li>
-</ul><p>Each point also needs a Cholesky factorization of \(Q_{II}\)
+</ul><p>The choice counts operations, not their speed. In benchmarks on uniform
+and clustered locations (n = 1,000 to 10,000) it picked the faster
+strategy everywhere except with a multithreaded BLAS, a large n and few
+<code>targets</code> (n = 10,000, 500 targets, \(m\) about 140: shared pairs took
+1.7 times as long as per point with OpenBLAS); the per-point strategy
+would have been 8 times slower there with the reference BLAS.</p>
+<p>Each point also needs a Cholesky factorization of \(Q_{II}\)
 (\(m^3 / 3\) operations). Since \(m\) grows with the area of the
 buffer, large radii are expensive at large \(n\); <code>targets</code> restricts
 the predictions to a sample of points, at a proportional saving. These
@@ -270,7 +276,7 @@ coincident locations; a small nugget usually restores the accuracy.</p>
 <p>spmodel also exports a function <code>kcv()</code>, for its fitted models. When
 both packages are attached, the one attached last masks the other; call
 <code>fastkcv::kcv()</code> explicitly. Given a fitted spmodel model, this <code>kcv()</code>
-stops with a pointer to <code>spmodel::kcv()</code>.</p>
+stops with a pointer to <code><a href="https://usepa.github.io/spmodel/reference/kcv.html" class="external-link">spmodel::kcv()</a></code>.</p>
     </div>
 
     <div class="section level2">

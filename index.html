@@ -125,22 +125,22 @@
 <tbody>
 <tr>
 <td align="right">1,000</td>
-<td align="left">0.06 / 67 (1,100x)</td>
-<td align="left">0.07 / 0.8 (12x)</td>
+<td align="left">0.07 / 68 (1,000x)</td>
+<td align="left">0.08 / 0.8 (11x)</td>
 </tr>
 <tr>
 <td align="right">2,000</td>
-<td align="left">0.25 / 368 (1,500x)</td>
-<td align="left">0.29 / 5.7 (19x)</td>
+<td align="left">0.28 / 391 (1,400x)</td>
+<td align="left">0.34 / 6.7 (19x)</td>
 </tr>
 <tr>
 <td align="right">5,000</td>
-<td align="left">2.1 / not run</td>
-<td align="left">2.6 / 85 (32x)</td>
+<td align="left">2.5 / not run</td>
+<td align="left">3.3 / 98 (29x)</td>
 </tr>
 </tbody>
 </table>
-<p>The gain is largest for leave-one-out and smallest for a few large folds. <code><a href="reference/kcv.html">kcv()</a></code> handles n = 20,000 in about two minutes.</p>
+<p>The gain is largest for leave-one-out and smallest for a few large folds: with only 2 folds, refitting each fold with a Cholesky factorization is faster. <code><a href="reference/kcv.html">kcv()</a></code> handles n = 20,000 in about two minutes.</p>
 <p>The vignette (<code><a href="articles/fastkcv.html">vignette("fastkcv")</a></code>) covers the fold designs, buffered leave-one-out, precomputed covariance matrices, and the performance and memory notes.</p>
 </div>
 <div class="section level2">

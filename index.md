@@ -79,13 +79,15 @@ seconds; from the scripts in `inst/bench/`):
 
 | n | LOO: fastkcv / [`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html) | 5-fold: fastkcv / [`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html) |
 |---:|:---|:---|
-| 1,000 | 0.06 / 67 (1,100x) | 0.07 / 0.8 (12x) |
-| 2,000 | 0.25 / 368 (1,500x) | 0.29 / 5.7 (19x) |
-| 5,000 | 2.1 / not run | 2.6 / 85 (32x) |
+| 1,000 | 0.07 / 68 (1,000x) | 0.08 / 0.8 (11x) |
+| 2,000 | 0.28 / 391 (1,400x) | 0.34 / 6.7 (19x) |
+| 5,000 | 2.5 / not run | 3.3 / 98 (29x) |
 
 The gain is largest for leave-one-out and smallest for a few large
-folds. [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md)
-handles n = 20,000 in about two minutes.
+folds: with only 2 folds, refitting each fold with a Cholesky
+factorization is faster.
+[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) handles
+n = 20,000 in about two minutes.
 
 The vignette
 ([`vignette("fastkcv")`](https://n-c-taylor.github.io/fastkcv/articles/fastkcv.md))
