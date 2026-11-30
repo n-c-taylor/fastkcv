@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">fastkcv</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,9 +73,9 @@
 <li>Leave-one-out, k-fold and buffered (spatial) leave-one-out cross-validation for simple, ordinary and universal kriging.</li>
 <li>gstat variogram models <code>Nug</code>, <code>Exp</code>, <code>Sph</code>, <code>Gau</code>, <code>Mat</code>, <code>Ste</code>, <code>Cir</code>, <code>Pen</code>, <code>Bes</code>, <code>Wav</code> and <code>Hol</code>, nested sums of them and 2D geometric anisotropy. data.frame, <code>sf</code> and <code>sp</code> data.</li>
 <li>Random, spatial block and k-means fold builders, and <code><a href="reference/kcv_metrics.html">kcv_metrics()</a></code> to compare fold designs (RMSE, bias, z-scores, interval coverage).</li>
-<li>Several responses at the same locations (<code>cbind(z1, z2) ~ 1</code>, or <code>kcv_run(prepared, y = )</code>) cross-validated from one factorization.</li>
 <li>
-<code><a href="reference/kcv_prepare.html">kcv_prepare()</a></code> / <code><a href="reference/kcv_prepare.html">kcv_run()</a></code> to factorize once and run many fold schemes; <code><a href="reference/kcv_engine.html">kcv_engine()</a></code> for a precomputed covariance matrix.</li>
+<code><a href="reference/kcv_prepare.html">kcv_prepare()</a></code> factorizes once and returns a prepared object; <code><a href="reference/kcv_prepare.html">kcv_run()</a></code> runs any number of fold schemes on it. <code><a href="reference/kcv_engine.html">kcv_engine()</a></code> does the same from a precomputed covariance matrix.</li>
+<li>Several responses at the same locations, cross-validated from one factorization: a matrix left-hand side (<code>cbind(z1, z2) ~ 1</code>), or new responses for a prepared object (<code>kcv_run(prepared, y = )</code>).</li>
 </ul>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
@@ -140,18 +140,18 @@
 </tr>
 </tbody>
 </table>
-<p>The gain is largest for leave-one-out and smallest for a few large folds: with only 2 folds, refitting each fold with a Cholesky factorization is faster. <code><a href="reference/kcv.html">kcv()</a></code> handles n = 20,000 in about two minutes.</p>
+<p>The gain is largest for leave-one-out and smallest for a few large folds: with only 2 folds, refitting each fold with a Cholesky factorization is faster. <code><a href="reference/kcv.html">kcv()</a></code> handles n = 20,000 in about 105 seconds (OpenBLAS).</p>
 <p>The vignette (<code><a href="articles/fastkcv.html">vignette("fastkcv")</a></code>) covers the fold designs, buffered leave-one-out, precomputed covariance matrices, and the performance and memory notes.</p>
 </div>
 <div class="section level2">
 <h2 id="scope">Scope<a class="anchor" aria-label="anchor" href="#scope"></a>
 </h2>
-<p>Global kriging only: every observation is in the kriging neighborhood. Local neighborhoods (<code>nmax</code>, <code>nmin</code>, <code>maxdist</code>), block kriging, unbounded variograms, geographic coordinates and re-fitting the variogram in each fold are not supported, and give an error. Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before anything is allocated.</p>
+<p>Global kriging only: every observation is in the kriging neighborhood. Local neighborhoods (<code>nmax</code>, <code>nmin</code>, <code>maxdist</code>), block kriging, unbounded variograms and geographic coordinates are not supported and give an error. The variogram is not refitted in each fold. Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before anything is allocated.</p>
 </div>
 <div class="section level2">
 <h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
 </h2>
-<p>fastkcv is a companion to gstat, not a fork or a replacement: <code><a href="reference/kcv.html">kcv()</a></code> takes the inputs of <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> and returns its output, and fitting variograms and kriging new locations stay with gstat. DiceKriging and spmodel also compute exact closed-form cross-validation, for their own models and inputs; blockCV and spatialsample build spatial folds that can be passed to <code>kcv_run(folds = )</code>. The vignette’s section “Related packages” compares them in detail. spmodel also exports a function <code><a href="reference/kcv.html">kcv()</a></code>: with both attached, call <code><a href="reference/kcv.html">fastkcv::kcv()</a></code>.</p>
+<p>fastkcv is a companion to gstat, not a fork or a replacement: <code><a href="reference/kcv.html">kcv()</a></code> takes the inputs of <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> and returns its output, and fitting variograms and kriging new locations stay with gstat. DiceKriging and spmodel also compute exact closed-form cross-validation, for their own models and inputs. blockCV and spatialsample build spatial folds; blockCV’s fold vectors (<code>folds_ids</code>) can be passed to <code>kcv_run(folds = )</code>, while spatialsample returns resampling objects. The vignette’s section “Related packages” compares them in detail. spmodel also exports a function <code><a href="reference/kcv.html">kcv()</a></code>: with both attached, call <code><a href="reference/kcv.html">fastkcv::kcv()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="use-of-ai-tools">Use of AI tools<a class="anchor" aria-label="anchor" href="#use-of-ai-tools"></a>

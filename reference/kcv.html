@@ -19,7 +19,7 @@ warning says so (see &quot;Ill-conditioned covariance matrices&quot;)."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">fastkcv</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -202,9 +202,10 @@ factorization, and the error message gives a batch size that fits.</p>
 <p>With <code>buffer = r</code>, observation \(i\) is held out together with every
 observation within Euclidean distance \(r\) of it (distance
 \(\le r\), computed on the coordinates as given, without any variogram
-anisotropy), and only \(i\) is predicted and reported. This removes the
-spatially correlated neighbors that make ordinary leave-one-out
-optimistic. <code>buffer = 0</code> gives ordinary leave-one-out exactly.</p>
+anisotropy), and only \(i\) is predicted and reported. The scores then
+describe prediction at least \(r\) away from the data rather than at
+the spacing of the sample, which is what ordinary leave-one-out measures.
+<code>buffer = 0</code> gives ordinary leave-one-out exactly.</p>
 <p>Hold-out sets of neighboring points overlap, so each point is a separate
 kriging problem, solved from the same factorization with a hold-out set
 \(I\) of size \(m\), which needs the block \(Q_{II}\) of the
@@ -230,10 +231,10 @@ would have been 8 times slower there with the reference BLAS.</p>
 buffer, large radii are expensive at large \(n\); <code>targets</code> restricts
 the predictions to a sample of points, at a proportional saving. These
 computations consist of many small matrix operations, which a
-multithreaded BLAS does not speed up and can slow down: with OpenBLAS,
-setting the environment variable <code>OPENBLAS_NUM_THREADS=1</code> before starting
-R is usually as fast or faster. Use <code><a href="kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="kcv_prepare.html">kcv_run()</a></code> to try
-several radii from one factorization.</p>
+multithreaded BLAS does not speed up; with OpenBLAS, one thread (the
+environment variable <code>OPENBLAS_NUM_THREADS=1</code>, set before starting R) can
+be faster. Use <code><a href="kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="kcv_prepare.html">kcv_run()</a></code> to try several radii from
+one factorization.</p>
 <p>An error names the first point that cannot be predicted: a buffer that
 holds out every observation, or (universal kriging) one that removes all
 observations that identify the trend, for example every observation of

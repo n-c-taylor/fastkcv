@@ -163,8 +163,9 @@ that fits.
 With `buffer = r`, observation \\i\\ is held out together with every
 observation within Euclidean distance \\r\\ of it (distance \\\le r\\,
 computed on the coordinates as given, without any variogram anisotropy),
-and only \\i\\ is predicted and reported. This removes the spatially
-correlated neighbors that make ordinary leave-one-out optimistic.
+and only \\i\\ is predicted and reported. The scores then describe
+prediction at least \\r\\ away from the data rather than at the spacing
+of the sample, which is what ordinary leave-one-out measures.
 `buffer = 0` gives ordinary leave-one-out exactly.
 
 Hold-out sets of neighboring points overlap, so each point is a separate
@@ -199,9 +200,8 @@ Each point also needs a Cholesky factorization of \\Q\_{II}\\ (\\m^3 /
 radii are expensive at large \\n\\; `targets` restricts the predictions
 to a sample of points, at a proportional saving. These computations
 consist of many small matrix operations, which a multithreaded BLAS does
-not speed up and can slow down: with OpenBLAS, setting the environment
-variable `OPENBLAS_NUM_THREADS=1` before starting R is usually as fast
-or faster. Use
+not speed up; with OpenBLAS, one thread (the environment variable
+`OPENBLAS_NUM_THREADS=1`, set before starting R) can be faster. Use
 [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
 and
 [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)

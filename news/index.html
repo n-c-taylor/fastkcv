@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">fastkcv</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,28 +39,100 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.1.0" id="fastkcv-010">fastkcv 0.1.0<a class="anchor" aria-label="anchor" href="#fastkcv-010"></a></h2>
-<p>First release.</p>
-<ul><li>
-<code><a href="../reference/kcv.html">kcv()</a></code>: exact leave-one-out and k-fold cross-validation for global simple, ordinary and universal kriging from one factorization of the covariance matrix. Same inputs (<code>formula</code>, <code>locations</code>, <code>data</code>, <code>model</code>, <code>nfold</code>, <code>beta</code>) and output as <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code>, for data.frame, <code>sf</code> and <code>sp</code> data; variogram models <code>Nug</code>, <code>Exp</code>, <code>Sph</code>, <code>Gau</code>, <code>Mat</code>, <code>Ste</code>, <code>Cir</code>, <code>Pen</code>, <code>Bes</code>, <code>Wav</code>, <code>Hol</code>, nested sums and 2D geometric anisotropy.</li>
+<h2 class="pkg-version" data-toc-text="0.6.1" id="fastkcv-061">fastkcv 0.6.1<a class="anchor" aria-label="anchor" href="#fastkcv-061"></a></h2>
+<ul><li>For <code>sp</code> input, the output’s coordinates keep the names of the input (<code>x</code>, <code>y</code>), as in <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code>. They were named <code>coords.x1</code> and <code>coords.x2</code>, so <code>as.data.frame(cv)$x</code> was <code>NULL</code>.</li>
+<li>When several responses exceed the memory budget, the error from <code><a href="../reference/kcv_engine.html">kcv_engine_run()</a></code> suggests batches with <code><a href="../reference/kcv_engine.html">kcv_engine_run()</a></code>. It named <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code>, which does not accept objects from <code><a href="../reference/kcv_engine.html">kcv_engine_prepare()</a></code>.</li>
+<li>The error for a numerically singular <code>F'C^-1 F</code> no longer suggests a simpler trend. It means the covariance matrix is too ill-conditioned, and it suggests a nugget.</li>
+<li>Documentation: benchmark figures in the vignette and <code>README.md</code> checked against the benchmark results and corrected where they differed; claims about spatialsample, hetGP and RobustGaSP stated as their manuals support; “prepared object” and “hold-out set” defined where they first appear; the comparison with a per-fold refit shown as a table.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.6.0" id="fastkcv-060">fastkcv 0.6.0<a class="anchor" aria-label="anchor" href="#fastkcv-060"></a></h2>
+<ul><li>The factorization estimates the reciprocal condition number of the covariance matrix. Prepared objects store and print it, and a warning is given below <code>getOption("fastkcv.rcond_warn", 1e-13)</code>. Below that value, the error in the predictions reached 1e-3 of the leave-one-out RMSE in the benchmark, for <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> too.</li>
+<li>Giving both <code>nfold</code> and <code>folds</code> is an error.</li>
 <li>
-<code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code>: factorize once, cross-validate any number of fold schemes.</li>
-<li>Buffered leave-one-out (<code>buffer</code>), optionally for a subset of <code>targets</code>.</li>
-<li>Several responses from one factorization: a matrix left-hand side (<code>cbind(z1, z2) ~ 1</code>, or a matrix column) in <code><a href="../reference/kcv.html">kcv()</a></code> and <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code>, and new responses for a prepared object with <code>kcv_run(prepared, y = )</code>, for every fold scheme and buffered leave-one-out. The output stacks one block per response with a <code>response</code> column; <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> summarizes each response. Simple kriging takes one <code>beta</code> for all responses or a p x T matrix (also in <code>kcv_run(beta = )</code> and <code>kcv_engine_run(beta = )</code>).</li>
+<code><a href="../reference/kcv.html">kcv()</a></code> given a fitted spmodel model stops with a pointer to <code><a href="https://usepa.github.io/spmodel/reference/kcv.html" class="external-link">spmodel::kcv()</a></code>, which has the same name.</li>
+<li>The per-fold trend identifiability criterion (smallest singular value of the remaining rows of an orthonormal trend basis at least 1e-6) is documented in <code><a href="../reference/kcv_engine.html">?kcv_engine</a></code>.</li>
 <li>
-<code><a href="../reference/kcv_engine.html">kcv_engine()</a></code>, <code><a href="../reference/kcv_engine.html">kcv_engine_prepare()</a></code> and <code><a href="../reference/kcv_engine.html">kcv_engine_run()</a></code>: the same computation from a precomputed covariance matrix, also for a matrix-valued response.</li>
-<li>Fold builders <code><a href="../reference/folds.html">fold_random()</a></code> (the same draw as <code>krige.cv(nfold = k)</code>), <code><a href="../reference/folds.html">fold_blocks()</a></code> and <code><a href="../reference/folds.html">fold_kmeans()</a></code>.</li>
+<code>kcv_run(y = )</code> reports missing and infinite values with separate messages, as <code><a href="../reference/kcv.html">kcv()</a></code> does.</li>
+<li>Vignette: corrected comparisons with DiceKriging (which handles a nugget, and has <code>cv()</code> for k-fold), a new comparison with spmodel, and benchmark results rerun on the current code.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.5.0" id="fastkcv-050">fastkcv 0.5.0<a class="anchor" aria-label="anchor" href="#fastkcv-050"></a></h2>
+<ul><li>New variogram models <code>Cir</code>, <code>Pen</code>, <code>Bes</code>, <code>Wav</code> and <code>Hol</code>.</li>
+<li>The bounded linear model (<code>Lin</code> with a positive range) is rejected with its own message: its covariance is not positive definite in two dimensions.</li>
+<li>The error for a rank-deficient trend names the columns concerned and gives the condition number of the trend matrix. When the trend uses the coordinates, it suggests centering them.</li>
+<li>Triangular solves no longer fall back to an approximate solution when the matrix is numerically singular; such cases are errors.</li>
+<li>Documentation website at <a href="https://n-c-taylor.github.io/fastkcv/" class="uri">https://n-c-taylor.github.io/fastkcv/</a>.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.1" id="fastkcv-041">fastkcv 0.4.1<a class="anchor" aria-label="anchor" href="#fastkcv-041"></a></h2>
+<ul><li>Ordinary and universal kriging estimate the trend in an orthonormal basis of the trend matrix, so trends in large raw coordinates (such as a quadratic trend in UTM meters) stay accurate. Such a trend was off by 0.2 before.</li>
+<li>The rank of the trend matrix is checked with a pivoted QR before the factorization, so a rank-deficient trend is rejected with every BLAS. MKL and ATLAS accepted <code>cbind(1, 1)</code>.</li>
+<li>An infinite response or a non-finite trend covariate (for example <code>log(0)</code>) is an error. They gave NaN predictions or a raw Armadillo error.</li>
+<li>
+<code><a href="../reference/kcv_engine.html">kcv_engine_prepare()</a></code> rejects a covariance matrix with missing or infinite entries.</li>
+<li>Missing column names of a matrix response are treated like empty ones.</li>
+<li>Several responses with <code>sf</code> or <code>sp</code> input: the output takes only the geometry or the CRS from the input, which is faster and uses less memory.</li>
+<li>
+<code><a href="../reference/kcv_engine.html">kcv_engine_run()</a></code> counts one output column per response in its memory check, so it accepts more responses within the same budget.</li>
+<li>Tests and vignette use one BLAS thread when run on CRAN.</li>
+<li>
+<code>README.md</code>: installation with <code>pak</code> and with the vignette built.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="fastkcv-040">fastkcv 0.4.0<a class="anchor" aria-label="anchor" href="#fastkcv-040"></a></h2>
+<ul><li>Several responses from one factorization: a matrix left-hand side (<code>cbind(z1, z2) ~ 1</code>, or a matrix column) in <code><a href="../reference/kcv.html">kcv()</a></code> and <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code>, and new responses for a prepared object with <code>kcv_run(prepared, y = )</code>, for every fold scheme and buffered leave-one-out. The output stacks one block per response with a <code>response</code> column; <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> summarizes each response.</li>
+<li>Simple kriging takes one <code>beta</code> for all responses or a p x T matrix, also in <code>kcv_run(beta = )</code> and <code>kcv_engine_run(beta = )</code>.</li>
+<li>With several responses, the run stage is checked against the memory budget before the factorization, and the error suggests a batch size.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.1" id="fastkcv-031">fastkcv 0.3.1<a class="anchor" aria-label="anchor" href="#fastkcv-031"></a></h2>
+<ul><li>Vignette and <code>README.md</code>.</li>
+<li>Buffered leave-one-out is faster for large hold-out sets.</li>
+<li>
+<code><a href="../reference/kcv_engine.html">kcv_engine_prepare()</a></code> copies the covariance matrix once instead of twice, and leave-one-out builds its fold indices in linear time.</li>
+<li>A Mat or Ste component with <code>kappa &lt;= 0</code>, or a non-finite model parameter, is an error. <code>kappa = 0</code> gave a pure nugget model silently.</li>
+<li>A trend without terms (<code>z ~ 0</code>) is an error, as in gstat.</li>
+<li>Buffered leave-one-out no longer drops a neighbor at distance about the radius through rounding.</li>
+<li>
+<code><a href="../reference/folds.html">fold_blocks()</a></code> with very small cells no longer gives missing fold ids.</li>
+<li>
+<code><a href="../reference/kcv_engine.html">kcv_engine()</a></code> and <code><a href="../reference/kcv_engine.html">kcv_engine_prepare()</a></code> reject missing or non-finite <code>y</code>, <code>F</code> and <code>beta</code>, and an asymmetric covariance matrix.</li>
+<li>Clear errors for more than 65,535 observations and for running out of memory after the factorization.</li>
+<li>
+<code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> rejects duplicate levels.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0" id="fastkcv-030">fastkcv 0.3.0<a class="anchor" aria-label="anchor" href="#fastkcv-030"></a></h2>
+<ul><li>Fold builders <code><a href="../reference/folds.html">fold_random()</a></code> (the same draw as <code>krige.cv(nfold = k)</code>), <code><a href="../reference/folds.html">fold_blocks()</a></code> and <code><a href="../reference/folds.html">fold_kmeans()</a></code>.</li>
+<li>Buffered leave-one-out (<code>buffer</code>), optionally for a subset of <code>targets</code>, with the number of held-out observations in <code>n_heldout</code>. Errors name the point, the radius and the size of its hold-out set.</li>
 <li>
 <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code>: RMSE, MAE, bias, z-score mean and variance, and prediction-interval coverage, overall or per fold.</li>
-<li>Memory requirements are checked up front against <code>getOption("fastkcv.max_gb")</code>.</li>
-<li>The factorization estimates the reciprocal condition number of the covariance matrix (stored in prepared objects and printed with them) and warns below <code>getOption("fastkcv.rcond_warn", 1e-13)</code>, where predictions can lose most of their accuracy (in <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> too).</li>
-<li>Giving both <code>nfold</code> and <code>folds</code> is an error.</li>
-<li>Every fold must leave the trend identifiable by one documented criterion (smallest singular value of the remaining rows of an orthonormal trend basis at least 1e-6; see <code><a href="../reference/kcv_engine.html">?kcv_engine</a></code>).</li>
 <li>
-<code><a href="../reference/kcv.html">kcv()</a></code> given a fitted spmodel model points to <code><a href="https://usepa.github.io/spmodel/reference/kcv.html" class="external-link">spmodel::kcv()</a></code>, which has the same name.</li>
-<li>Ordinary and universal kriging estimate the trend in an orthonormal basis of the trend matrix, so trends in large raw coordinates (such as a quadratic trend in UTM meters) stay accurate.</li>
+<code><a href="../reference/folds.html">fold_kmeans()</a></code> does not show <code><a href="https://rdrr.io/r/stats/kmeans.html" class="external-link">stats::kmeans()</a></code>’s Quick-TRANSfer warning unless <code>algorithm</code> is given.</li>
+<li>Prepared objects store the factor in a new layout that makes k-fold runs faster; objects saved with 0.2.0 must be recreated.</li>
 </ul></div>
-  </main></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="fastkcv-020">fastkcv 0.2.0<a class="anchor" aria-label="anchor" href="#fastkcv-020"></a></h2>
+<ul><li>The covariance matrix and the cross-validation are computed in C++. <code>Mat</code> and <code>Ste</code> models stay finite for large <code>kappa</code>.</li>
+<li>
+<code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code>: factorize once, cross-validate any number of fold schemes. <code><a href="../reference/kcv_engine.html">kcv_engine_prepare()</a></code> and <code><a href="../reference/kcv_engine.html">kcv_engine_run()</a></code> do the same from a precomputed covariance matrix. Prepared objects can be saved with <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code>.</li>
+<li>
+<code><a href="../reference/kcv.html">kcv()</a></code> builds the covariance matrix in place and needs one n x n matrix.</li>
+<li>Memory requirements are checked up front against <code>getOption("fastkcv.max_gb", 6.4)</code>.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.0" id="fastkcv-010">fastkcv 0.1.0<a class="anchor" aria-label="anchor" href="#fastkcv-010"></a></h2>
+<p>First version.</p>
+<ul><li>
+<code><a href="../reference/kcv.html">kcv()</a></code>: exact leave-one-out and k-fold cross-validation for global simple, ordinary and universal kriging from one factorization of the covariance matrix. Same inputs (<code>formula</code>, <code>locations</code>, <code>data</code>, <code>model</code>, <code>nfold</code>, <code>beta</code>) and output as <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code>, for data.frame, <code>sf</code> and <code>sp</code> data; a scalar <code>nfold</code> draws the same folds as <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> under the same seed.</li>
+<li>Variogram models <code>Nug</code>, <code>Exp</code>, <code>Sph</code>, <code>Gau</code>, <code>Mat</code> and <code>Ste</code>, nested sums and 2D geometric anisotropy.</li>
+<li>
+<code><a href="../reference/kcv_engine.html">kcv_engine()</a></code>: the same computation from a precomputed covariance matrix, also for a matrix-valued response.</li>
+<li>Errors for local neighborhoods, block kriging, unbounded variogram models, geographic coordinates, missing responses and duplicate locations.</li>
+</ul></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

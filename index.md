@@ -20,14 +20,15 @@ to numerical precision. A covariance matrix too ill-conditioned for that
 - Random, spatial block and k-means fold builders, and
   [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
   to compare fold designs (RMSE, bias, z-scores, interval coverage).
-- Several responses at the same locations (`cbind(z1, z2) ~ 1`, or
-  `kcv_run(prepared, y = )`) cross-validated from one factorization.
 - [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-  /
+  factorizes once and returns a prepared object;
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-  to factorize once and run many fold schemes;
+  runs any number of fold schemes on it.
   [`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  for a precomputed covariance matrix.
+  does the same from a precomputed covariance matrix.
+- Several responses at the same locations, cross-validated from one
+  factorization: a matrix left-hand side (`cbind(z1, z2) ~ 1`), or new
+  responses for a prepared object (`kcv_run(prepared, y = )`).
 
 ## Installation
 
@@ -87,7 +88,7 @@ The gain is largest for leave-one-out and smallest for a few large
 folds: with only 2 folds, refitting each fold with a Cholesky
 factorization is faster.
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) handles
-n = 20,000 in about two minutes.
+n = 20,000 in about 105 seconds (OpenBLAS).
 
 The vignette
 ([`vignette("fastkcv")`](https://n-c-taylor.github.io/fastkcv/articles/fastkcv.md))
@@ -98,9 +99,9 @@ matrices, and the performance and memory notes.
 
 Global kriging only: every observation is in the kriging neighborhood.
 Local neighborhoods (`nmax`, `nmin`, `maxdist`), block kriging,
-unbounded variograms, geographic coordinates and re-fitting the
-variogram in each fold are not supported, and give an error. Memory is
-one n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before
+unbounded variograms and geographic coordinates are not supported and
+give an error. The variogram is not refitted in each fold. Memory is one
+n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before
 anything is allocated.
 
 ## Related packages
@@ -111,9 +112,10 @@ the inputs of
 [`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
 and returns its output, and fitting variograms and kriging new locations
 stay with gstat. DiceKriging and spmodel also compute exact closed-form
-cross-validation, for their own models and inputs; blockCV and
-spatialsample build spatial folds that can be passed to
-`kcv_run(folds = )`. The vignette’s section “Related packages” compares
+cross-validation, for their own models and inputs. blockCV and
+spatialsample build spatial folds; blockCV’s fold vectors (`folds_ids`)
+can be passed to `kcv_run(folds = )`, while spatialsample returns
+resampling objects. The vignette’s section “Related packages” compares
 them in detail. spmodel also exports a function
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md): with
 both attached, call

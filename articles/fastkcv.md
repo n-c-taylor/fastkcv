@@ -1,10 +1,13 @@
 # Fast exact cross-validation for global kriging
 
 fastkcv computes leave-one-out and k-fold cross-validation for global
-kriging (every observation in the kriging neighborhood) exactly, and
-much faster than refitting the kriging system once per fold. It
-factorizes the covariance matrix of the observations once. Every fold’s
-predictions and variances then follow from small blocks of one matrix.
+kriging (every observation in the kriging neighborhood) exactly, without
+refitting the kriging system once per fold. It factorizes the covariance
+matrix of the observations once. Every fold’s predictions and variances
+then follow from small blocks of one matrix. For leave-one-out at n =
+1,000 this is about 1,000 times faster than
+[`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
+(timings below).
 
 The interface follows
 [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html):
@@ -96,10 +99,12 @@ of similar accuracy throughout. A small nugget restores the accuracy.
 
 The expensive part does not depend on the folds.
 [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-does it once;
+does it once and returns a prepared object: the factorization, together
+with the data, trend and model it came from.
 [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-then computes the cross-validation for any fold scheme at a fraction of
-the cost. `kcv(...)` is the same as `kcv_run(kcv_prepare(...), ...)`.
+then computes the cross-validation for any fold scheme from it, at a
+fraction of the cost. `kcv(...)` is the same as
+`kcv_run(kcv_prepare(...), ...)`.
 
 ``` r
 
@@ -188,7 +193,8 @@ observation within a distance `buffer` of it, and predicts it from the
 rest. As the radius grows past the range of spatial correlation, the
 scores approach those of prediction at unsampled locations far from the
 data. `buffer = 0` is ordinary leave-one-out. The column `n_heldout`
-gives the size of each hold-out set.
+gives the size of each hold-out set (the observation and the neighbors
+held out with it).
 
 ``` r
 
@@ -351,15 +357,20 @@ The speed-up is largest for leave-one-out and shrinks as the folds
 become fewer and larger. A refit of k folds costs about k factorizations
 of size n (k - 1) / k, while fastkcv’s single factorization dominates
 its own time for all but a few large folds (each fold of size m adds
-about m^2 n operations). Against a competent refit (one Cholesky
+about m^2 n operations). A competent refit does one Cholesky
 factorization of the remaining data per fold and one solve for all
-right-hand sides, rather than gstat’s general-purpose code), fastkcv
-stops winning at 2 folds: with OpenBLAS the refit took 0.46 to 0.94
-times fastkcv’s time for 2 folds at n = 250 to 10,000, while fastkcv was
-1.1 to 1.5 times faster for 3 folds, 1.5 to 2.5 times for 5 and 2.7 to
-5.8 times for 10. With the reference BLAS the refit took 0.38 to 0.52
-times fastkcv’s time for 2 folds, about the same time for 3 (0.95 to 1.2
-times) and 2.1 to 2.9 and 4.5 to 5.8 times as long for 5 and 10 folds.
+right-hand sides, rather than running gstat’s general-purpose code.
+Against it, fastkcv stops winning at 2 folds. The table gives the
+refit’s time divided by fastkcv’s, over random and block folds; below 1,
+the refit is faster.
+
+| Folds | OpenBLAS (n = 250 to 10,000) | Reference BLAS (n = 250 to 5,000) |
+|------:|:-----------------------------|:----------------------------------|
+|     2 | 0.46 to 0.94                 | 0.38 to 0.52 (n to 10,000)        |
+|     3 | 1.1 to 1.5                   | 0.95 to 1.2                       |
+|     5 | 1.5 to 2.5                   | 2.0 to 2.9                        |
+|    10 | 2.7 to 5.8                   | 4.3 to 6.5                        |
+
 For 2-fold cross-validation a plain refit is therefore the better tool.
 
 fastkcv computes exact global kriging.
@@ -376,14 +387,15 @@ also grows with the number of folds: local leave-one-out took 58 s at n
 = 4,000, against 0.9 s for fastkcv (OpenBLAS, 4 threads) and 24 s with
 the reference BLAS. DiceKriging, which uses the same closed-form
 leave-one-out formulas, is compared in the section “Related packages”.
-With the reference BLAS every method is slower, and fastkcv’s gain over
+
+With the reference BLAS every method is slower. fastkcv’s gain over
 [`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
 is still about 580x for leave-one-out at n = 1,000 and 2.3x to 6x for 5
 to 10 folds at n = 1,000 to 5,000, but for 2 folds
 [`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
 is faster from n = 500. At n = 20,000,
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) takes
-about 110 seconds.
+about 105 seconds (OpenBLAS).
 
 Several responses share the factorization. At n = 5,000 (OpenBLAS), 100
 responses take 2.7 s (leave-one-out) to 3.6 s (buffered, radius 50) in
@@ -412,10 +424,11 @@ environment variable `OPENBLAS_NUM_THREADS`). The many small matrix
 operations of buffered leave-one-out do not benefit from BLAS threads.
 OpenBLAS starts one thread per logical CPU; on CPUs with simultaneous
 multithreading, one thread per physical core can be much faster
-(`OPENBLAS_NUM_THREADS=4` on the 4-core, 8-thread laptop above: 1.6 to 2
-times faster for 10-fold
+(`OPENBLAS_NUM_THREADS=4` on the 4-core, 8-thread laptop above: 1.4 to
+1.8 times faster for 10-fold
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) at n =
-1,500 to 5,000). The table above used the default 8 threads.
+1,000 to 4,000, script `inst/bench/bench-local.R`). The table above used
+the default 8 threads.
 
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) builds
 the covariance matrix in place and needs one n x n matrix (8 n^2 bytes:
@@ -467,7 +480,7 @@ models on spatial data. From the same covariance matrix, with or without
 a nugget, the two give the same variances to about 1e-15 and predictions
 to within 6e-12. The exception is the smoother `matern5_2` kernel
 without a nugget and with the trend re-estimated: its covariance matrix
-is badly conditioned, and the predictions agree only to between 1e-8 and
+is badly conditioned, and the predictions agree only to between 7e-9 and
 2e-7. For leave-one-out and 5- and 10-fold cross-validation, with and
 without a nugget (n = 250 to 5,000), fastkcv is 1.3 to 3.5 times faster
 end to end (model setup plus cross-validation) with OpenBLAS and 0.9 to
@@ -487,10 +500,11 @@ approximations by default. It reports bias, MSPE, RMSPE, the squared
 correlation and interval coverage. With fixed covariance parameters,
 `splm()` followed by `loocv()` or
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) agrees
-with fastkcv to 2e-11 and, with standard errors, takes 17 to 54 times as
-long for 5- and 10-fold and 310 to 380 times as long for leave-one-out
-(OpenBLAS, n = 250 to 5,000; 12 to 21 and 38 to 90 times with
-predictions only), 7 to 17 and 26 to 210 times with the reference BLAS.
+with fastkcv to 3e-11. With standard errors it takes 17 to 54 times as
+long as fastkcv for 5- and 10-fold and 310 to 380 times as long for
+leave-one-out (OpenBLAS, n = 250 to 5,000, leave-one-out up to 2,000).
+With predictions only, the factors are 12 to 21 and 38 to 90. With the
+reference BLAS and standard errors, they are 7 to 17 and 26 to 210.
 
 spmodel also exports a function named
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md): when
@@ -506,8 +520,8 @@ with a pointer to
 
 For computer experiments, hetGP (`LOO_preds()`, for homoscedastic and
 heteroscedastic Gaussian process models) and RobustGaSP
-(`leave_one_out_rgasp()`) also give closed-form leave-one-out
-predictions.
+(`leave_one_out_rgasp()`) also give leave-one-out predictions for their
+models.
 
 What fastkcv adds to these is gstat’s variogram models and input
 formats, spatial fold builders and buffered leave-one-out computed from
