@@ -3,11 +3,15 @@
 observation in the kriging neighborhood). Instead of refitting the kriging
 system once per fold, kcv() factorizes the covariance matrix once and
 obtains every fold's predictions and variances from it. Results match
-krige.cv() to numerical precision."><meta property="og:description" content="A drop-in companion to gstat::krige.cv() for global kriging (every
+krige.cv() to numerical precision; when the covariance matrix is so
+ill-conditioned that this precision is lost (in both packages), a
+warning says so (see &quot;Ill-conditioned covariance matrices&quot;)."><meta property="og:description" content="A drop-in companion to gstat::krige.cv() for global kriging (every
 observation in the kriging neighborhood). Instead of refitting the kriging
 system once per fold, kcv() factorizes the covariance matrix once and
 obtains every fold's predictions and variances from it. Results match
-krige.cv() to numerical precision."><meta property="og:image" content="https://n-c-taylor.github.io/fastkcv/logo.png"></head><body>
+krige.cv() to numerical precision; when the covariance matrix is so
+ill-conditioned that this precision is lost (in both packages), a
+warning says so (see &quot;Ill-conditioned covariance matrices&quot;)."><meta property="og:image" content="https://n-c-taylor.github.io/fastkcv/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -15,7 +19,7 @@ krige.cv() to numerical precision."><meta property="og:image" content="https://n
 
     <a class="navbar-brand me-2" href="../index.html">fastkcv</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,7 +47,7 @@ krige.cv() to numerical precision."><meta property="og:image" content="https://n
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Fast exact cross-validation for global kriging</h1>
-      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/v0.5.0/R/kcv.R" class="external-link"><code>R/kcv.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/v0.6.1/R/kcv.R" class="external-link"><code>R/kcv.R</code></a></small>
       <div class="d-none name"><code>kcv.Rd</code></div>
     </div>
 
@@ -52,7 +56,9 @@ krige.cv() to numerical precision."><meta property="og:image" content="https://n
 observation in the kriging neighborhood). Instead of refitting the kriging
 system once per fold, <code>kcv()</code> factorizes the covariance matrix once and
 obtains every fold's predictions and variances from it. Results match
-<code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> to numerical precision.</p>
+<code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> to numerical precision; when the covariance matrix is so
+ill-conditioned that this precision is lost (in both packages), a
+warning says so (see "Ill-conditioned covariance matrices").</p>
     </div>
 
     <div class="section level2">
@@ -108,8 +114,9 @@ folds); or a vector of length <code>n</code> of fold identifiers.</p></dd>
 
 
 <dt id="arg-folds">folds<a class="anchor" aria-label="anchor" href="#arg-folds"></a></dt>
-<dd><p>Optional vector of length <code>n</code> of fold identifiers. Takes
-precedence over <code>nfold</code>.</p></dd>
+<dd><p>Optional vector of length <code>n</code> of fold identifiers, as an
+alternative to a vector <code>nfold</code>. Giving both <code>nfold</code> and <code>folds</code> is an
+error.</p></dd>
 
 
 <dt id="arg-beta">beta<a class="anchor" aria-label="anchor" href="#arg-beta"></a></dt>
@@ -195,9 +202,10 @@ factorization, and the error message gives a batch size that fits.</p>
 <p>With <code>buffer = r</code>, observation \(i\) is held out together with every
 observation within Euclidean distance \(r\) of it (distance
 \(\le r\), computed on the coordinates as given, without any variogram
-anisotropy), and only \(i\) is predicted and reported. This removes the
-spatially correlated neighbors that make ordinary leave-one-out
-optimistic. <code>buffer = 0</code> gives ordinary leave-one-out exactly.</p>
+anisotropy), and only \(i\) is predicted and reported. The scores then
+describe prediction at least \(r\) away from the data rather than at
+the spacing of the sample, which is what ordinary leave-one-out measures.
+<code>buffer = 0</code> gives ordinary leave-one-out exactly.</p>
 <p>Hold-out sets of neighboring points overlap, so each point is a separate
 kriging problem, solved from the same factorization with a hold-out set
 \(I\) of size \(m\), which needs the block \(Q_{II}\) of the
@@ -212,15 +220,21 @@ roughly \(2 \bar m n^2\) in total) and each \(Q_{II}\) is
 assembled from them. The cache takes 12 bytes per pair (about
 \(24 \bar m n\) bytes) and is used only if it fits, together with the
 factorization, in the <code>fastkcv.max_gb</code> budget (see <code><a href="kcv_engine.html">kcv_engine()</a></code>).</p></li>
-</ul><p>Each point also needs a Cholesky factorization of \(Q_{II}\)
+</ul><p>The choice counts operations, not their speed. In benchmarks on uniform
+and clustered locations (n = 1,000 to 10,000) it picked the faster
+strategy everywhere except with a multithreaded BLAS, a large n and few
+<code>targets</code> (n = 10,000, 500 targets, \(m\) about 140: shared pairs took
+1.7 times as long as per point with OpenBLAS); the per-point strategy
+would have been 8 times slower there with the reference BLAS.</p>
+<p>Each point also needs a Cholesky factorization of \(Q_{II}\)
 (\(m^3 / 3\) operations). Since \(m\) grows with the area of the
 buffer, large radii are expensive at large \(n\); <code>targets</code> restricts
 the predictions to a sample of points, at a proportional saving. These
 computations consist of many small matrix operations, which a
-multithreaded BLAS does not speed up and can slow down: with OpenBLAS,
-setting the environment variable <code>OPENBLAS_NUM_THREADS=1</code> before starting
-R is usually as fast or faster. Use <code><a href="kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="kcv_prepare.html">kcv_run()</a></code> to try
-several radii from one factorization.</p>
+multithreaded BLAS does not speed up; with OpenBLAS, one thread (the
+environment variable <code>OPENBLAS_NUM_THREADS=1</code>, set before starting R) can
+be faster. Use <code><a href="kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="kcv_prepare.html">kcv_run()</a></code> to try several radii from
+one factorization.</p>
 <p>An error names the first point that cannot be predicted: a buffer that
 holds out every observation, or (universal kriging) one that removes all
 observations that identify the trend, for example every observation of
@@ -231,30 +245,39 @@ one level of a factor.</p>
 
 
 <p>Almost all of the time goes into one dense Cholesky factorization and
-triangular inverse, which R delegates to its BLAS/LAPACK libraries. The
-reference BLAS shipped with many R builds is single-threaded and slow; an
-optimized BLAS is typically many times faster on these operations. Check
-which one R uses with <code>extSoftVersion()["BLAS"]</code> or <code><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo()</a></code>.</p><ul><li><p>Linux (Debian/Ubuntu): install an optimized BLAS such as OpenBLAS
-(<code>sudo apt install libopenblas0-pthread</code>); the system's alternatives
-mechanism switches R to it without reinstalling anything.</p></li>
-<li><p>macOS: the CRAN build of R can use Apple's Accelerate framework; see the
-R for macOS FAQ for how to switch.</p></li>
-<li><p>Windows: see "R Installation and Administration" for replacing R's
-BLAS.</p></li>
-</ul><p>Multithreaded BLAS libraries use all cores by default; when running
-several R processes in parallel, limit the threads (for OpenBLAS, the
-environment variable <code>OPENBLAS_NUM_THREADS</code>). OpenBLAS starts one thread
-per logical CPU, and on CPUs with simultaneous multithreading
-(hyper-threading) one thread per physical core can be much faster: on a
-4-core, 8-thread laptop, <code>OPENBLAS_NUM_THREADS=4</code> made 10-fold <code>kcv()</code>
-1.6 to 2 times faster than the default at n = 1,500 to 5,000.</p>
-<p>The factorization depends only on the locations, the model and the trend,
-not on the folds. To cross-validate several fold schemes for the same
-data, call <code><a href="kcv_prepare.html">kcv_prepare()</a></code> once and <code><a href="kcv_prepare.html">kcv_run()</a></code> for each scheme. Each
-fold of size \(m\) adds about \(m^2 n\) operations, so a few large
-folds cost the most: with 2 folds, the folds take about as long as the
-factorization.</p>
-<p>See <code><a href="kcv_engine.html">kcv_engine()</a></code> for memory requirements.</p>
+triangular inverse, done by R's BLAS and LAPACK libraries, so an optimized
+BLAS (OpenBLAS, Intel MKL, Apple's Accelerate) makes <code>kcv()</code> many times
+faster than the reference BLAS. Timings, how to switch the BLAS, thread
+settings, the cost of few large folds, and comparisons with other
+packages are in <code><a href="../articles/fastkcv.html">vignette("fastkcv")</a></code>; memory requirements are in
+<code><a href="kcv_engine.html">kcv_engine()</a></code>. To cross-validate several fold schemes from one
+factorization, use <code><a href="kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="kcv_prepare.html">kcv_run()</a></code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="ill-conditioned-covariance-matrices">Ill-conditioned covariance matrices<a class="anchor" aria-label="anchor" href="#ill-conditioned-covariance-matrices"></a></h2>
+
+
+<p>The factorization also estimates the reciprocal condition number of the
+covariance matrix (LAPACK routine <code>dpocon</code>, in the 1-norm), shown by printing a
+<code><a href="kcv_prepare.html">kcv_prepare()</a></code> object. Predictions and variances have a relative error
+of up to about \(\epsilon / \mathrm{rcond}\), with \(\epsilon
+\approx 2.2 \times 10^{-16}\) the machine precision, and <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code>
+degrades in the same way. Below <code>getOption("fastkcv.rcond_warn", 1e-13)</code>
+a warning is given: against a quadruple-precision computation, the
+largest error in <code>var1.pred</code> was at most \(1.2 \times 10^{-5}\) of
+the leave-one-out RMSE above that threshold and reached
+\(10^{-3}\) just below it. Such matrices typically come from a
+Gaussian (or another very smooth) model without a nugget, or from nearly
+coincident locations; a small nugget usually restores the accuracy.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="name-clash-with-spmodel">Name clash with spmodel<a class="anchor" aria-label="anchor" href="#name-clash-with-spmodel"></a></h2>
+
+
+<p>spmodel also exports a function <code>kcv()</code>, for its fitted models. When
+both packages are attached, the one attached last masks the other; call
+<code>fastkcv::kcv()</code> explicitly. Given a fitted spmodel model, this <code>kcv()</code>
+stops with a pointer to <code><a href="https://usepa.github.io/spmodel/reference/kcv.html" class="external-link">spmodel::kcv()</a></code>.</p>
     </div>
 
     <div class="section level2">
