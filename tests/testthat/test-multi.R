@@ -497,7 +497,8 @@ test_that("the memory budget limits the number of responses", {
   # response: a budget of 2.5e-4 GB leaves room for 3 responses.
   withr::with_options(list(fastkcv.max_gb = 2.5e-4), {
     expect_error(kcv_run(p, y = Y),
-      "10 responses at n = 155 need about 0.00017 GB.*batches of at most 3")
+      paste0("10 responses at n = 155 need about 0.00017 GB.*batches of ",
+        "at most 3 columns \\(kcv_run\\(prepared, y = \\)\\)"))
     expect_no_error(kcv_run(p, y = Y[, 1:3]))
     expect_error(kcv_run(p, buffer = 100, targets = 1:100, y = Y),
       "batches of at most 4 columns")
@@ -519,7 +520,9 @@ test_that("the memory budget limits the number of responses", {
   pe <- kcv_engine_prepare(diag(155), matrix(1, 155, 1))
   withr::with_options(list(fastkcv.max_gb = 2.5e-4), {
     expect_no_error(kcv_engine_run(pe, Y[, 1:9], seq_len(155)))
+    # The advice names kcv_engine_run(): kcv_run() refuses this object.
     expect_error(kcv_engine_run(pe, Y, seq_len(155)),
-      "10 responses at n = 155.*batches of at most 9")
+      paste0("10 responses at n = 155.*batches of at most 9 columns ",
+        "\\(kcv_engine_run\\(prepared, y = \\)\\)"))
   })
 })

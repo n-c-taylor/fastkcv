@@ -136,7 +136,8 @@ engine_prepare <- function(C, F, beta, n_resp = NULL) {
 engine_run <- function(prepared, y, folds, beta = NULL) {
   prepared <- use_beta(prepared, beta, ncol(y))
   # The engine returns only the n x T predictions (and one variance vector).
-  check_run_memory(nrow(y), ncol(y), nrow(y), out_cols = 1)
+  check_run_memory(nrow(y), ncol(y), nrow(y), out_cols = 1,
+    batch_call = "kcv_engine_run(prepared, y = )")
   run_prepared(prepared, y, folds)
 }
 
@@ -297,7 +298,9 @@ use_beta <- function(p, beta, n_resp) {
 # 10 for the long kcv() output, 1 for the prediction matrix of
 # kcv_engine_run()) must fit in the budget left after the n x n factor. One
 # response is never checked, so single-response behavior is unchanged.
-check_run_memory <- function(n, n_resp, n_out, out_cols = 10) {
+# `batch_call` is the call the error message suggests for running batches.
+check_run_memory <- function(n, n_resp, n_out, out_cols = 10,
+                             batch_call = "kcv_run(prepared, y = )") {
   if (n_resp <= 1) {
     return(invisible(TRUE))
   }
@@ -306,12 +309,12 @@ check_run_memory <- function(n, n_resp, n_out, out_cols = 10) {
   avail <- max_gb * 1e9 - 8 * as.double(n)^2
   if (per_col * n_resp > avail) {
     err_responses_memory(n, n_resp, per_col * n_resp / 1e9, max_gb,
-      max(0, floor(avail / per_col)))
+      max(0, floor(avail / per_col)), batch_call)
   }
   invisible(TRUE)
 }
 
-err_responses_memory <- function(n, n_resp, gb, max_gb, batch) {
+err_responses_memory <- function(n, n_resp, gb, max_gb, batch, batch_call) {
   stop(
     n_resp, " responses at n = ", n, " need about ",
     format(signif(gb, 2)), " GB for the cross-validation work matrices ",
@@ -319,7 +322,7 @@ err_responses_memory <- function(n, n_resp, gb, max_gb, batch) {
     " GB leaves after the n x n factor. ",
     if (batch >= 1) {
       paste0("Run the responses in batches of at most ", batch,
-        " columns (kcv_run(prepared, y = )), or raise ")
+        " columns (", batch_call, "), or raise ")
     } else {
       "Raise "
     },
