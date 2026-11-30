@@ -55,8 +55,6 @@ test_that("invalid model parameters are rejected", {
 test_that("geographic coordinates are rejected", {
   ll <- sf::st_transform(meuse_sf(), 4326)
   expect_error(kcv(log(zinc) ~ 1, ll, model = m_ok), "longitude/latitude")
-  ll_sp <- meuse_df()
-  sp::coordinates(ll_sp) <- ~ x + y
   ll_sp <- sp::spTransform(meuse_sp(), sp::CRS("EPSG:4326"))
   expect_error(kcv(log(zinc) ~ 1, ll_sp, model = m_ok), "longitude/latitude")
 })
@@ -124,10 +122,29 @@ test_that("engine errors are informative", {
   singular <- matrix(1, 3, 3)
   expect_error(kcv_engine(singular, matrix(1, 3, 1), 1:3, 1:3), "not positive definite")
   expect_error(kcv_engine(C, cbind(rep(1, 3), rep(1, 3)), 1:3, 1:3), "rank deficient")
-  # Q[I, I] is positive definite whenever the trend is identifiable, so the
-  # numerical-singularity guard is tested directly.
+  # The R oracle's guard for a numerically singular Q[I, I].
   expect_error(fold_inverse(matrix(c(1, 1, 1, 1), 2), 4), "Fold 4.*singular")
   expect_equal(fold_inverse(matrix(4), 1), matrix(0.25))
+})
+
+test_that("a numerically singular Q[I, I] names the fold by its label", {
+  # Q[I, I] is positive definite whenever the trend is identifiable, so a
+  # prepared object is modified to reach the engine's status 5. Zeroing
+  # column 10 of Wt (simple kriging, Q = Wt'Wt) makes every block that
+  # contains row 10 singular. The labels are not 1..k, so the message must
+  # map the fold's position (2 of a, b, c) to its label (b).
+  meuse <- meuse_df()
+  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, beta = 6)
+  p$Wt[, 10] <- 0
+  folds <- c("b", "a", "c")[rep_len(1:3, 155)]
+  expect_identical(folds[10], "b")
+  expect_error(kcv_run(p, folds = folds),
+    "^Fold b: the matrix Q\\[I, I\\] is numerically singular")
+  # Leave-one-out path: a non-positive diagonal of Q. Row 3 has label 153.
+  q <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, beta = 6)
+  q$qdiag[3] <- 0
+  expect_error(kcv_run(q, folds = 155:1),
+    "^Fold 153: the matrix Q\\[I, I\\] is numerically singular")
 })
 
 test_that("rank-deficient trends are rejected on every BLAS", {

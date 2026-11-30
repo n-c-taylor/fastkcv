@@ -1,4 +1,6 @@
-test_that("k-fold with n singleton folds equals LOO", {
+# Every fold has size one, so the engine takes the leave-one-out path; the
+# general fold loop is compared with it in test-engine.R.
+test_that("permuted singleton fold labels give the leave-one-out results", {
   meuse <- meuse_df()
   m <- oracle_models()$NugSph
   f <- oracle_formulas()$UK

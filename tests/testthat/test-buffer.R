@@ -226,6 +226,34 @@ test_that("a buffer that leaves the trend unidentifiable names the point", {
 })
 
 test_that("a numerically singular Q[I, I] names the point", {
+  # End to end through run_buffer_cpp(): with column 10 of Wt zeroed, Q
+  # (simple kriging, Q = Wt'Wt) has a zero row and column 10, so the first
+  # target whose hold-out set contains point 10 and another point fails.
+  meuse <- meuse_df()
+  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_buf, beta = 6)
+  p$Wt[, 10] <- 0
+  sets <- buffer_sets_r(as.matrix(meuse[, c("x", "y")]), 200)
+  i <- which(vapply(sets, function(s) 10 %in% s && length(s) > 1, NA))[1]
+  msg <- function(i, m) {
+    paste0(
+      "Point ", i, " \\(the buffer of radius ", m$r, " holds out ", m$m,
+      " of 155 observations\\): the matrix Q\\[I, I\\] is numerically ",
+      "singular, so this point cannot be predicted"
+    )
+  }
+  for (method in c("auto", "pairs", "points")) {
+    expect_error(run_buffer_prepared(p, p$inp$y, 200, method = method),
+      msg(i, list(r = 200, m = length(sets[[i]]))))
+  }
+  expect_error(kcv_run(p, buffer = 200),
+    msg(i, list(r = 200, m = length(sets[[i]]))))
+  # A one-point hold-out set uses the leave-one-out formula, checked before
+  # scoring: a non-positive diagonal of Q names that point.
+  q <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_buf, beta = 6)
+  q$qdiag[7] <- 0
+  expect_error(kcv_run(q, buffer = 0), msg(7, list(r = 0, m = 1)))
+
+  # The C++ solve and the R message, separately.
   expect_null(buffer_solve_cpp(matrix(c(1, 1, 1, 1), 2), 0L))
   Qii <- matrix(c(2, 1, 1, 2), 2)
   expect_equal(drop(buffer_solve_cpp(Qii, 1L)), solve(Qii)[, 2], tolerance = tol)
@@ -329,18 +357,21 @@ test_that("targets returns the target rows of the full run", {
 test_that("targets errors name the original row and invalid targets fail", {
   meuse <- meuse_df()
   xy <- as.matrix(meuse[, c("x", "y")])
-  d1 <- sqrt(colSums((t(xy) - xy[1, ])^2))
-  meuse$near <- as.numeric(rank(d1) <= 3)
-  r <- max(d1[meuse$near == 1])
-  # Point 1's buffer removes the covariate; scoring rows 2 and 1 reports 1,
-  # and scoring only rows far away succeeds.
+  # An indicator covariate for the three points closest to point 100: the
+  # buffer around point 100 removes all three. Scoring a far point and point
+  # 100 fails at the second target, so the message must give the row number
+  # (100), not the position among the targets (2).
+  d100 <- sqrt(colSums((t(xy) - xy[100, ])^2))
+  meuse$near <- as.numeric(rank(d100) <= 3)
+  r <- max(d100[meuse$near == 1])
+  far <- which(d100 > 3 * r)[1:5]
+  expect_lt(far[1], 100)
   expect_error(
     kcv(log(zinc) ~ near, ~ x + y, meuse, model = m_buf, buffer = r,
-      targets = c(150, 1)
+      targets = c(100, far[1])
     ),
-    "Point 1 \\("
+    "^Point 100 \\("
   )
-  far <- which(d1 > 3 * r)[1:5]
   expect_no_error(kcv(log(zinc) ~ near, ~ x + y, meuse, model = m_buf,
     buffer = r, targets = far
   ))

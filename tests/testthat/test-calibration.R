@@ -12,7 +12,9 @@ test_that("z-scores and coverage are calibrated under the model", {
   model <- gstat::vgm(1, "Exp", 200, 0.1)
   xy <- withr::with_seed(11, matrix(stats::runif(2 * n, 0, 1000), ncol = 2))
   d <- data.frame(x = xy[, 1], y = xy[, 2])
-  L <- t(chol(covariance_matrix(model, xy)))
+  # The fields are simulated from gstat's covariance (variogramLine()), not
+  # from fastkcv's C++ builder that kcv_prepare() uses.
+  L <- t(chol(covariance_matrix_r(model, xy)))
   E <- withr::with_seed(12, L %*% matrix(stats::rnorm(n * n_fields), n))
   trends <- list(OK = rep(5, n), UK = 5 + d$x / 500 - d$y / 1000)
   formulas <- list(OK = z ~ 1, UK = z ~ x + y)
