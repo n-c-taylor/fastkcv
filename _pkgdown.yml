@@ -24,6 +24,12 @@ reference:
   - title: Summaries
     contents:
       - kcv_metrics
+  - title: Sill calibration
+    desc: >
+      Rescale every partial sill, for example by the `msdr` of
+      `kcv_metrics()`, without a new factorization.
+    contents:
+      - kcv_rescale
   - title: Precomputed covariance matrix
     desc: The same computation from any covariance matrix.
     contents:

@@ -30,8 +30,8 @@ with \code{by_fold = TRUE}. \code{FALSE} pools the responses. Ignored without a
 }
 \value{
 A data.frame with columns \code{n}, \code{rmse}, \code{mae}, \code{bias}, \code{mean_z},
-\code{var_z} and one \verb{coverage_*} column per level, preceded by \code{fold} when
-\code{by_fold = TRUE}, and by \code{response} for several responses.
+\code{var_z}, one \verb{coverage_*} column per level and \code{msdr}, preceded by
+\code{fold} when \code{by_fold = TRUE}, and by \code{response} for several responses.
 }
 \description{
 Summarizes the output of \code{\link[=kcv]{kcv()}} or \code{\link[=kcv_run]{kcv_run()}} (or of
@@ -53,7 +53,14 @@ observations inside the Gaussian prediction interval
 \eqn{\hat y_i \pm q \sigma_i}, \eqn{q} = \code{qnorm((1 + L) / 2)}, i.e.
 with \eqn{|z_i| \le q}. Well-calibrated variances give coverage close to
 \eqn{L}. The default levels 50, 80, 90 and 95\% probe both the center and
-the tails of the predictive distribution.
+the tails of the predictive distribution;
+\item \code{msdr}: the mean squared deviation ratio \eqn{\mathrm{mean}(z_i^2)},
+ideally close to 1. Unlike \code{var_z}, it does not center the z-scores and
+divides by \eqn{n}. Multiplying every partial sill of the model (the
+nugget included) by \eqn{s} leaves the residuals unchanged and divides
+the MSDR by \eqn{s}, so \code{msdr} is the exact factor that makes the MSDR
+of the same cross-validation 1: pass it to \code{\link[=kcv_rescale]{kcv_rescale()}} (no new
+factorization) or \code{\link[=scale_vgm]{scale_vgm()}}.
 }
 
 The z-scores are recomputed from the \code{residual} and \code{var1.var} columns.
@@ -69,5 +76,6 @@ cv5 <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
 kcv_metrics(cv5, by_fold = TRUE)
 }
 \seealso{
-\code{\link[=kcv]{kcv()}}, \code{\link[=fold_blocks]{fold_blocks()}} and the other fold builders.
+\code{\link[=kcv]{kcv()}}, \code{\link[=fold_blocks]{fold_blocks()}} and the other fold builders;
+\code{\link[=kcv_rescale]{kcv_rescale()}} to calibrate the sill with \code{msdr}.
 }
