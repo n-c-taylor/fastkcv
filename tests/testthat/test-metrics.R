@@ -16,7 +16,7 @@ test_that("kcv_metrics() matches hand-computed values", {
   expect_identical(nrow(m), 1L)
   expect_named(m, c(
     "n", "rmse", "mae", "bias", "mean_z", "var_z",
-    "coverage_50", "coverage_80", "coverage_90", "coverage_95"
+    "coverage_50", "coverage_80", "coverage_90", "coverage_95", "msdr"
   ))
   expect_identical(m$n, 6L)
   expect_equal(m$rmse, sqrt(15.25 / 6), tolerance = tol)
@@ -29,6 +29,28 @@ test_that("kcv_metrics() matches hand-computed values", {
   expect_equal(m$coverage_80, 4 / 6, tolerance = tol)
   expect_equal(m$coverage_90, 5 / 6, tolerance = tol)
   expect_equal(m$coverage_95, 5 / 6, tolerance = tol)
+  # Squared z-scores 1, 1, 0.25, 2.25, 4, 0.
+  expect_equal(m$msdr, 8.5 / 6, tolerance = tol)
+})
+
+test_that("msdr is computed per fold and per response", {
+  x <- metrics_example()
+  m <- kcv_metrics(x, by_fold = TRUE)
+  expect_equal(m$msdr, c(1, 6.5 / 3, 0), tolerance = tol)
+  # Two responses: the example and the example with residuals halved, so
+  # its squared z-scores are a quarter.
+  y <- x
+  y$residual <- y$residual / 2
+  xy <- rbind(x, y)
+  xy$response <- factor(rep(c("a", "b"), each = nrow(x)), levels = c("a", "b"))
+  mr <- kcv_metrics(xy)
+  expect_identical(as.character(mr$response), c("a", "b"))
+  expect_equal(mr$msdr, c(8.5 / 6, 8.5 / 24), tolerance = tol)
+  mrf <- kcv_metrics(xy, by_fold = TRUE)
+  expect_equal(mrf$msdr, c(1, 6.5 / 3, 0, 1 / 4, 6.5 / 12, 0),
+    tolerance = tol)
+  expect_equal(kcv_metrics(xy, by_response = FALSE)$msdr, 8.5 * 1.25 / 12,
+    tolerance = tol)
 })
 
 test_that("interval bounds are inclusive and levels name the columns", {
@@ -48,7 +70,7 @@ test_that("interval bounds are inclusive and levels name the columns", {
   expect_named(
     kcv_metrics(metrics_example(), level = c(0.5, 0.99)),
     c("n", "rmse", "mae", "bias", "mean_z", "var_z", "coverage_50",
-      "coverage_99")
+      "coverage_99", "msdr")
   )
 })
 

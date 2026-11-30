@@ -1,3 +1,12 @@
+# fastkcv (development version)
+
+* Sill calibration: `kcv_metrics()` gains a column `msdr`, the mean
+  squared z-score. Multiplying every partial sill by `s` leaves the
+  residuals unchanged and divides the MSDR by `s`, so `msdr` is the exact
+  factor that makes it 1. The new `kcv_rescale(prepared, s)` returns the
+  prepared object of the scaled model without a new factorization, and
+  `scale_vgm(model, s)` the scaled gstat model.
+
 # fastkcv 0.6.1
 
 * For `sp` input, the output's coordinates keep the names of the input

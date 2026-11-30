@@ -18,7 +18,14 @@
 #'   \eqn{\hat y_i \pm q \sigma_i}, \eqn{q} = `qnorm((1 + L) / 2)`, i.e.
 #'   with \eqn{|z_i| \le q}. Well-calibrated variances give coverage close to
 #'   \eqn{L}. The default levels 50, 80, 90 and 95% probe both the center and
-#'   the tails of the predictive distribution.
+#'   the tails of the predictive distribution;
+#' * `msdr`: the mean squared deviation ratio \eqn{\mathrm{mean}(z_i^2)},
+#'   ideally close to 1. Unlike `var_z`, it does not center the z-scores and
+#'   divides by \eqn{n}. Multiplying every partial sill of the model (the
+#'   nugget included) by \eqn{s} leaves the residuals unchanged and divides
+#'   the MSDR by \eqn{s}, so `msdr` is the exact factor that makes the MSDR
+#'   of the same cross-validation 1: pass it to [kcv_rescale()] (no new
+#'   factorization) or [scale_vgm()].
 #'
 #' The z-scores are recomputed from the `residual` and `var1.var` columns.
 #'
@@ -35,9 +42,10 @@
 #'   with `by_fold = TRUE`. `FALSE` pools the responses. Ignored without a
 #'   `response` column.
 #' @return A data.frame with columns `n`, `rmse`, `mae`, `bias`, `mean_z`,
-#'   `var_z` and one `coverage_*` column per level, preceded by `fold` when
-#'   `by_fold = TRUE`, and by `response` for several responses.
-#' @seealso [kcv()], [fold_blocks()] and the other fold builders.
+#'   `var_z`, one `coverage_*` column per level and `msdr`, preceded by
+#'   `fold` when `by_fold = TRUE`, and by `response` for several responses.
+#' @seealso [kcv()], [fold_blocks()] and the other fold builders;
+#'   [kcv_rescale()] to calibrate the sill with `msdr`.
 #' @export
 #' @examples
 #' data(meuse, package = "sp")
@@ -110,6 +118,7 @@ kcv_metrics <- function(x, by_fold = FALSE,
     for (j in seq_along(q)) {
       out[[cov_names[j]]] <- mean(abs(e) <= q[j] * sqrt(v))
     }
+    out$msdr <- mean(z^2)
     out
   }
 
