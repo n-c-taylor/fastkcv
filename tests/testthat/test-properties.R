@@ -46,6 +46,27 @@ test_that("data.frame, sf and sp inputs agree and keep their class", {
   expect_cv_equal(a, d)
 })
 
+test_that("sp output has the coordinate names of krige.cv()", {
+  # The coordinates used to come out as coords.x1, coords.x2, so that
+  # as.data.frame(cv)$x was NULL.
+  m <- oracle_models()$NugSph
+  sp_in <- meuse_sp()
+  g <- krige_cv(log(zinc) ~ 1, sp_in, model = m)
+  outs <- list(
+    loo = kcv(log(zinc) ~ 1, sp_in, model = m),
+    buffer = kcv(log(zinc) ~ 1, sp_in, model = m, buffer = 200,
+      targets = c(4, 90)),
+    multi = kcv(cbind(log(zinc), log(lead)) ~ 1, sp_in, model = m, nfold = 5)
+  )
+  for (nm in names(outs)) {
+    expect_identical(sp::coordnames(outs[[nm]]), sp::coordnames(g), label = nm)
+    expect_true(all(c("x", "y") %in% names(as.data.frame(outs[[nm]]))),
+      label = nm)
+  }
+  expect_identical(names(as.data.frame(outs$loo)), names(as.data.frame(g)))
+  expect_identical(as.data.frame(outs$buffer)$x, meuse_df()$x[c(4, 90)])
+})
+
 test_that("verbose and debug.level are accepted and ignored", {
   expect_no_error(
     kcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = oracle_models()$Exp,

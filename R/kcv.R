@@ -523,12 +523,11 @@ build_output_multi <- function(inp, res) {
 attach_locations <- function(out, inp, idx = NULL) {
   coords <- inp$coords
   if (!is.null(idx)) coords <- coords[idx, , drop = FALSE]
+  # Named as in the input, so that sp output has the coordinate names that
+  # krige.cv() gives (unnamed, sp would call them coords.x1, coords.x2).
+  colnames(coords) <- inp$coord_names
   switch(inp$kind,
-    data.frame = {
-      cc <- as.data.frame(coords)
-      names(cc) <- inp$coord_names
-      cbind(out, cc)
-    },
+    data.frame = cbind(out, as.data.frame(coords)),
     sf = {
       geom <- sf::st_geometry(inp$locations)
       if (!is.null(idx)) geom <- geom[idx]
