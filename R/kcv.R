@@ -312,11 +312,8 @@ run_scheme <- function(p, inp, nfold, folds, buffer, targets) {
       length(targets))
     return(build_output(inp, run_buffer_prepared(p, inp$y, buffer, targets)))
   }
-  fold <- if (missing(nfold)) {
-    resolve_folds(folds = folds, n = n)
-  } else {
-    resolve_folds(nfold, folds, n)
-  }
+  # A missing `nfold` stays missing inside resolve_folds().
+  fold <- resolve_folds(nfold, folds, n)
   check_run_memory(n, ncol(inp$y), n)
   build_output(inp, run_prepared(p, inp$y, fold))
 }

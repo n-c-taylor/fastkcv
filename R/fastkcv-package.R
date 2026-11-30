@@ -10,7 +10,3 @@
 # gstat, so it stays in Imports although only the tests call its functions.
 #' @importFrom gstat vgm
 NULL
-
-## mockable bindings: start
-## mockable bindings: end
-NULL
