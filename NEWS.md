@@ -1,43 +1,147 @@
+# fastkcv 0.6.1
+
+* For `sp` input, the output's coordinates keep the names of the input
+  (`x`, `y`), as in `krige.cv()`. They were named `coords.x1` and
+  `coords.x2`, so `as.data.frame(cv)$x` was `NULL`.
+* When several responses exceed the memory budget, the error from
+  `kcv_engine_run()` suggests batches with `kcv_engine_run()`. It named
+  `kcv_run()`, which does not accept objects from `kcv_engine_prepare()`.
+* The error for a numerically singular `F'C^-1 F` no longer suggests a
+  simpler trend. It means the covariance matrix is too ill-conditioned,
+  and it suggests a nugget.
+* Documentation: benchmark figures in the vignette and `README.md` checked
+  against the benchmark results and corrected where they differed; claims
+  about spatialsample, hetGP and RobustGaSP stated as their manuals
+  support; "prepared object" and "hold-out set" defined where they first
+  appear; the comparison with a per-fold refit shown as a table.
+
+# fastkcv 0.6.0
+
+* The factorization estimates the reciprocal condition number of the
+  covariance matrix. Prepared objects store and print it, and a warning is
+  given below `getOption("fastkcv.rcond_warn", 1e-13)`. Below that value,
+  the error in the predictions reached 1e-3 of the leave-one-out RMSE in
+  the benchmark, for `krige.cv()` too.
+* Giving both `nfold` and `folds` is an error.
+* `kcv()` given a fitted spmodel model stops with a pointer to
+  `spmodel::kcv()`, which has the same name.
+* The per-fold trend identifiability criterion (smallest singular value of
+  the remaining rows of an orthonormal trend basis at least 1e-6) is
+  documented in `?kcv_engine`.
+* `kcv_run(y = )` reports missing and infinite values with separate
+  messages, as `kcv()` does.
+* Vignette: corrected comparisons with DiceKriging (which handles a
+  nugget, and has `cv()` for k-fold), a new comparison with spmodel, and
+  benchmark results rerun on the current code.
+
+# fastkcv 0.5.0
+
+* New variogram models `Cir`, `Pen`, `Bes`, `Wav` and `Hol`.
+* The bounded linear model (`Lin` with a positive range) is rejected with
+  its own message: its covariance is not positive definite in two
+  dimensions.
+* The error for a rank-deficient trend names the columns concerned and
+  gives the condition number of the trend matrix. When the trend uses the
+  coordinates, it suggests centering them.
+* Triangular solves no longer fall back to an approximate solution when
+  the matrix is numerically singular; such cases are errors.
+* Documentation website at <https://n-c-taylor.github.io/fastkcv/>.
+
+# fastkcv 0.4.1
+
+* Ordinary and universal kriging estimate the trend in an orthonormal
+  basis of the trend matrix, so trends in large raw coordinates (such as a
+  quadratic trend in UTM meters) stay accurate. Such a trend was off by
+  0.2 before.
+* The rank of the trend matrix is checked with a pivoted QR before the
+  factorization, so a rank-deficient trend is rejected with every BLAS.
+  MKL and ATLAS accepted `cbind(1, 1)`.
+* An infinite response or a non-finite trend covariate (for example
+  `log(0)`) is an error. They gave NaN predictions or a raw Armadillo
+  error.
+* `kcv_engine_prepare()` rejects a covariance matrix with missing or
+  infinite entries.
+* Missing column names of a matrix response are treated like empty ones.
+* Several responses with `sf` or `sp` input: the output takes only the
+  geometry or the CRS from the input, which is faster and uses less
+  memory.
+* `kcv_engine_run()` counts one output column per response in its memory
+  check, so it accepts more responses within the same budget.
+* Tests and vignette use one BLAS thread when run on CRAN.
+* `README.md`: installation with `pak` and with the vignette built.
+
+# fastkcv 0.4.0
+
+* Several responses from one factorization: a matrix left-hand side
+  (`cbind(z1, z2) ~ 1`, or a matrix column) in `kcv()` and
+  `kcv_prepare()`, and new responses for a prepared object with
+  `kcv_run(prepared, y = )`, for every fold scheme and buffered
+  leave-one-out. The output stacks one block per response with a
+  `response` column; `kcv_metrics()` summarizes each response.
+* Simple kriging takes one `beta` for all responses or a p x T matrix,
+  also in `kcv_run(beta = )` and `kcv_engine_run(beta = )`.
+* With several responses, the run stage is checked against the memory
+  budget before the factorization, and the error suggests a batch size.
+
+# fastkcv 0.3.1
+
+* Vignette and `README.md`.
+* Buffered leave-one-out is faster for large hold-out sets.
+* `kcv_engine_prepare()` copies the covariance matrix once instead of
+  twice, and leave-one-out builds its fold indices in linear time.
+* A Mat or Ste component with `kappa <= 0`, or a non-finite model
+  parameter, is an error. `kappa = 0` gave a pure nugget model silently.
+* A trend without terms (`z ~ 0`) is an error, as in gstat.
+* Buffered leave-one-out no longer drops a neighbor at distance about the
+  radius through rounding.
+* `fold_blocks()` with very small cells no longer gives missing fold ids.
+* `kcv_engine()` and `kcv_engine_prepare()` reject missing or non-finite
+  `y`, `F` and `beta`, and an asymmetric covariance matrix.
+* Clear errors for more than 65,535 observations and for running out of
+  memory after the factorization.
+* `kcv_metrics()` rejects duplicate levels.
+
+# fastkcv 0.3.0
+
+* Fold builders `fold_random()` (the same draw as
+  `krige.cv(nfold = k)`), `fold_blocks()` and `fold_kmeans()`.
+* Buffered leave-one-out (`buffer`), optionally for a subset of
+  `targets`, with the number of held-out observations in `n_heldout`.
+  Errors name the point, the radius and the size of its hold-out set.
+* `kcv_metrics()`: RMSE, MAE, bias, z-score mean and variance, and
+  prediction-interval coverage, overall or per fold.
+* `fold_kmeans()` does not show `stats::kmeans()`'s Quick-TRANSfer
+  warning unless `algorithm` is given.
+* Prepared objects store the factor in a new layout that makes k-fold
+  runs faster; objects saved with 0.2.0 must be recreated.
+
+# fastkcv 0.2.0
+
+* The covariance matrix and the cross-validation are computed in C++.
+  `Mat` and `Ste` models stay finite for large `kappa`.
+* `kcv_prepare()` and `kcv_run()`: factorize once, cross-validate any
+  number of fold schemes. `kcv_engine_prepare()` and `kcv_engine_run()`
+  do the same from a precomputed covariance matrix. Prepared objects can
+  be saved with `saveRDS()`.
+* `kcv()` builds the covariance matrix in place and needs one n x n
+  matrix.
+* Memory requirements are checked up front against
+  `getOption("fastkcv.max_gb", 6.4)`.
+
 # fastkcv 0.1.0
 
-First release.
+First version.
 
 * `kcv()`: exact leave-one-out and k-fold cross-validation for global
   simple, ordinary and universal kriging from one factorization of the
   covariance matrix. Same inputs (`formula`, `locations`, `data`, `model`,
-  `nfold`, `beta`) and output as `gstat::krige.cv()`, for data.frame, `sf`
-  and `sp` data; variogram models `Nug`, `Exp`, `Sph`, `Gau`, `Mat`, `Ste`,
-  `Cir`, `Pen`, `Bes`, `Wav`, `Hol`, nested sums and 2D geometric
-  anisotropy.
-* `kcv_prepare()` and `kcv_run()`: factorize once, cross-validate any number
-  of fold schemes.
-* Buffered leave-one-out (`buffer`), optionally for a subset of `targets`.
-* Several responses from one factorization: a matrix left-hand side
-  (`cbind(z1, z2) ~ 1`, or a matrix column) in `kcv()` and `kcv_prepare()`,
-  and new responses for a prepared object with `kcv_run(prepared, y = )`,
-  for every fold scheme and buffered leave-one-out. The output stacks one
-  block per response with a `response` column; `kcv_metrics()` summarizes
-  each response. Simple kriging takes one `beta` for all responses or a
-  p x T matrix (also in `kcv_run(beta = )` and `kcv_engine_run(beta = )`).
-* `kcv_engine()`, `kcv_engine_prepare()` and `kcv_engine_run()`: the same
-  computation from a precomputed covariance matrix, also for a
-  matrix-valued response.
-* Fold builders `fold_random()` (the same draw as `krige.cv(nfold = k)`),
-  `fold_blocks()` and `fold_kmeans()`.
-* `kcv_metrics()`: RMSE, MAE, bias, z-score mean and variance, and
-  prediction-interval coverage, overall or per fold.
-* Memory requirements are checked up front against
-  `getOption("fastkcv.max_gb")`.
-* The factorization estimates the reciprocal condition number of the
-  covariance matrix (stored in prepared objects and printed with them) and
-  warns below `getOption("fastkcv.rcond_warn", 1e-13)`, where predictions
-  can lose most of their accuracy (in `krige.cv()` too).
-* Giving both `nfold` and `folds` is an error.
-* Every fold must leave the trend identifiable by one documented
-  criterion (smallest singular value of the remaining rows of an
-  orthonormal trend basis at least 1e-6; see `?kcv_engine`).
-* `kcv()` given a fitted spmodel model points to `spmodel::kcv()`, which
-  has the same name.
-* Ordinary and universal kriging estimate the trend in an orthonormal basis
-  of the trend matrix, so trends in large raw coordinates (such as a
-  quadratic trend in UTM meters) stay accurate.
+  `nfold`, `beta`) and output as `gstat::krige.cv()`, for data.frame,
+  `sf` and `sp` data; a scalar `nfold` draws the same folds as
+  `krige.cv()` under the same seed.
+* Variogram models `Nug`, `Exp`, `Sph`, `Gau`, `Mat` and `Ste`, nested
+  sums and 2D geometric anisotropy.
+* `kcv_engine()`: the same computation from a precomputed covariance
+  matrix, also for a matrix-valued response.
+* Errors for local neighborhoods, block kriging, unbounded variogram
+  models, geographic coordinates, missing responses and duplicate
+  locations.
