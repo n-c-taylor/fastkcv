@@ -19,10 +19,12 @@ numerical precision. A covariance matrix too ill-conditioned for that
   anisotropy. data.frame, `sf` and `sp` data.
 * Random, spatial block and k-means fold builders, and `kcv_metrics()` to
   compare fold designs (RMSE, bias, z-scores, interval coverage).
-* Several responses at the same locations (`cbind(z1, z2) ~ 1`, or
-  `kcv_run(prepared, y = )`) cross-validated from one factorization.
-* `kcv_prepare()` / `kcv_run()` to factorize once and run many fold schemes;
-  `kcv_engine()` for a precomputed covariance matrix.
+* `kcv_prepare()` factorizes once and returns a prepared object;
+  `kcv_run()` runs any number of fold schemes on it. `kcv_engine()` does
+  the same from a precomputed covariance matrix.
+* Several responses at the same locations, cross-validated from one
+  factorization: a matrix left-hand side (`cbind(z1, z2) ~ 1`), or new
+  responses for a prepared object (`kcv_run(prepared, y = )`).
 
 ## Installation
 
@@ -75,7 +77,7 @@ seconds; from the scripts in `inst/bench/`):
 The gain is largest for leave-one-out and smallest for a few large folds:
 with only 2 folds, refitting each fold with a Cholesky factorization is
 faster.
-`kcv()` handles n = 20,000 in about 105 seconds.
+`kcv()` handles n = 20,000 in about 105 seconds (OpenBLAS).
 
 The vignette (`vignette("fastkcv")`) covers the fold designs, buffered
 leave-one-out, precomputed covariance matrices, and the performance and
