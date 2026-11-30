@@ -13,7 +13,7 @@ every fold from a single factorization of C:"><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">fastkcv</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ every fold from a single factorization of C:"><meta property="og:image" content=
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Exact kriging cross-validation from a covariance matrix</h1>
-      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/main/R/engine.R" class="external-link"><code>R/engine.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/v0.5.0/R/engine.R" class="external-link"><code>R/engine.R</code></a></small>
       <div class="d-none name"><code>kcv_engine.Rd</code></div>
     </div>
 
@@ -132,20 +132,6 @@ GB, which allows \(n\) up to about 20,000 here and 28,000 in <code><a href="kcv.
 Raise it with <code>options(fastkcv.max_gb = )</code> on machines with enough
 memory. A prepared object keeps its \(n \times n\) factor (\(8 n^2\)
 bytes) for as long as it exists.</p>
-    </div>
-    <div class="section level2">
-    <h2 id="trend-checks">Trend checks<a class="anchor" aria-label="anchor" href="#trend-checks"></a></h2>
-
-
-<p>Ordinary and universal kriging need a trend matrix <code>F</code> of full column
-rank, checked once before the factorization with a pivoted QR
-decomposition at R's default tolerance (<code>qr(F)$rank</code>, tolerance 1e-7).
-Each fold must also leave the trend identifiable: with \(U\) an
-orthonormal basis of the columns of <code>F</code>, a fold \(I\) is accepted when
-the smallest eigenvalue of \(U_{-I}' U_{-I}\) (the rows outside the
-fold) is at least \(10^{-12}\), that is, its smallest singular value
-is at least \(10^{-6}\). This per-fold criterion is the same for every
-fold scheme and for buffered leave-one-out.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

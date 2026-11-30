@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">fastkcv</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,19 +66,18 @@
       <img src="../logo.png" class="logo" alt=""><h1>Fast exact cross-validation for global kriging</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/main/vignettes/fastkcv.Rmd" class="external-link"><code>vignettes/fastkcv.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/v0.5.0/vignettes/fastkcv.Rmd" class="external-link"><code>vignettes/fastkcv.Rmd</code></a></small>
       <div class="d-none name"><code>fastkcv.Rmd</code></div>
     </div>
 
     
     
 <p>fastkcv computes leave-one-out and k-fold cross-validation for global
-kriging (every observation in the kriging neighborhood) exactly, without
-refitting the kriging system once per fold. It factorizes the covariance
-matrix of the observations once. Every fold’s predictions and variances
-then follow from small blocks of one matrix. For leave-one-out at n =
-1,000 this is about 1,000 times faster than <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code>
-(timings below).</p>
+kriging (every observation in the kriging neighborhood) exactly, and
+much faster than refitting the kriging system once per fold. It
+factorizes the covariance matrix of the observations once. Every fold’s
+predictions and variances then follow from small blocks of one
+matrix.</p>
 <p>The interface follows <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code>: the same
 <code>formula</code>, <code>locations</code>, <code>data</code>,
 <code>model</code>, <code>nfold</code> and <code>beta</code> arguments,
@@ -133,36 +132,19 @@ both packages. <code><a href="../reference/folds.html">fold_random()</a></code> 
 (such as <code>Lin</code> or <code>Pow</code>) are not supported and
 raise an error. So do geographic coordinates and duplicate
 locations.</p>
-<p>The agreement with <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> holds while the covariance
-matrix is reasonably conditioned. A very smooth model without a nugget
-(a Gaussian model with a long range, say) can make it nearly singular,
-and then both packages lose accuracy. The factorization estimates the
-reciprocal condition number of the matrix (shown when a
-<code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> object is printed, below) and
-<code><a href="../reference/kcv.html">kcv()</a></code> warns when it is below 1e-13
-(<code>options(fastkcv.rcond_warn = )</code>). Against a
-quadruple-precision computation of the same cross-validation (Gaussian
-and Stein models, n = 100 and 200, script
-<code>inst/bench/bench-conditioning.R</code>), fastkcv’s largest error
-in <code>var1.pred</code> was at most 1.2e-5 of the leave-one-out RMSE
-above that threshold, 2e-5 to 1.4e-3 between 1e-14 and 1e-13, and up to
-10 times the RMSE below 1e-14, with <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> of similar
-accuracy throughout. A small nugget restores the accuracy.</p>
 </div>
 <div class="section level2">
 <h2 id="factorize-once-cross-validate-many-times">Factorize once, cross-validate many times<a class="anchor" aria-label="anchor" href="#factorize-once-cross-validate-many-times"></a>
 </h2>
 <p>The expensive part does not depend on the folds.
-<code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> does it once and returns a prepared object:
-the factorization, together with the data, trend and model it came from.
-<code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> then computes the cross-validation for any fold
-scheme from it, at a fraction of the cost. <code>kcv(...)</code> is the
-same as <code>kcv_run(kcv_prepare(...), ...)</code>.</p>
+<code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> does it once; <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> then
+computes the cross-validation for any fold scheme at a fraction of the
+cost. <code>kcv(...)</code> is the same as
+<code>kcv_run(kcv_prepare(...), ...)</code>.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kcv_prepare.html">kcv_prepare</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">zinc</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">dist</span><span class="op">)</span>, <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, model <span class="op">=</span> <span class="va">v</span><span class="op">)</span></span>
 <span><span class="va">p</span></span>
 <span><span class="co">#&gt; &lt;kcv_prepared&gt; universal kriging, n = 155, p = 2, 187.7 Kb</span></span>
-<span><span class="co">#&gt; Estimated reciprocal condition number of C: 0.0051</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">rmse</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fu"><a href="../reference/kcv_metrics.html">kcv_metrics</a></span><span class="op">(</span><span class="fu"><a href="../reference/kcv_prepare.html">kcv_run</a></span><span class="op">(</span><span class="va">p</span>, nfold <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">rmse</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">rmse</span><span class="op">)</span></span>
@@ -237,7 +219,7 @@ from the rest. As the radius grows past the range of spatial
 correlation, the scores approach those of prediction at unsampled
 locations far from the data. <code>buffer = 0</code> is ordinary
 leave-one-out. The column <code>n_heldout</code> gives the size of each
-hold-out set (the observation and the neighbors held out with it).</p>
+hold-out set.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">radii</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">100</span>, <span class="fl">200</span>, <span class="fl">400</span>, <span class="fl">800</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">radii</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="op">{</span></span>
@@ -358,9 +340,9 @@ folds), from the benchmark scripts in the package sources
 <table class="table">
 <colgroup>
 <col width="11%">
-<col width="35%">
-<col width="26%">
-<col width="26%">
+<col width="30%">
+<col width="29%">
+<col width="29%">
 </colgroup>
 <thead><tr class="header">
 <th align="right">n</th>
@@ -371,27 +353,27 @@ folds), from the benchmark scripts in the package sources
 <tbody>
 <tr class="odd">
 <td align="right">1,000</td>
-<td align="left">0.07; 68 (1,000x)</td>
-<td align="left">0.07; 1.4 (19x)</td>
-<td align="left">0.08; 0.8 (11x)</td>
+<td align="left">0.06; 67 (1,100x)</td>
+<td align="left">0.06; 1.4 (21x)</td>
+<td align="left">0.07; 0.8 (12x)</td>
 </tr>
 <tr class="even">
 <td align="right">2,000</td>
-<td align="left">0.28; 391 (1,400x)</td>
-<td align="left">0.32; 8.5 (27x)</td>
-<td align="left">0.34; 6.7 (19x)</td>
+<td align="left">0.25; 368 (1,500x)</td>
+<td align="left">0.27; 7.7 (28x)</td>
+<td align="left">0.29; 5.7 (19x)</td>
 </tr>
 <tr class="odd">
 <td align="right">5,000</td>
-<td align="left">2.5; ~4,000 (~1,600x)*</td>
-<td align="left">2.8; 127 (45x)</td>
-<td align="left">3.3; 98 (29x)</td>
+<td align="left">2.1; ~3,500 (~1,700x)*</td>
+<td align="left">2.4; 112 (47x)</td>
+<td align="left">2.6; 85 (32x)</td>
 </tr>
 <tr class="even">
 <td align="right">10,000</td>
+<td align="left">13; –</td>
 <td align="left">15; –</td>
 <td align="left">17; –</td>
-<td align="left">20; –</td>
 </tr>
 </tbody>
 </table>
@@ -401,96 +383,39 @@ not run (predicted above 10 minutes).</p>
 become fewer and larger. A refit of k folds costs about k factorizations
 of size n (k - 1) / k, while fastkcv’s single factorization dominates
 its own time for all but a few large folds (each fold of size m adds
-about m^2 n operations). A competent refit does one Cholesky
-factorization of the remaining data per fold and one solve for all
-right-hand sides, rather than running gstat’s general-purpose code.
-Against it, fastkcv stops winning at 2 folds. The table gives the
-refit’s time divided by fastkcv’s, over random and block folds; below 1,
-the refit is faster.</p>
-<table class="table">
-<colgroup>
-<col width="9%">
-<col width="41%">
-<col width="48%">
-</colgroup>
-<thead><tr class="header">
-<th align="right">Folds</th>
-<th align="left">OpenBLAS (n = 250 to 10,000)</th>
-<th align="left">Reference BLAS (n = 250 to 5,000)</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="right">2</td>
-<td align="left">0.46 to 0.94</td>
-<td align="left">0.38 to 0.52 (n to 10,000)</td>
-</tr>
-<tr class="even">
-<td align="right">3</td>
-<td align="left">1.1 to 1.5</td>
-<td align="left">0.95 to 1.2</td>
-</tr>
-<tr class="odd">
-<td align="right">5</td>
-<td align="left">1.5 to 2.5</td>
-<td align="left">2.0 to 2.9</td>
-</tr>
-<tr class="even">
-<td align="right">10</td>
-<td align="left">2.7 to 5.8</td>
-<td align="left">4.3 to 6.5</td>
-</tr>
-</tbody>
-</table>
-<p>For 2-fold cross-validation a plain refit is therefore the better
-tool.</p>
+about m^2 n operations; at n = 3,000, the 2 folds of 2-fold
+cross-validation take about as long as the factorization, 10 folds a
+fifth of it).</p>
 <p>fastkcv computes exact global kriging. <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> with a
 local neighborhood (<code>nmax</code>) solves a different, approximate
 kriging system of fixed size per prediction, so its time grows about
 linearly in n. For 10-fold cross-validation with <code>nmax = 50</code>
-on the same simulated data (ordinary kriging; script
-<code>inst/bench/bench-local.R</code>) it takes 0.34 s at n = 2,000 and
-0.47 s at n = 4,000, against 0.24 s and 1.1 s for fastkcv with OpenBLAS
-on 4 threads: local kriging catches up between n = 2,000 and 3,000
-(between 1,000 and 2,000 with the default 8 OpenBLAS threads, and below
-n = 1,000 with the reference BLAS). Its time also grows with the number
-of folds: local leave-one-out took 58 s at n = 4,000, against 0.9 s for
-fastkcv (OpenBLAS, 4 threads) and 24 s with the reference BLAS.
-DiceKriging, which uses the same closed-form leave-one-out formulas, is
-compared in the section “Related packages”.</p>
-<p>With the reference BLAS every method is slower. fastkcv’s gain over
-<code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> is still about 580x for leave-one-out at n =
-1,000 and 2.3x to 6x for 5 to 10 folds at n = 1,000 to 5,000, but for 2
-folds <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> is faster from n = 500. At n = 20,000,
-<code><a href="../reference/kcv.html">kcv()</a></code> takes about 105 seconds (OpenBLAS).</p>
+on the same simulated data it catches up with fastkcv at about n = 2,500
+(OpenBLAS, 4 threads), at n = 1,500 to 2,000 with the default 8 OpenBLAS
+threads, and below n = 1,000 with the reference BLAS. Its time also
+grows with the number of folds: local leave-one-out took 39 s at n =
+4,000, against 0.8 s for fastkcv (OpenBLAS) and 23 s with the reference
+BLAS. DiceKriging, which uses the same closed-form leave-one-out
+formulas, is compared in the section “Related packages”. With the
+reference BLAS every method is slower, and fastkcv’s gain over
+<code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> is still about 600x for leave-one-out at n =
+1,000 and 2.5x to 6x for 5 to 10 folds at n = 1,000 to 5,000. At n =
+20,000, <code><a href="../reference/kcv.html">kcv()</a></code> takes about 110 seconds.</p>
 <p>Several responses share the factorization. At n = 5,000 (OpenBLAS),
 100 responses take 2.7 s (leave-one-out) to 3.6 s (buffered, radius 50)
-in one <code><a href="../reference/kcv.html">kcv()</a></code> call, 3.7 to 5.2 ms per additional response.
-One <code><a href="../reference/kcv.html">kcv()</a></code> call per response takes 233 to 317 s.</p>
+in one <code><a href="../reference/kcv.html">kcv()</a></code> call, 2 to 5 ms per additional response. One
+<code><a href="../reference/kcv.html">kcv()</a></code> call per response takes 233 to 317 s.</p>
 <p>The reference BLAS that ships with many R builds is single-threaded
 and much slower on these operations than an optimized BLAS such as
 OpenBLAS, Intel MKL or Apple’s Accelerate. Check which one R uses with
-<code>extSoftVersion()["BLAS"]</code> or <code><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo()</a></code>. To
-switch:</p>
-<ul>
-<li>Linux (Debian/Ubuntu): install an optimized BLAS such as OpenBLAS
-(<code>sudo apt install libopenblas0-pthread</code>); the system’s
-alternatives mechanism switches R to it without reinstalling
-anything.</li>
-<li>macOS: the CRAN build of R can use Apple’s Accelerate framework; see
-the R for macOS FAQ.</li>
-<li>Windows: see “R Installation and Administration” for replacing R’s
-BLAS.</li>
-</ul>
-<p>Multithreaded BLAS libraries use all cores by default; when running
-several R processes in parallel, limit the threads (for OpenBLAS, the
-environment variable <code>OPENBLAS_NUM_THREADS</code>). The many small
-matrix operations of buffered leave-one-out do not benefit from BLAS
-threads. OpenBLAS starts one thread per logical CPU; on CPUs with
-simultaneous multithreading, one thread per physical core can be much
-faster (<code>OPENBLAS_NUM_THREADS=4</code> on the 4-core, 8-thread
-laptop above: 1.4 to 1.8 times faster for 10-fold <code><a href="../reference/kcv.html">kcv()</a></code> at
-n = 1,000 to 4,000, script <code>inst/bench/bench-local.R</code>). The
-table above used the default 8 threads.</p>
+<code>extSoftVersion()["BLAS"]</code>; see <code><a href="../reference/kcv.html">?kcv</a></code> (section
+“Performance”) for how to switch. The many small matrix operations of
+buffered leave-one-out do not benefit from BLAS threads. OpenBLAS starts
+one thread per logical CPU; on CPUs with simultaneous multithreading,
+one thread per physical core can be much faster
+(<code>OPENBLAS_NUM_THREADS=4</code> on the 4-core, 8-thread laptop
+above: 1.6 to 2 times faster for 10-fold <code><a href="../reference/kcv.html">kcv()</a></code> at n = 1,500
+to 5,000). The table above used the default 8 threads.</p>
 <p><code><a href="../reference/kcv.html">kcv()</a></code> builds the covariance matrix in place and needs
 one n x n matrix (8 n^2 bytes: 0.8 GB at n = 10,000, 3.2 GB at n =
 20,000); its measured peak memory use above R’s own baseline is within
@@ -522,79 +447,36 @@ builders, <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code>
 <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> to reuse one factorization across fold designs,
 and <code><a href="../reference/kcv_engine.html">kcv_engine()</a></code> for any covariance matrix.</li>
 </ul>
-<p>DiceKriging computes leave-one-out (<code>leaveOneOut.km()</code>)
-and, since version 1.6.0, multiple-fold cross-validation
-(<code>cv()</code>) with the same closed-form formulas (Dubrule 1983;
-Ginsbourger and Schärer 2024), for simple kriging and for kriging with
-the trend re-estimated in each fold. Both handle a homogeneous nugget;
-observations with individual noise variances (<code>noise.var</code>)
-are not supported. <code>cv()</code> accepts folds that share points and
-also returns the covariance matrices of the cross-validation errors,
-which fastkcv does not. DiceKriging works with tensor-product kernels on
-a design matrix rather than gstat variogram models on spatial data. From
-the same covariance matrix, with or without a nugget, the two give the
-same variances to about 1e-15 and predictions to within 6e-12. The
-exception is the smoother <code>matern5_2</code> kernel without a nugget
-and with the trend re-estimated: its covariance matrix is badly
-conditioned, and the predictions agree only to between 7e-9 and 2e-7.
-For leave-one-out and 5- and 10-fold cross-validation, with and without
-a nugget (n = 250 to 5,000), fastkcv is 1.3 to 3.5 times faster end to
-end (model setup plus cross-validation) with OpenBLAS and 0.9 to 2.0
-times with the reference BLAS. The cross-validation step alone is faster
-in DiceKriging, which starts from the factorization that
-<code>km()</code> has already done: fastkcv, which factorizes, takes 0.8
-to 2.4 times as long with OpenBLAS and 1.2 to 2.1 times with the
-reference BLAS.</p>
-<p>spmodel fits spatial linear models with its own covariance families
-(including a nugget and anisotropy) and computes exact leave-one-out
-(<code>loocv()</code>) and k-fold cross-validation (<code><a href="../reference/kcv.html">kcv()</a></code>,
-with user folds through <code>folds_index</code>) from one inverse of
-the covariance matrix, updated for each fold, with the trend
-re-estimated by generalized least squares. Above n = 5,000 it switches
-to local approximations by default. It reports bias, MSPE, RMSPE, the
-squared correlation and interval coverage. With fixed covariance
-parameters, <code>splm()</code> followed by <code>loocv()</code> or
-<code><a href="../reference/kcv.html">kcv()</a></code> agrees with fastkcv to 3e-11. With standard errors it
-takes 17 to 54 times as long as fastkcv for 5- and 10-fold and 310 to
-380 times as long for leave-one-out (OpenBLAS, n = 250 to 5,000,
-leave-one-out up to 2,000). With predictions only, the factors are 12 to
-21 and 38 to 90. With the reference BLAS and standard errors, they are 7
-to 17 and 26 to 210.</p>
-<p>spmodel also exports a function named <code><a href="../reference/kcv.html">kcv()</a></code>: when both
-packages are attached, the one attached last masks the other, so call
-<code><a href="../reference/kcv.html">fastkcv::kcv()</a></code> or <code><a href="https://usepa.github.io/spmodel/reference/kcv.html" class="external-link">spmodel::kcv()</a></code> explicitly.
-Given a fitted spmodel model, fastkcv’s <code><a href="../reference/kcv.html">kcv()</a></code> stops with a
-pointer to <code><a href="https://usepa.github.io/spmodel/reference/kcv.html" class="external-link">spmodel::kcv()</a></code>.</p>
-<p>For computer experiments, hetGP (<code>LOO_preds()</code>, for
-homoscedastic and heteroscedastic Gaussian process models) and
-RobustGaSP (<code>leave_one_out_rgasp()</code>) also give leave-one-out
-predictions for their models.</p>
-<p>What fastkcv adds to these is gstat’s variogram models and input
-formats, spatial fold builders and buffered leave-one-out computed from
-the same factorization, several responses from one factorization, and
-the split into <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code>
-that reuses one factorization across fold designs.</p>
+<p><code>leaveOneOut.km()</code> in DiceKriging uses the same
+closed-form leave-one-out algebra. It has no nugget term, works with
+tensor-product kernels on a design matrix rather than gstat variogram
+models on spatial data, and offers neither k-fold nor buffered designs.
+Without a nugget, and from the same covariance matrix, the two give the
+same variances (to about 1e-15) and predictions that agree to about
+1e-13, for simple kriging and for ordinary kriging with the trend
+re-estimated in each fold. The exception is the smoother
+<code>matern5_2</code> kernel with ordinary kriging: without a nugget
+its covariance matrix is badly conditioned, and the predictions agree
+only to between 1e-9 and 1e-7. End to end (model setup plus
+leave-one-out), fastkcv is 1.6 to 4.1 times faster with OpenBLAS and 1.4
+to 2.1 times with the reference BLAS. On the leave-one-out step alone
+the two are about level (0.9 to 1.8 times with OpenBLAS, 0.75 to 0.9
+times with the reference BLAS).</p>
 <p>blockCV and spatialsample build spatial folds (blocks, clusters,
 buffers, nearest-neighbor distance matching) for any model, but do not
 fit or predict with one. A partition from them, such as
-<code>folds_ids</code> from blockCV’s <code>cv_spatial()</code>,
-<code>cv_cluster()</code> or <code>cv_group()</code> (leave-group-out),
-can be passed to <code>kcv_run(folds = )</code>. blockCV’s
-<code>cv_buffer()</code> and <code>cv_nndm()</code> return overlapping
-hold-out sets (<code>folds_list</code>) rather than a partition;
-fastkcv’s own <code>buffer</code> argument covers buffered
-leave-one-out.</p>
-<table style="width:100%;" class="table">
+<code>folds_ids</code> from blockCV’s <code>cv_spatial()</code>, can be
+passed to <code>kcv_run(folds = )</code>.</p>
+<table class="table">
 <colgroup>
-<col width="16%">
-<col width="6%">
-<col width="3%">
-<col width="12%">
-<col width="11%">
-<col width="17%">
+<col width="19%">
 <col width="10%">
-<col width="12%">
+<col width="4%">
 <col width="8%">
+<col width="13%">
+<col width="13%">
+<col width="14%">
+<col width="15%">
 </colgroup>
 <thead><tr class="header">
 <th align="left"></th>
@@ -602,10 +484,9 @@ leave-one-out.</p>
 <th align="left">k-fold</th>
 <th align="left">Buffered LOO</th>
 <th align="left">Block / cluster folds</th>
-<th align="left">Models</th>
+<th align="left">Nugget, gstat models</th>
 <th align="left">Input</th>
-<th align="left">One factorization, exact</th>
-<th align="left">CV error covariance</th>
+<th align="left">Exact, no refit per fold</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
@@ -613,12 +494,11 @@ leave-one-out.</p>
 <td align="left">yes</td>
 <td align="left">yes</td>
 <td align="left">yes</td>
-<td align="left">builders, any fold vector</td>
-<td align="left">gstat models, nugget, anisotropy</td>
+<td align="left">yes</td>
+<td align="left">yes</td>
 <td align="left">data.frame, <code>sf</code>, <code>sp</code>
 </td>
 <td align="left">yes</td>
-<td align="left">no</td>
 </tr>
 <tr class="even">
 <td align="left">gstat <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code>
@@ -627,51 +507,34 @@ leave-one-out.</p>
 <td align="left">yes</td>
 <td align="left">no</td>
 <td align="left">any fold vector</td>
-<td align="left">gstat models, nugget, anisotropy</td>
+<td align="left">yes</td>
 <td align="left">data.frame, <code>sf</code>, <code>sp</code>
 </td>
-<td align="left">no (refits each fold)</td>
-<td align="left">no</td>
+<td align="left">no (refits)</td>
 </tr>
 <tr class="odd">
-<td align="left">DiceKriging <code>leaveOneOut.km()</code>,
-<code>cv()</code>
+<td align="left">DiceKriging <code>leaveOneOut.km()</code>
 </td>
 <td align="left">yes</td>
-<td align="left">yes</td>
-<td align="left">overlapping folds, no builder</td>
-<td align="left">any index list</td>
-<td align="left">tensor-product kernels, homogeneous nugget</td>
+<td align="left">no</td>
+<td align="left">no</td>
+<td align="left">no</td>
+<td align="left">no</td>
 <td align="left">design matrix</td>
-<td align="left">yes</td>
 <td align="left">yes</td>
 </tr>
 <tr class="even">
-<td align="left">spmodel <code>loocv()</code>, <code><a href="../reference/kcv.html">kcv()</a></code>
-</td>
-<td align="left">yes</td>
-<td align="left">yes</td>
-<td align="left">no</td>
-<td align="left">any fold vector</td>
-<td align="left">own families, nugget, anisotropy</td>
-<td align="left">data.frame, <code>sf</code>
-</td>
-<td align="left">yes (local above n = 5,000)</td>
-<td align="left">no</td>
-</tr>
-<tr class="odd">
 <td align="left">blockCV</td>
-<td align="left">NNDM, kNNDM</td>
+<td align="left">NNDM variant</td>
 <td align="left">yes</td>
 <td align="left">yes</td>
-<td align="left">yes, and leave-group-out</td>
+<td align="left">yes</td>
 <td align="left">(folds only)</td>
 <td align="left">
 <code>sf</code>, <code>sp</code> points</td>
 <td align="left">(folds only)</td>
-<td align="left">(folds only)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">spatialsample</td>
 <td align="left">yes (<code>v = Inf</code>)</td>
 <td align="left">yes</td>
@@ -679,7 +542,6 @@ leave-one-out.</p>
 <td align="left">yes</td>
 <td align="left">(folds only)</td>
 <td align="left"><code>sf</code></td>
-<td align="left">(folds only)</td>
 <td align="left">(folds only)</td>
 </tr>
 </tbody>
