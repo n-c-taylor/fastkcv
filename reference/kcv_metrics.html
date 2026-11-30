@@ -37,7 +37,7 @@ gstat::krige.cv(), which has the same columns), overall or per fold."><meta prop
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Summary statistics of a cross-validation</h1>
-      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/v0.6.1/R/metrics.R" class="external-link"><code>R/metrics.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/main/R/metrics.R" class="external-link"><code>R/metrics.R</code></a></small>
       <div class="d-none name"><code>kcv_metrics.Rd</code></div>
     </div>
 
@@ -87,8 +87,8 @@ with <code>by_fold = TRUE</code>. <code>FALSE</code> pools the responses. Ignore
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data.frame with columns <code>n</code>, <code>rmse</code>, <code>mae</code>, <code>bias</code>, <code>mean_z</code>,
-<code>var_z</code> and one <code>coverage_*</code> column per level, preceded by <code>fold</code> when
-<code>by_fold = TRUE</code>, and by <code>response</code> for several responses.</p>
+<code>var_z</code>, one <code>coverage_*</code> column per level and <code>msdr</code>, preceded by
+<code>fold</code> when <code>by_fold = TRUE</code>, and by <code>response</code> for several responses.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -105,12 +105,20 @@ observations inside the Gaussian prediction interval
 \(\hat y_i \pm q \sigma_i\), \(q\) = <code>qnorm((1 + L) / 2)</code>, i.e.
 with \(|z_i| \le q\). Well-calibrated variances give coverage close to
 \(L\). The default levels 50, 80, 90 and 95% probe both the center and
-the tails of the predictive distribution.</p></li>
+the tails of the predictive distribution;</p></li>
+<li><p><code>msdr</code>: the mean squared deviation ratio \(\mathrm{mean}(z_i^2)\),
+ideally close to 1. Unlike <code>var_z</code>, it does not center the z-scores and
+divides by \(n\). Multiplying every partial sill of the model (the
+nugget included) by \(s\) leaves the residuals unchanged and divides
+the MSDR by \(s\), so <code>msdr</code> is the exact factor that makes the MSDR
+of the same cross-validation 1: pass it to <code><a href="kcv_rescale.html">kcv_rescale()</a></code> (no new
+factorization) or <code><a href="kcv_rescale.html">scale_vgm()</a></code>.</p></li>
 </ul><p>The z-scores are recomputed from the <code>residual</code> and <code>var1.var</code> columns.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="kcv.html">kcv()</a></code>, <code><a href="folds.html">fold_blocks()</a></code> and the other fold builders.</p></div>
+    <div class="dont-index"><p><code><a href="kcv.html">kcv()</a></code>, <code><a href="folds.html">fold_blocks()</a></code> and the other fold builders;
+<code><a href="kcv_rescale.html">kcv_rescale()</a></code> to calibrate the sill with <code>msdr</code>.</p></div>
     </div>
 
     <div class="section level2">
@@ -121,8 +129,8 @@ the tails of the predictive distribution.</p></li>
 <span class="r-in"><span><span class="fu">kcv_metrics</span><span class="op">(</span><span class="va">cv</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     n      rmse       mae          bias       mean_z     var_z coverage_50</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 155 0.3917495 0.2921011 -1.256051e-05 0.0001815253 0.8281059   0.6064516</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   coverage_80 coverage_90 coverage_95</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0.8258065   0.9225806   0.9677419</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   coverage_80 coverage_90 coverage_95      msdr</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0.8258065   0.9225806   0.9677419 0.8227633</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">cv5</span> <span class="op">&lt;-</span> <span class="fu"><a href="kcv.html">kcv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">zinc</span><span class="op">)</span> <span class="op">~</span> <span class="fl">1</span>, <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, model <span class="op">=</span> <span class="va">v</span>,</span></span>
 <span class="r-in"><span>  folds <span class="op">=</span> <span class="fu"><a href="folds.html">fold_blocks</a></span><span class="op">(</span><span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, blocks <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -132,11 +140,11 @@ the tails of the predictive distribution.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2    2 12 0.6730908 0.5421966 -0.0009212365 -0.0179022 1.0958447   0.4166667</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3    3 12 0.6107563 0.5330891  0.1781119209  0.2709644 0.9429501   0.2500000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4    4 65 0.6439722 0.5533069 -0.2784011327 -0.3697079 0.5745268   0.4769231</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   coverage_80 coverage_90 coverage_95</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0.9090909   0.9848485   1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.8333333   0.9166667   0.9166667</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   0.8333333   1.0000000   1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   0.8923077   0.9692308   1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   coverage_80 coverage_90 coverage_95      msdr</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0.9090909   0.9848485   1.0000000 0.6345827</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.8333333   0.9166667   0.9166667 1.0048448</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   0.8333333   1.0000000   1.0000000 0.9377927</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   0.8923077   0.9692308   1.0000000 0.7023719</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

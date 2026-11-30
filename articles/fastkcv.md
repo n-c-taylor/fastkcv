@@ -157,10 +157,10 @@ do.call(rbind, lapply(designs, function(f) kcv_metrics(kcv_run(p, folds = f))))
 #> random 155 0.3876193 0.2778234  0.00308530  0.01101003 0.7747657   0.6387097
 #> blocks 155 0.4379364 0.3358214  0.07177517  0.10877872 0.5089311   0.7225806
 #> kmeans 155 0.4079954 0.3015766 -0.01852773 -0.02206494 0.4328302   0.7741935
-#>        coverage_80 coverage_90 coverage_95
-#> random   0.8516129   0.9354839   0.9612903
-#> blocks   0.8967742   0.9806452   0.9870968
-#> kmeans   0.9354839   0.9806452   0.9870968
+#>        coverage_80 coverage_90 coverage_95      msdr
+#> random   0.8516129   0.9354839   0.9612903 0.7698884
+#> blocks   0.8967742   0.9806452   0.9870968 0.5174804
+#> kmeans   0.9354839   0.9806452   0.9870968 0.4305246
 ```
 
 [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)

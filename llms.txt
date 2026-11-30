@@ -162,6 +162,16 @@ Random, spatial block and k-means folds for `nfold` or `folds`.
 - [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
   : Summary statistics of a cross-validation
 
+## Sill calibration
+
+Rescale every partial sill, for example by the `msdr` of
+[`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md),
+without a new factorization.
+
+- [`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
+  [`scale_vgm()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
+  : Rescale the sill of a prepared model
+
 ## Precomputed covariance matrix
 
 The same computation from any covariance matrix.

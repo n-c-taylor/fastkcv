@@ -35,9 +35,13 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/v0.6.1/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="fastkcv-development-version">fastkcv (development version)<a class="anchor" aria-label="anchor" href="#fastkcv-development-version"></a></h2>
+<ul><li>Sill calibration: <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> gains a column <code>msdr</code>, the mean squared z-score. Multiplying every partial sill by <code>s</code> leaves the residuals unchanged and divides the MSDR by <code>s</code>, so <code>msdr</code> is the exact factor that makes it 1. The new <code>kcv_rescale(prepared, s)</code> returns the prepared object of the scaled model without a new factorization, and <code>scale_vgm(model, s)</code> the scaled gstat model.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.1" id="fastkcv-061">fastkcv 0.6.1<a class="anchor" aria-label="anchor" href="#fastkcv-061"></a></h2>
 <ul><li>For <code>sp</code> input, the output’s coordinates keep the names of the input (<code>x</code>, <code>y</code>), as in <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code>. They were named <code>coords.x1</code> and <code>coords.x2</code>, so <code>as.data.frame(cv)$x</code> was <code>NULL</code>.</li>

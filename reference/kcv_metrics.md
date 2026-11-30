@@ -46,8 +46,8 @@ kcv_metrics(
 
 ## Value
 
-A data.frame with columns `n`, `rmse`, `mae`, `bias`, `mean_z`, `var_z`
-and one `coverage_*` column per level, preceded by `fold` when
+A data.frame with columns `n`, `rmse`, `mae`, `bias`, `mean_z`, `var_z`,
+one `coverage_*` column per level and `msdr`, preceded by `fold` when
 `by_fold = TRUE`, and by `response` for several responses.
 
 ## Details
@@ -72,7 +72,17 @@ With residuals \\e_i\\ (observed minus predicted), kriging variances
   \sigma_i\\, \\q\\ = `qnorm((1 + L) / 2)`, i.e. with \\\|z_i\| \le q\\.
   Well-calibrated variances give coverage close to \\L\\. The default
   levels 50, 80, 90 and 95% probe both the center and the tails of the
-  predictive distribution.
+  predictive distribution;
+
+- `msdr`: the mean squared deviation ratio \\\mathrm{mean}(z_i^2)\\,
+  ideally close to 1. Unlike `var_z`, it does not center the z-scores
+  and divides by \\n\\. Multiplying every partial sill of the model (the
+  nugget included) by \\s\\ leaves the residuals unchanged and divides
+  the MSDR by \\s\\, so `msdr` is the exact factor that makes the MSDR
+  of the same cross-validation 1: pass it to
+  [`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
+  (no new factorization) or
+  [`scale_vgm()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md).
 
 The z-scores are recomputed from the `residual` and `var1.var` columns.
 
@@ -80,7 +90,9 @@ The z-scores are recomputed from the `residual` and `var1.var` columns.
 
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md),
 [`fold_blocks()`](https://n-c-taylor.github.io/fastkcv/reference/folds.md)
-and the other fold builders.
+and the other fold builders;
+[`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
+to calibrate the sill with `msdr`.
 
 ## Examples
 
@@ -91,8 +103,8 @@ cv <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
 kcv_metrics(cv)
 #>     n      rmse       mae          bias       mean_z     var_z coverage_50
 #> 1 155 0.3917495 0.2921011 -1.256051e-05 0.0001815253 0.8281059   0.6064516
-#>   coverage_80 coverage_90 coverage_95
-#> 1   0.8258065   0.9225806   0.9677419
+#>   coverage_80 coverage_90 coverage_95      msdr
+#> 1   0.8258065   0.9225806   0.9677419 0.8227633
 
 cv5 <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
   folds = fold_blocks(~ x + y, meuse, blocks = 2))
@@ -102,9 +114,9 @@ kcv_metrics(cv5, by_fold = TRUE)
 #> 2    2 12 0.6730908 0.5421966 -0.0009212365 -0.0179022 1.0958447   0.4166667
 #> 3    3 12 0.6107563 0.5330891  0.1781119209  0.2709644 0.9429501   0.2500000
 #> 4    4 65 0.6439722 0.5533069 -0.2784011327 -0.3697079 0.5745268   0.4769231
-#>   coverage_80 coverage_90 coverage_95
-#> 1   0.9090909   0.9848485   1.0000000
-#> 2   0.8333333   0.9166667   0.9166667
-#> 3   0.8333333   1.0000000   1.0000000
-#> 4   0.8923077   0.9692308   1.0000000
+#>   coverage_80 coverage_90 coverage_95      msdr
+#> 1   0.9090909   0.9848485   1.0000000 0.6345827
+#> 2   0.8333333   0.9166667   0.9166667 1.0048448
+#> 3   0.8333333   1.0000000   1.0000000 0.9377927
+#> 4   0.8923077   0.9692308   1.0000000 0.7023719
 ```
