@@ -75,7 +75,7 @@ seconds; from the scripts in `inst/bench/`):
 The gain is largest for leave-one-out and smallest for a few large folds:
 with only 2 folds, refitting each fold with a Cholesky factorization is
 faster.
-`kcv()` handles n = 20,000 in about two minutes.
+`kcv()` handles n = 20,000 in about 105 seconds.
 
 The vignette (`vignette("fastkcv")`) covers the fold designs, buffered
 leave-one-out, precomputed covariance matrices, and the performance and
@@ -85,8 +85,8 @@ memory notes.
 
 Global kriging only: every observation is in the kriging neighborhood.
 Local neighborhoods (`nmax`, `nmin`, `maxdist`), block kriging, unbounded
-variograms, geographic coordinates and re-fitting the variogram in each
-fold are not supported, and give an error. Memory is one n x n matrix
+variograms and geographic coordinates are not supported and give an
+error. The variogram is not refitted in each fold. Memory is one n x n matrix
 (8 n^2 bytes, 3.2 GB at n = 20,000), checked before anything is allocated.
 
 ## Related packages
@@ -95,8 +95,9 @@ fastkcv is a companion to gstat, not a fork or a replacement: `kcv()` takes
 the inputs of `krige.cv()` and returns its output, and fitting variograms
 and kriging new locations stay with gstat. DiceKriging and spmodel also
 compute exact closed-form cross-validation, for their own models and
-inputs; blockCV and spatialsample build spatial folds that can be passed
-to `kcv_run(folds = )`. The vignette's section "Related packages" compares
+inputs. blockCV and spatialsample build spatial folds; blockCV's fold
+vectors (`folds_ids`) can be passed to `kcv_run(folds = )`, while
+spatialsample returns resampling objects. The vignette's section "Related packages" compares
 them in detail. spmodel also exports a function `kcv()`: with both
 attached, call `fastkcv::kcv()`.
 

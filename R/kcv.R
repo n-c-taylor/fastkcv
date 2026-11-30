@@ -92,9 +92,10 @@
 #' With `buffer = r`, observation \eqn{i} is held out together with every
 #' observation within Euclidean distance \eqn{r} of it (distance
 #' \eqn{\le r}, computed on the coordinates as given, without any variogram
-#' anisotropy), and only \eqn{i} is predicted and reported. This removes the
-#' spatially correlated neighbors that make ordinary leave-one-out
-#' optimistic. `buffer = 0` gives ordinary leave-one-out exactly.
+#' anisotropy), and only \eqn{i} is predicted and reported. The scores then
+#' describe prediction at least \eqn{r} away from the data rather than at
+#' the spacing of the sample, which is what ordinary leave-one-out measures.
+#' `buffer = 0` gives ordinary leave-one-out exactly.
 #'
 #' Hold-out sets of neighboring points overlap, so each point is a separate
 #' kriging problem, solved from the same factorization with a hold-out set
@@ -125,10 +126,10 @@
 #' buffer, large radii are expensive at large \eqn{n}; `targets` restricts
 #' the predictions to a sample of points, at a proportional saving. These
 #' computations consist of many small matrix operations, which a
-#' multithreaded BLAS does not speed up and can slow down: with OpenBLAS,
-#' setting the environment variable `OPENBLAS_NUM_THREADS=1` before starting
-#' R is usually as fast or faster. Use [kcv_prepare()] and [kcv_run()] to try
-#' several radii from one factorization.
+#' multithreaded BLAS does not speed up; with OpenBLAS, one thread (the
+#' environment variable `OPENBLAS_NUM_THREADS=1`, set before starting R) can
+#' be faster. Use [kcv_prepare()] and [kcv_run()] to try several radii from
+#' one factorization.
 #'
 #' An error names the first point that cannot be predicted: a buffer that
 #' holds out every observation, or (universal kriging) one that removes all

@@ -589,8 +589,7 @@ err_trend_singular <- function() {
   stop(
     "The generalized least squares matrix F'C^-1 F of the trend is ",
     "numerically singular, so the trend cannot be estimated: the ",
-    "covariance matrix is too ill-conditioned. Consider adding a nugget or ",
-    "using a simpler trend.",
+    "covariance matrix is too ill-conditioned. Consider adding a nugget.",
     call. = FALSE
   )
 }
