@@ -1,10 +1,17 @@
 tol <- 1e-8
 
+# Most comparisons with gstat are skipped on CRAN: nearly all of their time
+# is spent in gstat itself. One comparison per scheme runs everywhere.
+
+m_nugsph <- gstat::vgm(0.5, "Sph", 900, 0.1)
+
 meuse_df <- function() {
   e <- new.env()
   utils::data("meuse", package = "sp", envir = e)
   e$meuse
 }
+
+meuse_xy <- function() as.matrix(meuse_df()[, c("x", "y")])
 
 meuse_sp <- function() {
   m <- meuse_df()
@@ -61,12 +68,27 @@ expect_close <- function(a, b, tolerance = tol, label = "values") {
   )
 }
 
+# Both checks against an oracle: expect_equal() and expect_close().
+expect_oracle <- function(a, b, tolerance = tol, label = "values") {
+  expect_equal(a, b, tolerance = tolerance, ignore_attr = TRUE, label = label)
+  expect_close(a, b, tolerance = tolerance, label = label)
+}
+
+# Predictions and variances: `a` is a kcv() output (rows `rows`) or a list
+# with `pred` and `var`; `b` is a list with `pred` and `var`.
+expect_pred_var <- function(a, b, rows = TRUE, tolerance = tol) {
+  if (is.data.frame(a)) {
+    a <- list(pred = a$var1.pred[rows], var = a$var1.var[rows])
+  }
+  expect_oracle(a$pred, b$pred, tolerance, label = "pred")
+  expect_oracle(a$var, b$var, tolerance, label = "var")
+}
+
 expect_cv_equal <- function(a, b, tolerance = tol) {
   a <- as.data.frame(a)
   b <- as.data.frame(b)
   for (col in cv_cols) {
-    expect_equal(a[[col]], b[[col]], tolerance = tolerance, label = col)
-    expect_close(a[[col]], b[[col]], tolerance = tolerance, label = col)
+    expect_oracle(a[[col]], b[[col]], tolerance, label = col)
   }
   expect_equal(as.vector(a$fold), as.vector(b$fold))
 }
@@ -74,8 +96,7 @@ expect_cv_equal <- function(a, b, tolerance = tol) {
 krige_cv <- function(...) gstat::krige.cv(..., verbose = FALSE)
 
 # Buffered leave-one-out by brute force with gstat: drop the hold-out set of
-# point i and krige point i from the remaining data. Used by test-buffer.R
-# and test-multi.R.
+# point i and krige point i from the remaining data.
 krige_buffer <- function(formula, data, model, sets, targets, beta = NULL) {
   out <- lapply(targets, function(i) {
     k <- gstat::krige(formula, ~ x + y, data[-sets[[i]], ], data[i, ],

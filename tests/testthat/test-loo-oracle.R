@@ -1,6 +1,3 @@
-# Most comparisons with gstat are skipped on CRAN: nearly all of their time
-# is spent in gstat itself. One comparison per scheme runs everywhere.
-
 test_that("LOO matches krige.cv on meuse (universal kriging)", {
   meuse <- meuse_df()
   m <- oracle_models()$NugSph

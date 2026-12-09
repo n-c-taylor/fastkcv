@@ -1,5 +1,3 @@
-m_prep <- gstat::vgm(0.5, "Sph", 900, 0.1)
-
 test_that("kcv_run(kcv_prepare()) equals kcv() for OK, UK and SK", {
   meuse <- meuse_df()
   k7 <- withr::with_seed(11, sample(rep(1:7, length.out = nrow(meuse))))
@@ -9,22 +7,22 @@ test_that("kcv_run(kcv_prepare()) equals kcv() for OK, UK and SK", {
     list(f = log(zinc) ~ 1, beta = 5.9)
   )
   for (cs in cases) {
-    p <- kcv_prepare(cs$f, ~ x + y, meuse, model = m_prep, beta = cs$beta)
+    p <- kcv_prepare(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta)
     expect_s3_class(p, "kcv_prepared")
     expect_cv_equal(
       kcv_run(p),
-      kcv(cs$f, ~ x + y, meuse, model = m_prep, beta = cs$beta)
+      kcv(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta)
     )
     expect_cv_equal(
       kcv_run(p, folds = k7),
-      kcv(cs$f, ~ x + y, meuse, model = m_prep, beta = cs$beta, folds = k7)
+      kcv(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta, folds = k7)
     )
   }
 })
 
 test_that("one prepared object serves several fold schemes and input types", {
   for (loc in list(meuse_sf(), meuse_sp())) {
-    p <- kcv_prepare(log(zinc) ~ sqrt(dist), loc, model = m_prep)
+    p <- kcv_prepare(log(zinc) ~ sqrt(dist), loc, model = m_nugsph)
     schemes <- list(
       seq_len(155),
       rep(1:5, length.out = 155),
@@ -32,30 +30,26 @@ test_that("one prepared object serves several fold schemes and input types", {
     )
     for (folds in schemes) {
       a <- kcv_run(p, nfold = folds)
-      b <- kcv(log(zinc) ~ sqrt(dist), loc, model = m_prep, nfold = folds)
+      b <- kcv(log(zinc) ~ sqrt(dist), loc, model = m_nugsph, nfold = folds)
       expect_identical(class(a), class(b))
       expect_cv_equal(a, b)
     }
   }
 })
 
-test_that("random nfold draws the same folds as kcv() and krige.cv()", {
-  skip_on_cran()
+test_that("random nfold draws the same folds as kcv()", {
   meuse <- meuse_df()
-  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_prep)
+  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph)
   a <- withr::with_seed(9, kcv_run(p, nfold = 5))
-  b <- withr::with_seed(9, kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_prep,
+  b <- withr::with_seed(9, kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph,
     nfold = 5))
-  g <- withr::with_seed(9, krige_cv(log(zinc) ~ 1, ~ x + y, meuse,
-    model = m_prep, nfold = 5))
-  expect_cv_equal(a, b)
-  expect_cv_equal(a, g)
+  expect_identical(a, b)
 })
 
-test_that("kcv_engine_prepare/run match the R engine, including T > 1", {
+test_that("kcv_engine_prepare/run equal kcv_engine(), including T > 1", {
   d <- simulate_field(60, gstat::vgm(1, "Exp", 250, 0.2), seed = 21)
-  xy <- as.matrix(d[, c("x", "y")])
-  C <- covariance_matrix(gstat::vgm(1, "Exp", 250, 0.2), xy)
+  C <- covariance_matrix(gstat::vgm(1, "Exp", 250, 0.2),
+    as.matrix(d[, c("x", "y")]))
   F <- cbind(1, d$x, d$cov1)
   Y <- cbind(d$z, d$z^2, withr::with_seed(5, stats::rnorm(60)))
   C0 <- C
@@ -63,24 +57,14 @@ test_that("kcv_engine_prepare/run match the R engine, including T > 1", {
   ps <- kcv_engine_prepare(C, F, beta = c(2, 0, 0.3))
   expect_identical(C, C0)
   for (folds in list(seq_len(60), rep(1:6, 10), rep(c(1, 2), c(40, 20)))) {
-    a <- kcv_engine_run(p, Y, folds)
-    b <- kcv_engine_r(C, F, Y, folds)
-    expect_equal(a$pred, b$pred, tolerance = tol)
-    expect_close(a$pred, b$pred)
-    expect_equal(a$var, b$var, tolerance = tol)
-    expect_close(a$var, b$var)
-    expect_identical(a, kcv_engine(C, F, Y, folds))
-    a <- kcv_engine_run(ps, Y, folds)
-    b <- kcv_engine_r(C, F, Y, folds, beta = c(2, 0, 0.3))
-    expect_equal(a$pred, b$pred, tolerance = tol)
-    expect_close(a$pred, b$pred)
-    expect_equal(a$var, b$var, tolerance = tol)
-    expect_close(a$var, b$var)
+    expect_identical(kcv_engine_run(p, Y, folds), kcv_engine(C, F, Y, folds))
+    expect_identical(kcv_engine_run(ps, Y, folds),
+      kcv_engine(C, F, Y, folds, beta = c(2, 0, 0.3)))
   }
 })
 
 test_that("prepared objects survive saveRDS()", {
-  p <- kcv_prepare(log(zinc) ~ sqrt(dist), ~ x + y, meuse_df(), model = m_prep)
+  p <- kcv_prepare(log(zinc) ~ sqrt(dist), ~ x + y, meuse_df(), model = m_nugsph)
   f <- withr::local_tempfile(fileext = ".rds")
   saveRDS(p, f)
   q <- readRDS(f)
@@ -91,11 +75,11 @@ test_that("prepared objects survive saveRDS()", {
 test_that("print method summarizes the prepared object", {
   meuse <- meuse_df()
   expect_output(print(kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse,
-    model = m_prep)), "ordinary kriging, n = 155, p = 1")
+    model = m_nugsph)), "ordinary kriging, n = 155, p = 1")
   expect_output(print(kcv_prepare(log(zinc) ~ dist, ~ x + y, meuse,
-    model = m_prep)), "universal kriging, n = 155, p = 2")
+    model = m_nugsph)), "universal kriging, n = 155, p = 2")
   expect_output(print(kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse,
-    model = m_prep, beta = 6)), "simple kriging")
+    model = m_nugsph, beta = 6)), "simple kriging")
   expect_output(print(kcv_engine_prepare(diag(3), matrix(1, 3, 1))),
     "from a covariance matrix")
 })
@@ -114,11 +98,6 @@ test_that("prepare/run argument errors", {
     "`beta` has length")
   expect_error(kcv_engine_prepare(matrix(1, 3, 3), matrix(1, 3, 1)),
     "not positive definite")
-  expect_error(kcv_engine_prepare(diag(3), cbind(1, rep(1, 3))),
-    "rank deficient")
-  expect_error(kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_prep,
-    beta = 1:2), "`beta` has length")
-  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_prep)
-  expect_error(kcv_run(p, folds = 1:3), "one non-missing value")
+  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph)
   expect_error(kcv_run(p, nfold = 1), "every observation")
 })

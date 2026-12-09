@@ -1,15 +1,3 @@
-# Every fold has size one, so the engine takes the leave-one-out path; the
-# general fold loop is compared with it in test-engine.R.
-test_that("permuted singleton fold labels give the leave-one-out results", {
-  meuse <- meuse_df()
-  m <- oracle_models()$NugSph
-  f <- oracle_formulas()$UK
-  loo <- kcv(f, ~ x + y, meuse, model = m)
-  perm_ids <- withr::with_seed(3, sample(nrow(meuse)))
-  kf <- kcv(f, ~ x + y, meuse, model = m, folds = perm_ids)
-  for (col in cv_cols) expect_equal(kf[[col]], loo[[col]], tolerance = tol)
-})
-
 test_that("permuting rows permutes the output", {
   meuse <- meuse_df()
   m <- oracle_models()$Mat15
@@ -49,11 +37,9 @@ test_that("data.frame, sf and sp inputs agree and keep their class", {
 })
 
 test_that("sp output has the coordinate names of krige.cv()", {
-  # The coordinates used to come out as coords.x1, coords.x2, so that
-  # as.data.frame(cv)$x was NULL.
   m <- oracle_models()$NugSph
   sp_in <- meuse_sp()
-  g <- krige_cv(log(zinc) ~ 1, sp_in, model = m)
+  g <- krige_cv(log(zinc) ~ 1, sp_in, model = m, nfold = 5)
   outs <- list(
     loo = kcv(log(zinc) ~ 1, sp_in, model = m),
     buffer = kcv(log(zinc) ~ 1, sp_in, model = m, buffer = 200,

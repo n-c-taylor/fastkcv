@@ -1,10 +1,6 @@
-# Statistical validity: when the data are simulated from the kriging model,
-# each cross-validation residual divided by its kriging standard error is
-# exactly standard normal, for every fold design and for ordinary and
-# universal kriging (the variance includes the trend-estimation term). So
-# the mean squared z-score is 1 and the 90% interval covers 90% of the
-# observations, on average over fields. Agreement with krige.cv() cannot
-# catch a convention that gstat shares; this test can.
+# Under the model every z-score is exactly standard normal, so the mean
+# squared z-score is 1 and 90% intervals cover 90%. This catches a
+# convention that gstat shares, which the krige.cv() oracles cannot.
 
 test_that("z-scores and coverage are calibrated under the model", {
   n <- 120

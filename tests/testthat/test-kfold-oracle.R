@@ -1,6 +1,3 @@
-# Most comparisons with gstat are skipped on CRAN: nearly all of their time
-# is spent in gstat itself. One comparison per scheme runs everywhere.
-
 test_that("k-fold with a fixed fold vector matches krige.cv", {
   skip_on_cran()
   meuse <- meuse_df()
@@ -14,14 +11,9 @@ test_that("k-fold with a fixed fold vector matches krige.cv", {
     for (fn in names(oracle_formulas())) {
       f <- oracle_formulas()[[fn]]
       m <- oracle_models()$NugSph
-      expect_cv_equal(
-        kcv(f, ~ x + y, meuse, model = m, nfold = fv),
-        krige_cv(f, ~ x + y, meuse, model = m, nfold = fv)
-      )
-      expect_cv_equal(
-        kcv(f, ~ x + y, meuse, model = m, folds = fv),
-        krige_cv(f, ~ x + y, meuse, model = m, nfold = fv)
-      )
+      ref <- krige_cv(f, ~ x + y, meuse, model = m, nfold = fv)
+      expect_cv_equal(kcv(f, ~ x + y, meuse, model = m, nfold = fv), ref)
+      expect_cv_equal(kcv(f, ~ x + y, meuse, model = m, folds = fv), ref)
     }
   }
 })

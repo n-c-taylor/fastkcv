@@ -93,7 +93,7 @@ test_that("by_fold gives one row per fold equal to the subset metrics", {
 })
 
 test_that("kcv_metrics() works on data.frame, sf and sp output", {
-  v <- gstat::vgm(0.5, "Sph", 900, 0.1)
+  v <- m_nugsph
   folds <- rep(1:5, length.out = 155)
   a <- kcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = v, folds = folds)
   b <- kcv(log(zinc) ~ 1, meuse_sf(), model = v, folds = folds)

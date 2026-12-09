@@ -1,7 +1,4 @@
-# Ill-conditioned covariance matrices: a Gaussian model without a nugget.
-# fastkcv must agree with krige.cv as long as the matrix is factorizable;
-# both degrade together as the conditioning worsens (near-duplicate points
-# give meaningless predictions in both, so those are not compared here).
+# Ill-conditioned covariance matrices: fastkcv and krige.cv degrade together.
 
 test_that("Gaussian model without nugget matches krige.cv", {
   skip_on_cran()
@@ -15,10 +12,8 @@ test_that("Gaussian model without nugget matches krige.cv", {
       )
     }
   }
-  # rcond(C) is about 7e-8 at range 300, so these cases do exercise a
-  # poorly conditioned factorization.
-  C <- covariance_matrix(gstat::vgm(0.6, "Gau", 300),
-    as.matrix(meuse[, c("x", "y")]))
+  # rcond(C) is about 7e-8 at range 300.
+  C <- covariance_matrix(gstat::vgm(0.6, "Gau", 300), meuse_xy())
   expect_lt(rcond(C), 1e-6)
 })
 
@@ -34,14 +29,10 @@ test_that("a close pair without nugget still matches krige.cv", {
   )
 })
 
-# A quadratic trend in raw UTM-scale coordinates: the columns of F range
-# from 1 to about 2e13, and F'C^-1 F had rcond 1e-35, so the C++ engine used
-# to solve with it through Armadillo's approximate (SVD) fallback and was
-# off by 0.2. OK/UK depend on F only through its column space, so the
-# oracle is the same fit with centered and scaled coordinates (well
-# conditioned). krige.cv() on the raw coordinates is itself about 1e-7 off
-# that, and kcv_reference() with the raw F fails in solve(), so neither is
-# used with the raw F.
+# A quadratic trend in raw UTM-scale coordinates (F'C^-1 F has rcond 1e-35).
+# OK/UK depend on F only through its column space, so the oracle is the fit
+# with centered coordinates; krige.cv() and kcv_reference() on the raw F
+# are themselves inaccurate.
 test_that("UTM-scale coordinates with a quadratic trend match the centered fit", {
   set.seed(45)
   n <- 150

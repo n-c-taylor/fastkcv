@@ -1,15 +1,13 @@
-m_ok <- gstat::vgm(0.5, "Sph", 900, 0.1)
-
 test_that("local-neighborhood and block arguments are rejected", {
   meuse <- meuse_df()
   for (arg in list(list(nmax = 20), list(nmin = 5), list(maxdist = 500),
                    list(block = c(40, 40)))) {
     expect_error(
-      do.call(kcv, c(list(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok), arg)),
+      do.call(kcv, c(list(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph), arg)),
       "global kriging"
     )
   }
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, foo = 1),
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, foo = 1),
     "Unknown argument")
   expect_error(check_dots(1), "unnamed")
 })
@@ -22,9 +20,7 @@ test_that("unbounded and unsupported models are rejected", {
     "Unbounded.*Pow")
   expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = gstat::vgm(1, "Per", 300)),
     "Per.*not supported")
-  # Lin with a positive range is bounded, but the triangular covariance is
-  # not positive definite in 2D (smallest eigenvalue -0.50 on a 31 x 31
-  # grid with range 0.5 and spacing 0.1).
+  # Bounded Lin is not positive definite in 2D.
   expect_error(
     kcv(log(zinc) ~ 1, ~ x + y, meuse, model = gstat::vgm(1, "Lin", 500, 0.1)),
     "bounded linear model.*not.*valid covariance in two dimensions"
@@ -37,61 +33,61 @@ test_that("unbounded and unsupported models are rejected", {
 test_that("invalid model parameters are rejected", {
   m3d <- gstat::vgm(1, "Exp", 300, anis = c(30, 10, 0, 0.5, 0.5))
   expect_error(validate_model(m3d), "3D anisotropy")
-  bad <- m_ok
+  bad <- m_nugsph
   bad$psill[2] <- -1
   expect_error(validate_model(bad), "negative partial sill")
-  bad <- m_ok
+  bad <- m_nugsph
   bad$psill[] <- 0
   expect_error(validate_model(bad), "total sill of zero")
-  bad <- m_ok
+  bad <- m_nugsph
   bad$range[2] <- 0
   expect_error(validate_model(bad), "positive range")
-  bad <- m_ok
+  bad <- m_nugsph
   bad$anis1[2] <- 2
   expect_error(validate_model(bad), "ratios")
-  expect_error(validate_model(m_ok[0, ]), "no components")
+  expect_error(validate_model(m_nugsph[0, ]), "no components")
 })
 
 test_that("geographic coordinates are rejected", {
   ll <- sf::st_transform(meuse_sf(), 4326)
-  expect_error(kcv(log(zinc) ~ 1, ll, model = m_ok), "longitude/latitude")
+  expect_error(kcv(log(zinc) ~ 1, ll, model = m_nugsph), "longitude/latitude")
   ll_sp <- sp::spTransform(meuse_sp(), sp::CRS("EPSG:4326"))
-  expect_error(kcv(log(zinc) ~ 1, ll_sp, model = m_ok), "longitude/latitude")
+  expect_error(kcv(log(zinc) ~ 1, ll_sp, model = m_nugsph), "longitude/latitude")
 })
 
 test_that("bad inputs are rejected", {
   meuse <- meuse_df()
   na <- meuse
   na$zinc[3] <- NA
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, na, model = m_ok), "missing value")
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, na, model = m_nugsph), "missing value")
   na_cov <- meuse
   na_cov$dist[3] <- NA
-  expect_error(kcv(log(zinc) ~ sqrt(dist), ~ x + y, na_cov, model = m_ok),
+  expect_error(kcv(log(zinc) ~ sqrt(dist), ~ x + y, na_cov, model = m_nugsph),
     "covariates")
   dup <- rbind(meuse, meuse[1, ])
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, dup, model = m_ok), "Duplicate locations")
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, folds = 1:3),
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, dup, model = m_nugsph), "Duplicate locations")
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, folds = 1:3),
     "one non-missing value")
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, nfold = 0),
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, nfold = 0),
     "positive integer")
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, model = m_ok), "`data` must be supplied")
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, as.list(meuse), model = m_ok),
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, model = m_nugsph), "`data` must be supplied")
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, as.list(meuse), model = m_nugsph),
     "must be a data.frame")
-  expect_error(kcv(log(zinc) ~ 1, as.matrix(meuse[, 1:2]), model = m_ok),
+  expect_error(kcv(log(zinc) ~ 1, as.matrix(meuse[, 1:2]), model = m_nugsph),
     "must be a formula")
-  expect_error(kcv(~ zinc, ~ x + y, meuse, model = m_ok), "two-sided")
-  expect_error(kcv(landuse ~ 1, ~ x + y, meuse, model = m_ok), "numeric vector")
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y + dist, meuse, model = m_ok), "2D")
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, beta = c(1, 2)),
+  expect_error(kcv(~ zinc, ~ x + y, meuse, model = m_nugsph), "two-sided")
+  expect_error(kcv(landuse ~ 1, ~ x + y, meuse, model = m_nugsph), "numeric vector")
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y + dist, meuse, model = m_nugsph), "2D")
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, beta = c(1, 2)),
     "`beta` has length")
   lines <- sf::st_sf(z = 1, geometry = sf::st_sfc(
     sf::st_linestring(rbind(c(0, 0), c(1, 1))), crs = 28992))
-  expect_error(kcv(z ~ 1, lines, model = m_ok), "POINT")
-  expect_error(kcv(log(zinc) ~ 1, sp::SpatialPoints(meuse_sp()), model = m_ok),
+  expect_error(kcv(z ~ 1, lines, model = m_nugsph), "POINT")
+  expect_error(kcv(log(zinc) ~ 1, sp::SpatialPoints(meuse_sp()), model = m_nugsph),
     "Spatial\\*DataFrame")
   na_xy <- meuse
   na_xy$x[2] <- NA
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, na_xy, model = m_ok), "Coordinates")
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, na_xy, model = m_nugsph), "Coordinates")
 })
 
 test_that("folds that leave the trend unidentifiable are rejected", {
@@ -100,15 +96,15 @@ test_that("folds that leave the trend unidentifiable are rejected", {
   # coefficient unidentifiable.
   folds <- ifelse(meuse$ffreq == "3", 1L, 2L)
   expect_error(
-    kcv(log(zinc) ~ ffreq, ~ x + y, meuse, model = m_ok, folds = folds),
+    kcv(log(zinc) ~ ffreq, ~ x + y, meuse, model = m_nugsph, folds = folds),
     "not identifiable"
   )
   expect_error(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, nfold = 1),
+    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, nfold = 1),
     "every observation"
   )
   expect_error(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, beta = 5, folds = rep(1, 155)),
+    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, beta = 5, folds = rep(1, 155)),
     "every observation"
   )
 })
@@ -128,29 +124,25 @@ test_that("engine errors are informative", {
 })
 
 test_that("a numerically singular Q[I, I] names the fold by its label", {
-  # Q[I, I] is positive definite whenever the trend is identifiable, so a
-  # prepared object is modified to reach the engine's status 5. Zeroing
-  # column 10 of Wt (simple kriging, Q = Wt'Wt) makes every block that
-  # contains row 10 singular. The labels are not 1..k, so the message must
-  # map the fold's position (2 of a, b, c) to its label (b).
+  # Zeroing column 10 of Wt (SK, Q = Wt'Wt) makes every block containing
+  # row 10 singular; the message must give the label (b), not position 2.
   meuse <- meuse_df()
-  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, beta = 6)
+  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, beta = 6)
   p$Wt[, 10] <- 0
   folds <- c("b", "a", "c")[rep_len(1:3, 155)]
   expect_identical(folds[10], "b")
   expect_error(kcv_run(p, folds = folds),
     "^Fold b: the matrix Q\\[I, I\\] is numerically singular")
   # Leave-one-out path: a non-positive diagonal of Q. Row 3 has label 153.
-  q <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, beta = 6)
+  q <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, beta = 6)
   q$qdiag[3] <- 0
   expect_error(kcv_run(q, folds = 155:1),
     "^Fold 153: the matrix Q\\[I, I\\] is numerically singular")
 })
 
 test_that("rank-deficient trends are rejected on every BLAS", {
-  # The C++ Cholesky of F'C^-1 F caught cbind(1, 1) only when the BLAS
-  # rounded the two equal columns of Wt F identically: under MKL and ATLAS
-  # (R-hub) it succeeded. The QR rank check does not depend on the BLAS.
+  # The Cholesky of F'C^-1 F missed cbind(1, 1) under MKL and ATLAS; the
+  # QR rank check does not depend on the BLAS.
   xy <- cbind(c(0, 1, 2, 4), c(0, 0, 1, 3))
   C <- covariance_matrix(gstat::vgm(1, "Exp", 1), xy)
   near <- cbind(1, 1 + 1e-12 * c(1, -1, 0.5, 2))
@@ -158,11 +150,11 @@ test_that("rank-deficient trends are rejected on every BLAS", {
   expect_error(kcv_engine(C, near, 1:4, 1:4), "rank deficient")
   meuse <- meuse_df()
   expect_error(
-    kcv(log(zinc) ~ dist + I(2 * dist), ~ x + y, meuse, model = m_ok),
+    kcv(log(zinc) ~ dist + I(2 * dist), ~ x + y, meuse, model = m_nugsph),
     "rank deficient"
   )
   expect_error(
-    kcv_prepare(log(zinc) ~ dist + I(2 * dist), ~ x + y, meuse, model = m_ok),
+    kcv_prepare(log(zinc) ~ dist + I(2 * dist), ~ x + y, meuse, model = m_nugsph),
     "rank deficient"
   )
   # Simple kriging uses F only through F beta, so its rank does not matter.
@@ -172,7 +164,7 @@ test_that("rank-deficient trends are rejected on every BLAS", {
 test_that("the rank error names the columns and suggests centering coordinates", {
   meuse <- meuse_df()
   err <- tryCatch(
-    kcv(log(zinc) ~ dist + I(2 * dist), ~ x + y, meuse, model = m_ok),
+    kcv(log(zinc) ~ dist + I(2 * dist), ~ x + y, meuse, model = m_nugsph),
     error = conditionMessage
   )
   expect_match(err, "column `I\\(2 \\* dist\\)` is \\(nearly\\) a linear combination")
@@ -180,11 +172,8 @@ test_that("the rank error names the columns and suggests centering coordinates",
   expect_no_match(err, "Center")
   # Unnamed columns (kcv_engine) are given by position.
   expect_error(kcv_engine_prepare(diag(3), cbind(1, rep(1, 3))), "column 2 is")
-  # A full quadratic in raw coordinates with a large offset has full rank
-  # but is too ill-conditioned for the QR check (condition number of the
-  # column-scaled F ~1e8 at offset 1e3; in the grid script gstat is off by
-  # 0.065 there). Centering the coordinates leaves the predictions of a
-  # full polynomial unchanged.
+  # A full quadratic in raw coordinates offset by 1e3 fails the QR check;
+  # centering leaves the predictions of a full polynomial unchanged.
   d <- withr::with_seed(45, data.frame(
     x = stats::runif(30) + 1e3, y = stats::runif(30) + 1e3,
     z = stats::rnorm(30)
@@ -242,10 +231,8 @@ test_that("C++ fold inverse detects numerically singular Q[I, I]", {
 })
 
 test_that("nearly singular Cholesky factors fail without console output", {
-  # The Cholesky factorization of diag(1, 1e-34) succeeds, but its factor has
-  # rcond 1e-17 < eps. Armadillo's default inv()/solve() would print a
-  # warning to the console (not an R condition) and return an approximate
-  # solution; the engine must report status 5 instead.
+  # The factor of diag(1, 1e-34) has rcond < eps: Armadillo's default
+  # solve() would print to the console and approximate; we return NULL.
   A <- diag(c(1, 1e-34))
   out <- utils::capture.output(
     {
@@ -264,17 +251,17 @@ test_that("inputs above the memory budget are rejected before allocation", {
   # kcv_engine() two.
   withr::local_options(fastkcv.max_gb = 3e-4)
   meuse <- meuse_df()
-  expect_no_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok))
-  C <- covariance_matrix(m_ok, as.matrix(meuse[, c("x", "y")]))
+  expect_no_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph))
+  C <- covariance_matrix(m_nugsph, meuse_xy())
   expect_error(
     kcv_engine(C, matrix(1, 155, 1), log(meuse$zinc), seq_len(155)),
     "n = 155 .*2 dense n x n matrices .*fastkcv.max_gb = 0.00039\\)"
   )
   expect_error(kcv_engine_prepare(C, matrix(1, 155, 1)), "fastkcv.max_gb")
   withr::local_options(fastkcv.max_gb = 1e-4)
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok),
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph),
     "n = 155 .*1 dense n x n matrix .*memory budget")
-  expect_error(kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok),
+  expect_error(kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph),
     "fastkcv.max_gb")
   expect_error(err_memory(1e5, 2), "about 160 GB.*could not be allocated")
   expect_error(err_memory(28285, 1), "about 6.5 GB")
@@ -282,8 +269,6 @@ test_that("inputs above the memory budget are rejected before allocation", {
 
 test_that("non-finite model parameters and non-positive kappa are rejected", {
   meuse <- meuse_df()
-  # kappa <= 0 used to give a silent pure-nugget model (lgamma(0) = Inf
-  # zeroes every correlation); krige.cv returns NA there.
   for (k in c(0, -1)) {
     expect_error(
       kcv(log(zinc) ~ 1, ~ x + y, meuse,
@@ -296,7 +281,7 @@ test_that("non-finite model parameters and non-positive kappa are rejected", {
   ste$kappa <- 0
   expect_error(validate_model(ste), "positive kappa")
   for (col in c("psill", "range", "anis1", "ang1")) {
-    bad <- m_ok
+    bad <- m_nugsph
     bad[[col]][2] <- if (col == "range") Inf else NA
     expect_error(validate_model(bad), "missing or non-finite parameters")
   }
@@ -305,7 +290,7 @@ test_that("non-finite model parameters and non-positive kappa are rejected", {
 test_that("a trend without terms is rejected", {
   meuse <- meuse_df()
   for (f in list(log(zinc) ~ 0, log(zinc) ~ -1)) {
-    expect_error(kcv(f, ~ x + y, meuse, model = m_ok), "trend has no terms")
+    expect_error(kcv(f, ~ x + y, meuse, model = m_nugsph), "trend has no terms")
   }
   expect_error(kcv_engine_prepare(diag(3), matrix(0, 3, 0)),
     "trend has no terms")
@@ -318,7 +303,6 @@ test_that("the engine rejects missing values in y, F and beta", {
   F <- cbind(1, rnorm(20))
   y <- rnorm(20)
   y_na <- replace(y, 3, NA)
-  # One NA used to turn every prediction into NA.
   expect_error(kcv_engine(C, F, y_na, rep(1:4, 5)), "`y` contains missing")
   p <- kcv_engine_prepare(C, F)
   expect_error(kcv_engine_run(p, replace(y, 2, Inf), 1:20), "non-finite")
@@ -326,7 +310,7 @@ test_that("the engine rejects missing values in y, F and beta", {
   F_na[2, 2] <- NA
   expect_error(kcv_engine_prepare(C, F_na), "`F` must be numeric")
   expect_error(kcv_engine_prepare(C, F, beta = c(1, NA)), "`beta` must be")
-  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = m_ok,
+  expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = m_nugsph,
     beta = "a"), "`beta` must be numeric")
 })
 
@@ -339,7 +323,6 @@ test_that("an asymmetric covariance matrix is rejected", {
   expect_error(kcv_engine(Ca, matrix(1, 20, 1), rnorm(20), 1:20),
     "`C` is not symmetric")
   expect_error(kcv_engine_prepare(Ca, matrix(1, 20, 1)), "not symmetric")
-  # A NaN used to be reported as an asymmetry; it is a non-finite entry.
   Cn <- C
   Cn[20, 3] <- NaN
   expect_error(kcv_engine_prepare(Cn, matrix(1, 20, 1)),
@@ -371,15 +354,12 @@ test_that("non-finite entries of C are rejected", {
   C <- exp(-as.matrix(dist(xy)) / 0.3) + diag(0.1, 20)
   F <- matrix(1, 20, 1)
   msg <- "`C` contains missing or non-finite values"
-  # NaN on the diagonal got past OpenBLAS's dpotrf and failed later with a
-  # raw Armadillo error ("solve(): solution not found").
   for (v in c(NaN, NA, Inf)) {
     Cd <- C
     Cd[3, 3] <- v
     expect_error(kcv_engine_prepare(Cd, F), msg)
     expect_error(kcv_engine(Cd, F, rnorm(20), 1:20), msg)
   }
-  # A symmetric pair of Inf was reported as "not symmetric".
   Ci <- C
   Ci[1, 2] <- Ci[2, 1] <- Inf
   expect_error(kcv_engine_prepare(Ci, F), msg)
@@ -395,35 +375,31 @@ test_that("non-finite entries of C are rejected", {
 
 test_that("infinite responses and trend covariates are rejected by kcv()", {
   meuse <- meuse_df()
-  # An infinite response used to give NaN for every prediction, silently.
   inf_y <- meuse
   inf_y$z <- log(meuse$zinc)
   inf_y$z[5] <- Inf
-  expect_error(kcv(z ~ 1, ~ x + y, inf_y, model = m_ok),
+  expect_error(kcv(z ~ 1, ~ x + y, inf_y, model = m_nugsph),
     "The response has 1 infinite value\\(s\\)")
-  expect_error(kcv_prepare(z ~ 1, ~ x + y, inf_y, model = m_ok),
+  expect_error(kcv_prepare(z ~ 1, ~ x + y, inf_y, model = m_nugsph),
     "infinite value")
   # The NA message is unchanged.
   inf_y$z[6] <- NA
-  expect_error(kcv(z ~ 1, ~ x + y, inf_y, model = m_ok),
+  expect_error(kcv(z ~ 1, ~ x + y, inf_y, model = m_nugsph),
     "The response has 1 missing value\\(s\\)")
-  # meuse has 7 rows with dist = 0, so log(dist) is -Inf there; this used to
-  # end in a raw Armadillo error ("solve(): solution not found").
+  # meuse has 7 rows with dist = 0, so log(dist) is -Inf there.
   expect_identical(sum(meuse$dist == 0), 7L)
   msg <- "Trend covariates in `formula` contain missing or non-finite values"
-  expect_error(kcv(log(zinc) ~ log(dist), ~ x + y, meuse, model = m_ok), msg)
-  expect_error(kcv(log(zinc) ~ log(dist), ~ x + y, meuse, model = m_ok,
+  expect_error(kcv(log(zinc) ~ log(dist), ~ x + y, meuse, model = m_nugsph), msg)
+  expect_error(kcv(log(zinc) ~ log(dist), ~ x + y, meuse, model = m_nugsph,
     nfold = rep(1:5, 31)), msg)
-  expect_error(kcv(log(zinc) ~ log(dist), meuse_sf(), model = m_ok), msg)
+  expect_error(kcv(log(zinc) ~ log(dist), meuse_sf(), model = m_nugsph), msg)
 })
 
 test_that("argument errors come before the factorization", {
-  # kcv() hands the factorization to run_scheme() as a lazily evaluated
-  # argument, so with a memory budget too small for any factorization the
-  # argument error must still be the one raised.
+  # With a budget too small for any factorization, the argument error wins.
   meuse <- meuse_df()
   withr::local_options(fastkcv.max_gb = 1e-9)
-  run <- function(...) kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, ...)
+  run <- function(...) kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, ...)
   expect_error(run(), "memory budget")
   expect_error(run(folds = 1:3), "`folds` must have one non-missing value")
   expect_error(run(nfold = 0), "`nfold` must be a single positive integer")
@@ -436,10 +412,10 @@ test_that("`nfold` and `folds` cannot both be given", {
   meuse <- meuse_df()
   f <- rep_len(1:5, nrow(meuse))
   expect_error(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok, nfold = f, folds = f),
+    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, nfold = f, folds = f),
     "Give either `nfold` or `folds`, not both."
   )
-  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_ok)
+  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph)
   expect_error(kcv_run(p, nfold = 5, folds = f), "not both")
   expect_identical(kcv_run(p, folds = f), kcv_run(p, nfold = f))
 })
@@ -450,11 +426,8 @@ test_that("a fitted spmodel model is pointed to spmodel::kcv()", {
 })
 
 test_that("C++ and R agree on fold identifiability at the 1e-6 boundary", {
-  # F = cbind(1, x) with x constant outside fold 1 except for a deviation
-  # of size d, so the remaining rows of an orthonormal basis U of F have a
-  # smallest singular value proportional to d. The C++ engine declares the
-  # fold unidentifiable when the smallest eigenvalue of U[-I, ]'U[-I, ] is
-  # below 1e-12 (singular value 1e-6); the R oracle uses the same criterion.
+  # x is constant outside fold 1 except for a deviation d, so the smallest
+  # singular value of U[-I, ] is proportional to d; the threshold is 1e-6.
   set.seed(4)
   n <- 40
   xy <- matrix(runif(2 * n), ncol = 2)

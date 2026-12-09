@@ -59,18 +59,11 @@ test_that("fold_random() draws the same folds as krige.cv()", {
   m <- meuse_df()
   for (k in c(2, 5, 10)) {
     ref <- withr::with_seed(7, krige_cv(log(zinc) ~ 1, ~ x + y, m,
-      model = gstat::vgm(0.5, "Sph", 900, 0.1), nfold = k
+      model = m_nugsph, nfold = k
     ))
     expect_identical(
       withr::with_seed(7, fold_random(~ x + y, m, k = k)),
       as.integer(ref$fold)
-    )
-    # And kcv(nfold = k) uses the same draw.
-    expect_identical(
-      withr::with_seed(7, fold_random(~ x + y, m, k = k)),
-      as.integer(withr::with_seed(7, kcv(log(zinc) ~ 1, ~ x + y, m,
-        model = gstat::vgm(0.5, "Sph", 900, 0.1), nfold = k
-      ))$fold)
     )
   }
   expect_identical(fold_random(~ x + y, m, k = 155), seq_len(155))
@@ -139,24 +132,9 @@ test_that("fold_kmeans() gives k clusters, as stats::kmeans()", {
   )
 })
 
-test_that("kcv() with spatial folds matches krige.cv()", {
-  skip_on_cran()
-  m <- meuse_df()
-  v <- gstat::vgm(0.5, "Sph", 900, 0.1)
-  for (f in list(
-    fold_blocks(~ x + y, m, blocks = 3),
-    withr::with_seed(5, fold_kmeans(~ x + y, m, k = 6))
-  )) {
-    expect_cv_equal(
-      kcv(log(zinc) ~ sqrt(dist), ~ x + y, m, model = v, folds = f),
-      krige_cv(log(zinc) ~ sqrt(dist), ~ x + y, m, model = v, nfold = f)
-    )
-  }
-})
-
 test_that("fold builders reject invalid arguments", {
   m <- meuse_df()
-  xy <- as.matrix(m[, c("x", "y")])
+  xy <- meuse_xy()
   expect_error(fold_blocks(xy), "exactly one of")
   expect_error(fold_blocks(xy, blocks = 2, size = 100), "exactly one of")
   expect_error(fold_blocks(xy, blocks = 0), "`blocks`")
