@@ -41,6 +41,7 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="fastkcv-development-version">fastkcv (development version)<a class="anchor" aria-label="anchor" href="#fastkcv-development-version"></a></h2>
 <ul><li>Sill calibration: <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> gains a column <code>msdr</code>, the mean squared z-score. Multiplying every partial sill by <code>s</code> leaves the residuals unchanged and divides the MSDR by <code>s</code>, so <code>msdr</code> is the exact factor that makes it 1. The new <code>kcv_rescale(prepared, s)</code> returns the prepared object of the scaled model without a new factorization, and <code>scale_vgm(model, s)</code> the scaled gstat model.</li>
+<li>Prepared objects saved by fastkcv before 0.6.0 (without a condition number) can no longer be printed; run <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> again.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.1" id="fastkcv-061">fastkcv 0.6.1<a class="anchor" aria-label="anchor" href="#fastkcv-061"></a></h2>
