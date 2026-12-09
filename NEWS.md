@@ -1,4 +1,4 @@
-# fastkcv (development version)
+# fastkcv 0.7.0
 
 * Sill calibration: `kcv_metrics()` gains a column `msdr`, the mean
   squared z-score. Multiplying every partial sill by `s` leaves the

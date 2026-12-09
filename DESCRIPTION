@@ -1,6 +1,6 @@
 Package: fastkcv
 Title: Fast Exact Cross-Validation for Global Kriging
-Version: 0.6.1
+Version: 0.7.0
 Authors@R: 
     person("Nicholas", "Taylor", , "nicholasclevelandtaylor@gmail.com", role = c("aut", "cre"))
 Description: Fast, exact leave-one-out, k-fold and buffered leave-one-out
