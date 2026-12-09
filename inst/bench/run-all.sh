@@ -2,11 +2,11 @@
 # Runs every benchmark under OpenBLAS and then the reference BLAS, from a
 # clean optimized install, and prints the summary tables. From the package
 # root:  sh inst/bench/run-all.sh
-# OpenBLAS runs first: it creates the cached data sets and the n = 20,000
-# prepared object that the reference-BLAS run reuses. Logs go to
-# inst/bench/cache/. The whole run takes several hours.
+# OpenBLAS runs first: it creates the cached data sets that the
+# reference-BLAS run reuses. Logs go to inst/bench/cache/. The whole run
+# takes several hours.
 # Optional arguments run only the given steps, e.g.
-#   sh inst/bench/run-all.sh openblas/rss openblas/buffer-large refblas/folds
+#   sh inst/bench/run-all.sh openblas/rss refblas/folds
 LIB=/usr/lib/x86_64-linux-gnu
 OPENBLAS=$LIB/openblas-pthread:/usr/lib/R/lib:$LIB
 REFBLAS=$LIB/blas:$LIB/lapack:/usr/lib/R/lib:$LIB
@@ -17,8 +17,7 @@ R CMD INSTALL --preclean . > inst/bench/cache/install.log 2>&1 || exit 1
 steps="$*"
 if [ -z "$steps" ]; then
   for blas in openblas refblas; do
-    for s in folds dice spmodel local conditioning auto-rule rss buffer-large \
-      multi; do
+    for s in folds dice spmodel local conditioning auto-rule rss multi; do
       steps="$steps $blas/$s"
     done
   done

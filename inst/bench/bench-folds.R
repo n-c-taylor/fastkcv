@@ -17,7 +17,7 @@
 # time predicted from its previous (smaller) n exceeds `cap` seconds; the
 # row then records status "skipped" and the predicted time.
 #
-# Writes results/folds-<blas>.csv and results/designs-<blas>.csv.
+# Writes results/folds-<blas>.csv.
 # See common.R for how to run it.
 
 source(file.path("inst", "bench", "common.R"))
@@ -122,42 +122,3 @@ res <- do.call(rbind, rows)
 # max_abs_diff: largest absolute difference in var1.pred or var1.var
 # between fastkcv and that competitor.
 write_results(res, "folds")
-
-# Fold designs from one factorization: what each design costs and what it
-# says about the model (RMSE, variance of z-scores, 90% coverage).
-rows <- list()
-for (n in intersect(c(1000, 5000), ns)) {
-  d <- sim_data(n)
-  p <- kcv_prepare(z ~ 1, ~ x + y, d, model = sim_model())
-  designs <- withr::with_seed(1, list(
-    `LOO` = seq_len(n),
-    `random k = 10` = fold_random(~ x + y, d, k = 10),
-    `random k = 25` = fold_random(~ x + y, d, k = 25),
-    `blocks 5 x 5` = fold_blocks(~ x + y, d, blocks = 5),
-    `blocks 10 x 10, k = 10` = fold_blocks(~ x + y, d, blocks = 10, k = 10),
-    `kmeans k = 10` = fold_kmeans(~ x + y, d, k = 10),
-    `kmeans k = 25` = fold_kmeans(~ x + y, d, k = 25)
-  ))
-  for (nm in names(designs)) {
-    f <- designs[[nm]]
-    t <- time_expr(out <- kcv_run(p, folds = f))
-    m <- kcv_metrics(out)
-    rows[[length(rows) + 1]] <- data.frame(
-      n = n, design = nm, n_folds = length(unique(f)),
-      largest_fold = max(table(f)), run_s = t$time,
-      rmse = m$rmse, mean_z = m$mean_z, var_z = m$var_z,
-      coverage_90 = m$coverage_90
-    )
-  }
-  for (r in c(25, 50, 100)) {
-    t <- time_expr(out <- kcv_run(p, buffer = r))
-    m <- kcv_metrics(out)
-    rows[[length(rows) + 1]] <- data.frame(
-      n = n, design = sprintf("buffered LOO r = %g", r), n_folds = n,
-      largest_fold = max(out$n_heldout), run_s = t$time,
-      rmse = m$rmse, mean_z = m$mean_z, var_z = m$var_z,
-      coverage_90 = m$coverage_90
-    )
-  }
-}
-write_results(do.call(rbind, rows), "designs")

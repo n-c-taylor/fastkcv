@@ -195,13 +195,11 @@ max_abs_diff <- function(a, b) {
 # Runs rss-worker.R in a fresh R process under /usr/bin/time -v (the child
 # inherits this process's environment, so the same BLAS) and returns the
 # worker's RESULT fields plus the peak resident set size in MB.
-run_rss <- function(config, n, ...) {
-  extra <- list(...)
-  extra <- if (length(extra)) paste0(names(extra), "=", unlist(extra)) else NULL
+run_rss <- function(config, n) {
   err <- tempfile()
   out <- system2("/usr/bin/time",
     c("-v", file.path(R.home("bin"), "Rscript"),
-      file.path(bench_dir, "rss-worker.R"), config, n, extra),
+      file.path(bench_dir, "rss-worker.R"), config, n),
     stdout = TRUE, stderr = err)
   e <- readLines(err)
   unlink(err)

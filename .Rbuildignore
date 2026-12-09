@@ -3,10 +3,8 @@
 ^inst/bench$
 ^CLAUDE\.md$
 ^notes$
-^cran-comments\.md$
 ^doc$
 ^Meta$
-^man/figures/social-preview\.png$
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^_pkgdown\.yml$

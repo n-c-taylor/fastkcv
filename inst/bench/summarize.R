@@ -78,21 +78,9 @@ if (!is.null(f)) {
   emit("Skipped competitor runs (predicted seconds)", sk)
 }
 
-# 2. Fold designs.
-g <- read_all("designs")
-if (!is.null(g)) {
-  for (col in c("run_s", "rmse", "mean_z", "var_z", "coverage_90")) {
-    g[[col]] <- sig(g[[col]])
-  }
-  emit("Fold designs from one factorization", g)
-}
-
-# 3. DiceKriging.
+# 2. DiceKriging.
 dk <- read_all("dice")
 if (!is.null(dk)) {
-  # Results from before the nugget arm and the k-fold schemes.
-  if (is.null(dk$nugget)) dk$nugget <- 0
-  if (is.null(dk$scheme)) dk$scheme <- "LOO"
   dk <- dk[, c("blas", "n", "nugget", "covtype", "scheme", "setting",
     "status", "fastkcv_s",
     "dice_s", "km_s", "cov_s", "speedup", "speedup_total",
@@ -108,7 +96,7 @@ if (!is.null(dk)) {
         "speedup_total = (km + DiceKriging CV) / (covariance + kcv_engine)."))
 }
 
-# 4. Peak memory.
+# 3. Peak memory.
 r <- read_all("rss")
 if (!is.null(r)) {
   r <- r[, c("blas", "n", "config", "time_s", "peak_mb", "extra_mb",
@@ -119,32 +107,16 @@ if (!is.null(r)) {
     "extra_mb = peak minus a process with the packages and data loaded; matrices = extra / (8 n^2).")
 }
 
-# 5. Buffered LOO at n = 20,000.
-b <- read_all("buffer-large")
-if (!is.null(b)) {
-  b <- b[, c("blas", "radius", "targets", "method", "method_used",
-    "mean_heldout", "time_s", "peak_mb", "extra_mb", "pairs",
-    "cache_est_mb", "fallback_identical_to_points")]
-  for (col in c("time_s", "mean_heldout")) b[[col]] <- sig(b[[col]])
-  for (col in c("peak_mb", "extra_mb", "cache_est_mb")) b[[col]] <- round(b[[col]])
-  emit("Buffered LOO at n = 20,000", b,
-    "extra_mb = peak minus a process that has only read the prepared object (3.2 GB).")
-}
-
-# 6. The automatic pairs/points rule.
+# 4. The automatic pairs/points rule.
 a <- read_all("auto-rule")
 if (!is.null(a)) {
   # A strategy skipped at the time cap counts with its predicted time.
-  if (!is.null(a$points_predicted_s)) {
-    a$pairs_s <- ifelse(is.na(a$pairs_s), a$pairs_predicted_s, a$pairs_s)
-    a$points_s <- ifelse(is.na(a$points_s), a$points_predicted_s,
-      a$points_s)
-  }
+  a$pairs_s <- ifelse(is.na(a$pairs_s), a$pairs_predicted_s, a$pairs_s)
+  a$points_s <- ifelse(is.na(a$points_s), a$points_predicted_s, a$points_s)
   a$auto_s <- ifelse(a$auto == "pairs", a$pairs_s, a$points_s)
   a$best_s <- pmin(a$pairs_s, a$points_s)
   a$loss <- round(a$auto_s / a$best_s - 1, 2)
   a$cost_ratio <- sig(a$cost_points / a$cost_pairs, 2)
-  if (is.null(a$design)) a$design <- "uniform"
   a <- a[, c("blas", "design", "n", "radius", "n_targets", "mean_m",
     "cost_ratio",
     "pairs_s", "points_s", "auto", "faster", "loss")]
@@ -155,7 +127,7 @@ if (!is.null(a)) {
       "time cap counts with its predicted time."))
 }
 
-# 7. Several responses from one factorization.
+# 5. Several responses from one factorization.
 m <- read_all("multi")
 if (!is.null(m)) {
   # Time per extra response, (t(T) - t(1)) / (T - 1), for each method.
@@ -179,7 +151,7 @@ if (!is.null(m)) {
     "*_extra = (t(T) - t(1)) / (T - 1), the time per extra response; kcv_* end to end, run_* run stage only; NA = skipped.")
 }
 
-# 8. spmodel.
+# 6. spmodel.
 sm <- read_all("spmodel")
 if (!is.null(sm)) {
   for (col in c("fastkcv_s", "spmodel_s", "spmodel_pred_s")) {
@@ -197,7 +169,7 @@ if (!is.null(sm)) {
       "speedup_pred = the same with predictions only."))
 }
 
-# 9. Local gstat (nmax = 50).
+# 7. Local gstat (nmax = 50).
 lo <- read_all("local")
 if (!is.null(lo)) {
   for (col in c("fastkcv_s", "local_s", "rmse_fastkcv", "rmse_local")) {
@@ -210,7 +182,7 @@ if (!is.null(lo)) {
     "local_over_fastkcv > 1 where fastkcv is faster; threads = BLAS threads for fastkcv.")
 }
 
-# 10. Accuracy against the quadruple-precision oracle.
+# 8. Accuracy against the quadruple-precision oracle.
 co <- read_all("conditioning")
 if (!is.null(co)) {
   co <- co[order(co$blas, co$n, co$family, -co$par, co$trend, co$scheme), ]
