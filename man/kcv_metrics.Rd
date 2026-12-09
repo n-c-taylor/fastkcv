@@ -56,11 +56,8 @@ with \eqn{|z_i| \le q}. Well-calibrated variances give coverage close to
 the tails of the predictive distribution;
 \item \code{msdr}: the mean squared deviation ratio \eqn{\mathrm{mean}(z_i^2)},
 ideally close to 1. Unlike \code{var_z}, it does not center the z-scores and
-divides by \eqn{n}. Multiplying every partial sill of the model (the
-nugget included) by \eqn{s} leaves the residuals unchanged and divides
-the MSDR by \eqn{s}, so \code{msdr} is the exact factor that makes the MSDR
-of the same cross-validation 1: pass it to \code{\link[=kcv_rescale]{kcv_rescale()}} (no new
-factorization) or \code{\link[=scale_vgm]{scale_vgm()}}.
+divides by \eqn{n}. Rescaling the sill by \code{msdr} (\code{\link[=kcv_rescale]{kcv_rescale()}},
+\code{\link[=scale_vgm]{scale_vgm()}}) makes it exactly 1.
 }
 
 The z-scores are recomputed from the \code{residual} and \code{var1.var} columns.

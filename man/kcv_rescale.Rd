@@ -10,8 +10,8 @@ kcv_rescale(prepared, s)
 scale_vgm(model, s)
 }
 \arguments{
-\item{prepared}{A \code{kcv_prepared} object from \code{\link[=kcv_prepare]{kcv_prepare()}} or
-\code{\link[=kcv_engine_prepare]{kcv_engine_prepare()}}.}
+\item{prepared}{A \code{kcv_prepared} object from \code{kcv_engine_prepare()} or
+\code{\link[=kcv_prepare]{kcv_prepare()}}.}
 
 \item{s}{The factor that multiplies every partial sill: a single finite
 number greater than 0.}

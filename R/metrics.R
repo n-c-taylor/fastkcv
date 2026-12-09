@@ -21,11 +21,8 @@
 #'   the tails of the predictive distribution;
 #' * `msdr`: the mean squared deviation ratio \eqn{\mathrm{mean}(z_i^2)},
 #'   ideally close to 1. Unlike `var_z`, it does not center the z-scores and
-#'   divides by \eqn{n}. Multiplying every partial sill of the model (the
-#'   nugget included) by \eqn{s} leaves the residuals unchanged and divides
-#'   the MSDR by \eqn{s}, so `msdr` is the exact factor that makes the MSDR
-#'   of the same cross-validation 1: pass it to [kcv_rescale()] (no new
-#'   factorization) or [scale_vgm()].
+#'   divides by \eqn{n}. Rescaling the sill by `msdr` ([kcv_rescale()],
+#'   [scale_vgm()]) makes it exactly 1.
 #'
 #' The z-scores are recomputed from the `residual` and `var1.var` columns.
 #'

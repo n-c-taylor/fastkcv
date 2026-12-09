@@ -23,8 +23,7 @@
 #' \eqn{16 n^2} bytes; this is checked against the `fastkcv.max_gb` budget
 #' (see [kcv_engine()]).
 #'
-#' @param prepared A `kcv_prepared` object from [kcv_prepare()] or
-#'   [kcv_engine_prepare()].
+#' @inheritParams kcv_engine
 #' @param s The factor that multiplies every partial sill: a single finite
 #'   number greater than 0.
 #' @param model A `gstat` variogram model ([gstat::vgm()]).
@@ -64,7 +63,7 @@ kcv_rescale <- function(prepared, s) {
   # diag(Q) by 1 / s. Empty for simple kriging. U, F, beta, inp and rcond
   # do not depend on the scale.
   for (nm in c("Wt", "B", "S", "G")) {
-    if (!is.null(prepared[[nm]])) prepared[[nm]] <- prepared[[nm]] / r
+    prepared[[nm]] <- prepared[[nm]] / r
   }
   prepared$qdiag <- prepared$qdiag / s
   prepared
@@ -73,13 +72,7 @@ kcv_rescale <- function(prepared, s) {
 #' @rdname kcv_rescale
 #' @export
 scale_vgm <- function(model, s) {
-  if (!inherits(model, "variogramModel")) {
-    stop(
-      "`model` must be a gstat variogram model (class 'variogramModel'), ",
-      "e.g. gstat::vgm(1, \"Exp\", 300).",
-      call. = FALSE
-    )
-  }
+  check_vgm(model)
   check_scale(s)
   model$psill <- model$psill * s
   model

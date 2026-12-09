@@ -97,39 +97,18 @@
 #' the spacing of the sample, which is what ordinary leave-one-out measures.
 #' `buffer = 0` gives ordinary leave-one-out exactly.
 #'
-#' Hold-out sets of neighboring points overlap, so each point is a separate
-#' kriging problem, solved from the same factorization with a hold-out set
-#' \eqn{I} of size \eqn{m}, which needs the block \eqn{Q_{II}} of the
-#' matrix \eqn{Q} described in [kcv_engine()]. Two strategies are used,
-#' whichever needs fewer operations:
-#'
-#' * per point: form \eqn{Q_{II}} directly, about \eqn{m^2 n} operations
-#'   per point and \eqn{8 m n} bytes of temporary memory (160 MB for
-#'   \eqn{m = 1000}, \eqn{n = 20000});
-#' * shared pairs: two points in a common hold-out set are at most
-#'   \eqn{2r} apart, so the entries of \eqn{Q} for all pairs of points
-#'   within \eqn{2r} are computed once (about \eqn{n} operations each,
-#'   roughly \eqn{2 \bar m n^2} in total) and each \eqn{Q_{II}} is
-#'   assembled from them. The cache takes 12 bytes per pair (about
-#'   \eqn{24 \bar m n} bytes) and is used only if it fits, together with the
-#'   factorization, in the `fastkcv.max_gb` budget (see [kcv_engine()]).
-#'
-#' The choice counts operations, not their speed. In benchmarks on uniform
-#' and clustered locations (n = 1,000 to 10,000) it picked the faster
-#' strategy everywhere except with a multithreaded BLAS, a large n and few
-#' `targets` (n = 10,000, 500 targets, \eqn{m} about 140: shared pairs took
-#' 1.7 times as long as per point with OpenBLAS); the per-point strategy
-#' would have been 8 times slower there with the reference BLAS.
-#'
-#' Each point also needs a Cholesky factorization of \eqn{Q_{II}}
-#' (\eqn{m^3 / 3} operations). Since \eqn{m} grows with the area of the
-#' buffer, large radii are expensive at large \eqn{n}; `targets` restricts
-#' the predictions to a sample of points, at a proportional saving. These
-#' computations consist of many small matrix operations, which a
-#' multithreaded BLAS does not speed up; with OpenBLAS, one thread (the
-#' environment variable `OPENBLAS_NUM_THREADS=1`, set before starting R) can
-#' be faster. Use [kcv_prepare()] and [kcv_run()] to try several radii from
-#' one factorization.
+#' Each point is a separate kriging problem with a hold-out set of size
+#' \eqn{m}, solved from the same factorization: its block of the matrix
+#' \eqn{Q} (see [kcv_engine()]) is formed either per point (about
+#' \eqn{m^2 n} operations and \eqn{8 m n} bytes) or from a cache of the
+#' entries for all pairs of points within \eqn{2r} (12 bytes per pair, used
+#' only if it fits in the `fastkcv.max_gb` budget), whichever needs fewer
+#' operations, and then Cholesky factorized (\eqn{m^3 / 3} operations).
+#' Since \eqn{m} grows with the area of the buffer, large radii are
+#' expensive at large \eqn{n}; `targets` restricts the predictions to a
+#' sample of points, at a proportional saving. These many small matrix
+#' operations do not gain from a multithreaded BLAS; with OpenBLAS, one
+#' thread (`OPENBLAS_NUM_THREADS=1`, set before starting R) can be faster.
 #'
 #' An error names the first point that cannot be predicted: a buffer that
 #' holds out every observation, or (universal kriging) one that removes all
@@ -143,7 +122,7 @@
 #' faster than the reference BLAS. Timings, how to switch the BLAS, thread
 #' settings, the cost of few large folds, and comparisons with other
 #' packages are in `vignette("fastkcv")`; memory requirements are in
-#' [kcv_engine()]. To cross-validate several fold schemes from one
+#' [kcv_engine()]. To cross-validate several fold schemes or radii from one
 #' factorization, use [kcv_prepare()] and [kcv_run()].
 #'
 #' @section Ill-conditioned covariance matrices:
@@ -380,7 +359,6 @@ kcv_factor <- function(inp, model, beta) {
   n <- nrow(inp$y)
   check_memory(n, matrices = 1)
   F <- inp$F
-  storage.mode(F) <- "double"
   U <- trend_basis(F, beta)
   res <- do.call(prepare_model_cpp, c(
     list(inp$coords), model_cpp_args(model),
@@ -438,7 +416,7 @@ draw_folds <- function(k, n) {
 
 check_dots <- function(...) {
   dots <- names(list(...))
-  if (length(list(...)) > 0 && (is.null(dots) || any(dots == ""))) {
+  if (...length() > 0 && (is.null(dots) || any(dots == ""))) {
     stop("Unexpected unnamed argument(s) in `...`.", call. = FALSE)
   }
   local_args <- intersect(dots, c("nmax", "nmin", "maxdist", "block"))
@@ -468,34 +446,9 @@ check_dots <- function(...) {
 # `response`.
 build_output <- function(inp, res) {
   rows <- res$rows
-  if (!is.null(rows)) {
-    inp$y <- inp$y[rows, , drop = FALSE]
-  }
-  if (isTRUE(inp$multi)) {
-    return(build_output_multi(inp, res))
-  }
-  observed <- drop(inp$y)
-  pred <- drop(res$pred)
-  residual <- observed - pred
-  out <- data.frame(
-    var1.pred = pred,
-    var1.var = res$var,
-    observed = observed,
-    residual = residual,
-    zscore = residual / sqrt(res$var),
-    fold = res$folds
-  )
-  if (!is.null(res$n_heldout)) {
-    out$n_heldout <- res$n_heldout
-  }
-  attach_locations(out, inp, rows)
-}
-
-build_output_multi <- function(inp, res) {
-  m <- nrow(inp$y)
-  n_resp <- ncol(inp$y)
-  resp <- colnames(inp$y)
-  observed <- as.vector(inp$y)
+  y <- if (is.null(rows)) inp$y else inp$y[rows, , drop = FALSE]
+  n_resp <- ncol(y)
+  observed <- as.vector(y)
   pred <- as.vector(res$pred)
   var <- rep(res$var, n_resp)
   residual <- observed - pred
@@ -510,8 +463,12 @@ build_output_multi <- function(inp, res) {
   if (!is.null(res$n_heldout)) {
     out$n_heldout <- rep(res$n_heldout, n_resp)
   }
-  out$response <- factor(rep(resp, each = m), levels = resp)
-  rows <- if (is.null(res$rows)) seq_len(m) else res$rows
+  if (!isTRUE(inp$multi)) {
+    return(attach_locations(out, inp, rows))
+  }
+  resp <- colnames(y)
+  out$response <- factor(rep(resp, each = nrow(y)), levels = resp)
+  if (is.null(rows)) rows <- seq_len(nrow(y))
   attach_locations(out, inp, rep(rows, n_resp))
 }
 

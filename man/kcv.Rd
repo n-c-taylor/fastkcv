@@ -130,40 +130,18 @@ describe prediction at least \eqn{r} away from the data rather than at
 the spacing of the sample, which is what ordinary leave-one-out measures.
 \code{buffer = 0} gives ordinary leave-one-out exactly.
 
-Hold-out sets of neighboring points overlap, so each point is a separate
-kriging problem, solved from the same factorization with a hold-out set
-\eqn{I} of size \eqn{m}, which needs the block \eqn{Q_{II}} of the
-matrix \eqn{Q} described in \code{\link[=kcv_engine]{kcv_engine()}}. Two strategies are used,
-whichever needs fewer operations:
-\itemize{
-\item per point: form \eqn{Q_{II}} directly, about \eqn{m^2 n} operations
-per point and \eqn{8 m n} bytes of temporary memory (160 MB for
-\eqn{m = 1000}, \eqn{n = 20000});
-\item shared pairs: two points in a common hold-out set are at most
-\eqn{2r} apart, so the entries of \eqn{Q} for all pairs of points
-within \eqn{2r} are computed once (about \eqn{n} operations each,
-roughly \eqn{2 \bar m n^2} in total) and each \eqn{Q_{II}} is
-assembled from them. The cache takes 12 bytes per pair (about
-\eqn{24 \bar m n} bytes) and is used only if it fits, together with the
-factorization, in the \code{fastkcv.max_gb} budget (see \code{\link[=kcv_engine]{kcv_engine()}}).
-}
-
-The choice counts operations, not their speed. In benchmarks on uniform
-and clustered locations (n = 1,000 to 10,000) it picked the faster
-strategy everywhere except with a multithreaded BLAS, a large n and few
-\code{targets} (n = 10,000, 500 targets, \eqn{m} about 140: shared pairs took
-1.7 times as long as per point with OpenBLAS); the per-point strategy
-would have been 8 times slower there with the reference BLAS.
-
-Each point also needs a Cholesky factorization of \eqn{Q_{II}}
-(\eqn{m^3 / 3} operations). Since \eqn{m} grows with the area of the
-buffer, large radii are expensive at large \eqn{n}; \code{targets} restricts
-the predictions to a sample of points, at a proportional saving. These
-computations consist of many small matrix operations, which a
-multithreaded BLAS does not speed up; with OpenBLAS, one thread (the
-environment variable \code{OPENBLAS_NUM_THREADS=1}, set before starting R) can
-be faster. Use \code{\link[=kcv_prepare]{kcv_prepare()}} and \code{\link[=kcv_run]{kcv_run()}} to try several radii from
-one factorization.
+Each point is a separate kriging problem with a hold-out set of size
+\eqn{m}, solved from the same factorization: its block of the matrix
+\eqn{Q} (see \code{\link[=kcv_engine]{kcv_engine()}}) is formed either per point (about
+\eqn{m^2 n} operations and \eqn{8 m n} bytes) or from a cache of the
+entries for all pairs of points within \eqn{2r} (12 bytes per pair, used
+only if it fits in the \code{fastkcv.max_gb} budget), whichever needs fewer
+operations, and then Cholesky factorized (\eqn{m^3 / 3} operations).
+Since \eqn{m} grows with the area of the buffer, large radii are
+expensive at large \eqn{n}; \code{targets} restricts the predictions to a
+sample of points, at a proportional saving. These many small matrix
+operations do not gain from a multithreaded BLAS; with OpenBLAS, one
+thread (\code{OPENBLAS_NUM_THREADS=1}, set before starting R) can be faster.
 
 An error names the first point that cannot be predicted: a buffer that
 holds out every observation, or (universal kriging) one that removes all
@@ -179,7 +157,7 @@ BLAS (OpenBLAS, Intel MKL, Apple's Accelerate) makes \code{kcv()} many times
 faster than the reference BLAS. Timings, how to switch the BLAS, thread
 settings, the cost of few large folds, and comparisons with other
 packages are in \code{vignette("fastkcv")}; memory requirements are in
-\code{\link[=kcv_engine]{kcv_engine()}}. To cross-validate several fold schemes from one
+\code{\link[=kcv_engine]{kcv_engine()}}. To cross-validate several fold schemes or radii from one
 factorization, use \code{\link[=kcv_prepare]{kcv_prepare()}} and \code{\link[=kcv_run]{kcv_run()}}.
 }
 

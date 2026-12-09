@@ -17,13 +17,7 @@ supported_models <- c(
 #' @return `model`, invisibly.
 #' @noRd
 validate_model <- function(model) {
-  if (!inherits(model, "variogramModel")) {
-    stop(
-      "`model` must be a gstat variogram model (class 'variogramModel'), ",
-      "e.g. gstat::vgm(1, \"Exp\", 300).",
-      call. = FALSE
-    )
-  }
+  check_vgm(model)
   if (nrow(model) == 0) {
     stop("`model` has no components.", call. = FALSE)
   }
@@ -116,6 +110,16 @@ covariance_matrix <- function(model, coords) {
   }
   storage.mode(coords) <- "double"
   do.call(cov_matrix_cpp, c(list(coords), model_cpp_args(model)))
+}
+
+check_vgm <- function(model) {
+  if (!inherits(model, "variogramModel")) {
+    stop(
+      "`model` must be a gstat variogram model (class 'variogramModel'), ",
+      "e.g. gstat::vgm(1, \"Exp\", 300).",
+      call. = FALSE
+    )
+  }
 }
 
 # The columns of a validated variogram model as passed to the C++ kernels
