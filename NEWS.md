@@ -6,6 +6,8 @@
   factor that makes it 1. The new `kcv_rescale(prepared, s)` returns the
   prepared object of the scaled model without a new factorization, and
   `scale_vgm(model, s)` the scaled gstat model.
+* Prepared objects saved by fastkcv before 0.6.0 (without a condition
+  number) can no longer be printed; run `kcv_prepare()` again.
 
 # fastkcv 0.6.1
 

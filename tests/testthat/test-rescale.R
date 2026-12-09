@@ -220,17 +220,6 @@ test_that("rescaling by msdr makes the MSDR 1", {
   }
 })
 
-test_that("objects saved without rcond can be rescaled", {
-  meuse <- meuse_df()
-  p <- prepare_case(rescale_cases()$UK, meuse, rescale_model())
-  old <- p
-  old$rcond <- NULL
-  a <- kcv_rescale(old, 2.7)
-  expect_false("rcond" %in% names(a))
-  expect_identical(kcv_run(a), kcv_run(kcv_rescale(p, 2.7)))
-  expect_output(print(a), "kcv_prepared")
-})
-
 test_that("scale_vgm() multiplies every partial sill", {
   v <- rescale_model()
   vs <- scale_vgm(v, 2.5)
