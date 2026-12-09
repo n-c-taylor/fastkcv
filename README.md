@@ -18,7 +18,8 @@ numerical precision. A covariance matrix too ill-conditioned for that
   `Pen`, `Bes`, `Wav` and `Hol`, nested sums of them and 2D geometric
   anisotropy. data.frame, `sf` and `sp` data.
 * Random, spatial block and k-means fold builders, and `kcv_metrics()` to
-  compare fold designs (RMSE, bias, z-scores, interval coverage).
+  compare fold designs (RMSE, bias, z-scores, interval coverage, MSDR);
+  `kcv_rescale()` calibrates the sill from the MSDR.
 * `kcv_prepare()` factorizes once and returns a prepared object;
   `kcv_run()` runs any number of fold schemes on it. `kcv_engine()` does
   the same from a precomputed covariance matrix.
@@ -65,23 +66,10 @@ kcv_metrics(kcv_run(p, buffer = 300))
 
 ## Performance
 
-Ordinary kriging on simulated data, 4-core laptop with OpenBLAS (median
-seconds; from the scripts in `inst/bench/`):
-
-| n     | LOO: fastkcv / `krige.cv()` | 5-fold: fastkcv / `krige.cv()` |
-|------:|:----------------------------|:-------------------------------|
-| 1,000 | 0.07 / 68 (1,000x)          | 0.08 / 0.8 (11x)               |
-| 2,000 | 0.28 / 391 (1,400x)         | 0.34 / 6.7 (19x)               |
-| 5,000 | 2.5 / not run               | 3.3 / 98 (29x)                 |
-
-The gain is largest for leave-one-out and smallest for a few large folds:
-with only 2 folds, refitting each fold with a Cholesky factorization is
-faster.
-`kcv()` handles n = 20,000 in about 105 seconds (OpenBLAS).
-
-The vignette (`vignette("fastkcv")`) covers the fold designs, buffered
-leave-one-out, precomputed covariance matrices, and the performance and
-memory notes.
+Leave-one-out at n = 1,000 takes 0.07 s against 68 s for `krige.cv()`
+(OpenBLAS); the gain is smallest for a few large folds. Timings, BLAS
+settings and memory use are in `vignette("fastkcv")`, which also covers
+the fold designs and buffered leave-one-out.
 
 ## Scope
 
@@ -93,15 +81,9 @@ error. The variogram is not refitted in each fold. Memory is one n x n matrix
 
 ## Related packages
 
-fastkcv is a companion to gstat, not a fork or a replacement: `kcv()` takes
-the inputs of `krige.cv()` and returns its output, and fitting variograms
-and kriging new locations stay with gstat. DiceKriging and spmodel also
-compute exact closed-form cross-validation, for their own models and
-inputs. blockCV and spatialsample build spatial folds; blockCV's fold
-vectors (`folds_ids`) can be passed to `kcv_run(folds = )`, while
-spatialsample returns resampling objects. The vignette's section "Related packages" compares
-them in detail. spmodel also exports a function `kcv()`: with both
-attached, call `fastkcv::kcv()`.
+fastkcv is a companion to gstat, not a fork: fitting variograms and
+kriging new locations stay with gstat. The vignette compares it with
+DiceKriging, spmodel, blockCV and spatialsample.
 
 ## Use of AI tools
 
