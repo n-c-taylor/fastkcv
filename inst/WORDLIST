@@ -4,6 +4,7 @@ Anthropic's
 blockCV
 blockCV's
 CMD
+CRS
 cv
 DiceKriging
 doi
@@ -26,8 +27,13 @@ Multithreaded
 multithreading
 NNDM
 OpenBLAS
+orthonormal
+precomputed
 Rcpp
 RcppArmadillo
+reproducibility
+rescale
+rescaling
 RMSPE
 RobustGaSP
 Rtools
