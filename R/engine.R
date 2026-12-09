@@ -185,13 +185,10 @@ print.kcv_prepared <- function(x, ...) {
     if (is.null(x$inp)) ", from a covariance matrix" else "", "\n",
     sep = ""
   )
-  # Objects saved before the condition number was stored have no `rcond`.
-  if (!is.null(x$rcond)) {
-    cat("Estimated reciprocal condition number of C: ",
-      format(signif(x$rcond, 2)), "\n",
-      sep = ""
-    )
-  }
+  cat("Estimated reciprocal condition number of C: ",
+    format(signif(x$rcond, 2)), "\n",
+    sep = ""
+  )
   invisible(x)
 }
 
@@ -226,15 +223,11 @@ new_prepared <- function(res, F, U, beta, inp, matrices) {
   )
 }
 
-# Warns when the covariance matrix is so ill-conditioned that the loss of
-# accuracy can matter in practice: below the threshold
-# getOption("fastkcv.rcond_warn"), the error in the predictions relative to
-# the leave-one-out RMSE exceeded 1e-3 against a quadruple-precision oracle
-# (inst/bench/bench-conditioning.R; above it, at most 1.2e-5). Predictions
-# and variances have a relative error of up to about eps / rcond.
+# Warns below getOption("fastkcv.rcond_warn"); see ?kcv, "Ill-conditioned
+# covariance matrices", and inst/bench/bench-conditioning.R.
 check_rcond <- function(rcond) {
   thr <- getOption("fastkcv.rcond_warn", rcond_warn_default)
-  if (!is.na(rcond) && rcond >= 0 && rcond < thr) {
+  if (rcond >= 0 && rcond < thr) {
     warning(
       "The covariance matrix is ill-conditioned (estimated reciprocal ",
       "condition number ", format(signif(rcond, 2)), "), so predictions ",
@@ -304,9 +297,9 @@ check_run_memory <- function(n, n_resp, n_out, out_cols = 10,
   if (n_resp <= 1) {
     return(invisible(TRUE))
   }
-  max_gb <- getOption("fastkcv.max_gb", 6.4)
+  max_gb <- memory_budget_gb()
   per_col <- 8 * (4 * as.double(n) + out_cols * as.double(n_out))
-  avail <- max_gb * 1e9 - 8 * as.double(n)^2
+  avail <- budget_after_factor(n)
   if (per_col * n_resp > avail) {
     err_responses_memory(n, n_resp, per_col * n_resp / 1e9, max_gb,
       max(0, floor(avail / per_col)), batch_call)
@@ -340,17 +333,15 @@ err_responses_memory <- function(n, n_resp, gb, max_gb, batch, batch_call) {
 run_buffer_prepared <- function(p, y, radius, targets = NULL,
                                 method = c("auto", "pairs", "points")) {
   method <- match.arg(method)
-  storage.mode(y) <- "double"
   n <- nrow(y)
   rows <- targets
   if (is.null(targets)) targets <- seq_len(n)
   simple <- !is.null(p$beta)
-  max_gb <- getOption("fastkcv.max_gb", 6.4)
   res <- run_buffer_cpp(
     p$Wt, p$B, p$S, p$G, p$U, p$qdiag, p$F, y, p$inp$coords,
     as.double(radius), as.integer(targets) - 1L, simple, beta_cpp(p),
     match(method, c("auto", "pairs", "points")) - 1L,
-    max(0, max_gb * 1e9 - 8 * as.double(n)^2)
+    max(0, budget_after_factor(n))
   )
   if (res$status != 0) {
     raise_buffer_status(res$status, res$fold, res$size, radius, n)
@@ -500,16 +491,11 @@ check_trend <- function(F) {
   invisible(TRUE)
 }
 
-# OK/UK need a full-rank trend matrix, checked here with a pivoted QR (R's
-# default tolerance 1e-7) before the factorization. This is the only rank
-# check of the full F: the C++ engine sees only the orthonormal basis of
-# trend_basis(), and a Cholesky of F'C^-1 F with F itself would accept or
-# reject a rank-deficient F depending on the BLAS's rounding. (The per-fold
-# identifiability check is a different criterion; see identifiable_r().)
-# `uses_coords`: the trend formula uses the coordinate names (kcv() and
-# kcv_prepare() only). A polynomial in raw coordinates with a large offset
-# (e.g. UTM) is the usual way to get a full-rank but ill-conditioned F, so
-# the message then suggests centering the coordinates.
+# The only rank check of the full F for OK/UK (pivoted QR, tolerance 1e-7):
+# the C++ engine sees only the orthonormal basis of trend_basis().
+# `uses_coords`: the trend formula uses the coordinate names, so the
+# message suggests centering them (a polynomial in raw UTM coordinates is
+# the usual cause).
 check_trend_rank <- function(F, uses_coords = FALSE) {
   q <- qr(F)
   p <- ncol(F)
@@ -537,11 +523,16 @@ check_memory <- function(n, matrices) {
       call. = FALSE
     )
   }
-  max_gb <- getOption("fastkcv.max_gb", 6.4)
-  if (matrices * 8 * as.double(n)^2 / 1e9 > max_gb) {
-    err_memory(n, matrices, max_gb)
+  if (matrices * 8 * as.double(n)^2 / 1e9 > memory_budget_gb()) {
+    err_memory(n, matrices, memory_budget_gb())
   }
   invisible(TRUE)
+}
+
+# The memory budget in GB, and the bytes of it left after one n x n factor.
+memory_budget_gb <- function() getOption("fastkcv.max_gb", 6.4)
+budget_after_factor <- function(n) {
+  memory_budget_gb() * 1e9 - 8 * as.double(n)^2
 }
 
 # Error conditions shared by the C++ and R engines.
@@ -595,14 +586,13 @@ err_trend_singular <- function() {
 }
 
 err_every_obs <- function(f, label = NULL) {
-  if (!is.null(label)) {
-    stop(label, ": every observation is held out; nothing is left to ",
-      "predict from.",
-      call. = FALSE
-    )
-  }
-  stop("Fold ", f, " contains every observation; nothing is left to ",
-    "predict from.",
+  stop(
+    if (is.null(label)) {
+      paste("Fold", f, "contains every observation")
+    } else {
+      paste0(label, ": every observation is held out")
+    },
+    "; nothing is left to predict from.",
     call. = FALSE
   )
 }
@@ -633,13 +623,10 @@ raise_buffer_status <- function(status, i, m, radius, n) {
     "Point ", i, " (the buffer of radius ", format(radius), " holds out ",
     m, " of ", n, " observations)"
   )
-  # Status 1 belongs to the prepare stage and never occurs here; 2 only for a
-  # modified prepared object whose S fails the solve in compute_Qy().
-  unexpected <- function() {
-    stop("Unexpected status ", status, ".", call. = FALSE)
-  }
+  # Status 1 belongs to the prepare stage; 2 only for a modified prepared
+  # object whose S fails the solve in compute_Qy().
   switch(status,
-    unexpected(),
+    stop("Unexpected status 1.", call. = FALSE),
     err_trend_singular(),
     err_every_obs(i, label),
     err_unidentifiable(i, label,

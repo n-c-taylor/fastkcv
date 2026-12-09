@@ -119,11 +119,3 @@ test_that("an ill-conditioned covariance matrix gives a warning", {
     "ill-conditioned")
   expect_identical(nrow(out), 30L)
 })
-
-test_that("objects saved without rcond still print and run", {
-  p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse_df(),
-    model = gstat::vgm(0.5, "Sph", 900, 0.1))
-  p$rcond <- NULL
-  expect_output(print(p), "ordinary kriging")
-  expect_no_error(kcv_run(p))
-})

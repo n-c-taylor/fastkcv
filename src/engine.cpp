@@ -45,15 +45,21 @@ namespace {
 // has an eigenvalue below this are declared unidentifiable.
 const double ident_tol = 1e-12;
 
-Rcpp::List fail(int status, int fold) {
-  return Rcpp::List::create(Rcpp::Named("status") = status,
-                            Rcpp::Named("fold") = fold);
+// `size` (buffered leave-one-out only) is the size of the hold-out set.
+Rcpp::List fail(int status, int fold, int size = 0) {
+  Rcpp::List out = Rcpp::List::create(Rcpp::Named("status") = status,
+                                      Rcpp::Named("fold") = fold);
+  if (size > 0) out["size"] = size;
+  return out;
 }
 
-Rcpp::List fail_buffer(int status, arma::uword i, arma::uword m) {
-  return Rcpp::List::create(Rcpp::Named("status") = status,
-                            Rcpp::Named("fold") = int(i + 1),
-                            Rcpp::Named("size") = int(m));
+// Leave-one-out at point i: 0, or the status of its failure (4: the trend
+// is not identifiable without i; 5: non-positive diagonal of Q).
+int loo_status(const arma::vec& lev, const arma::vec& qdiag, arma::uword i,
+               bool simple) {
+  if (!simple && 1.0 - lev[i] < ident_tol) return 4;
+  if (!(qdiag[i] > 0.0) || !std::isfinite(qdiag[i])) return 5;
+  return 0;
 }
 
 // Triangular systems must not fall back silently. Below rcond eps,
@@ -408,10 +414,8 @@ Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
       if (!simple) lev = arma::sum(arma::square(U), 1);
       for (int f = 0; f < nf; ++f) {
         const int i = Rcpp::as<Rcpp::IntegerVector>(fold_idx[f])[0];
-        if (!simple && 1.0 - lev[i] < ident_tol) return fail(4, f + 1);
-        if (!(qdiag[i] > 0.0) || !std::isfinite(qdiag[i])) {
-          return fail(5, f + 1);
-        }
+        const int status = loo_status(lev, qdiag, i, simple);
+        if (status != 0) return fail(status, f + 1);
         var[i] = 1.0 / qdiag[i];
         pred.row(i) = Y.row(i) - Qy.row(i) / qdiag[i];
       }
@@ -507,13 +511,8 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
         first_fail = t;
         fail_status = 3;
       } else if (m == 1) {
-        if (!simple && 1.0 - lev[i] < ident_tol) {
-          first_fail = t;
-          fail_status = 4;
-        } else if (!(qdiag[i] > 0.0) || !std::isfinite(qdiag[i])) {
-          first_fail = t;
-          fail_status = 5;
-        }
+        fail_status = loo_status(lev, qdiag, i, simple);
+        if (fail_status != 0) first_fail = t;
       } else {
         if (!simple && !identifiable(U, set_of(t))) {
           first_fail = t;
@@ -637,14 +636,14 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
         Qii = q_block(Wt, G, idx, simple);
       }
       arma::vec v;
-      if (!solve_unit(Qii, pos, v)) return fail_buffer(5, i, m);
+      if (!solve_unit(Qii, pos, v)) return fail(5, int(i + 1), int(m));
       var[t] = v[pos];
       pred.row(t) = Y.row(i) - v.t() * Qy.rows(idx);
       if (t % 64 == 0) Rcpp::checkUserInterrupt();
     }
     if (first_fail < nt) {
-      return fail_buffer(fail_status, targets[first_fail],
-                         off[first_fail + 1] - off[first_fail]);
+      return fail(fail_status, int(targets[first_fail] + 1),
+                  int(off[first_fail + 1] - off[first_fail]));
     }
     return Rcpp::List::create(
         Rcpp::Named("status") = 0, Rcpp::Named("pred") = pred,
