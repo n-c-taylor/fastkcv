@@ -7,7 +7,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/n-c-taylor/fastkcv/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/n-c-taylor/fastkcv/blob/v0.7.0/DESCRIPTION)
 
 Taylor N (2026). *fastkcv: Fast Exact Cross-Validation for Global
 Kriging*. R package version 0.7.0,
