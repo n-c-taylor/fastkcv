@@ -1,6 +1,6 @@
 # Changelog
 
-## fastkcv (development version)
+## fastkcv 0.7.0
 
 - Sill calibration:
   [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
