@@ -76,13 +76,10 @@ With residuals \\e_i\\ (observed minus predicted), kriging variances
 
 - `msdr`: the mean squared deviation ratio \\\mathrm{mean}(z_i^2)\\,
   ideally close to 1. Unlike `var_z`, it does not center the z-scores
-  and divides by \\n\\. Multiplying every partial sill of the model (the
-  nugget included) by \\s\\ leaves the residuals unchanged and divides
-  the MSDR by \\s\\, so `msdr` is the exact factor that makes the MSDR
-  of the same cross-validation 1: pass it to
-  [`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
-  (no new factorization) or
-  [`scale_vgm()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md).
+  and divides by \\n\\. Rescaling the sill by `msdr`
+  ([`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md),
+  [`scale_vgm()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md))
+  makes it exactly 1.
 
 The z-scores are recomputed from the `residual` and `var1.var` columns.
 

@@ -108,11 +108,8 @@ with \(|z_i| \le q\). Well-calibrated variances give coverage close to
 the tails of the predictive distribution;</p></li>
 <li><p><code>msdr</code>: the mean squared deviation ratio \(\mathrm{mean}(z_i^2)\),
 ideally close to 1. Unlike <code>var_z</code>, it does not center the z-scores and
-divides by \(n\). Multiplying every partial sill of the model (the
-nugget included) by \(s\) leaves the residuals unchanged and divides
-the MSDR by \(s\), so <code>msdr</code> is the exact factor that makes the MSDR
-of the same cross-validation 1: pass it to <code><a href="kcv_rescale.html">kcv_rescale()</a></code> (no new
-factorization) or <code><a href="kcv_rescale.html">scale_vgm()</a></code>.</p></li>
+divides by \(n\). Rescaling the sill by <code>msdr</code> (<code><a href="kcv_rescale.html">kcv_rescale()</a></code>,
+<code><a href="kcv_rescale.html">scale_vgm()</a></code>) makes it exactly 1.</p></li>
 </ul><p>The z-scores are recomputed from the <code>residual</code> and <code>var1.var</code> columns.</p>
     </div>
     <div class="section level2">

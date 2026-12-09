@@ -140,24 +140,19 @@ and then both packages lose accuracy. The factorization estimates the
 reciprocal condition number of the matrix (shown when a
 <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> object is printed, below) and
 <code><a href="../reference/kcv.html">kcv()</a></code> warns when it is below 1e-13
-(<code>options(fastkcv.rcond_warn = )</code>). Against a
-quadruple-precision computation of the same cross-validation (Gaussian
-and Stein models, n = 100 and 200, script
-<code>inst/bench/bench-conditioning.R</code>), fastkcv’s largest error
-in <code>var1.pred</code> was at most 1.2e-5 of the leave-one-out RMSE
-above that threshold, 2e-5 to 1.4e-3 between 1e-14 and 1e-13, and up to
-10 times the RMSE below 1e-14, with <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> of similar
-accuracy throughout. A small nugget restores the accuracy.</p>
+(<code>options(fastkcv.rcond_warn = )</code>); <code><a href="../reference/kcv.html">?kcv</a></code> gives
+the accuracy measured on either side of that threshold. A small nugget
+restores the accuracy.</p>
 </div>
 <div class="section level2">
 <h2 id="factorize-once-cross-validate-many-times">Factorize once, cross-validate many times<a class="anchor" aria-label="anchor" href="#factorize-once-cross-validate-many-times"></a>
 </h2>
 <p>The expensive part does not depend on the folds.
-<code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> does it once and returns a prepared object:
-the factorization, together with the data, trend and model it came from.
-<code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> then computes the cross-validation for any fold
-scheme from it, at a fraction of the cost. <code>kcv(...)</code> is the
-same as <code>kcv_run(kcv_prepare(...), ...)</code>.</p>
+<code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> does it once and returns a prepared object
+(an n x n matrix, 8 n^2 bytes, that can be saved with
+<code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code>); <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> then cross-validates any
+fold scheme from it. <code>kcv(...)</code> is the same as
+<code>kcv_run(kcv_prepare(...), ...)</code>.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kcv_prepare.html">kcv_prepare</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">zinc</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">dist</span><span class="op">)</span>, <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, model <span class="op">=</span> <span class="va">v</span><span class="op">)</span></span>
 <span><span class="va">p</span></span>
@@ -168,8 +163,6 @@ same as <code>kcv_run(kcv_prepare(...), ...)</code>.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">rmse</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
 <span><span class="co">#&gt;  0.3722  0.3777  0.3869  0.3837  0.3886  0.3962</span></span></code></pre></div>
-<p>The prepared object holds an n x n matrix (8 n^2 bytes) and can be
-saved with <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="fold-designs">Fold designs<a class="anchor" aria-label="anchor" href="#fold-designs"></a>
@@ -214,8 +207,11 @@ coordinates.</li>
 <span><span class="co">#&gt; kmeans   0.9354839   0.9806452   0.9870968 0.4305246</span></span></code></pre></div>
 <p><code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> reports the RMSE, the mean absolute error,
 the bias, the mean and variance of the z-scores (ideally 0 and 1) and
-the coverage of the Gaussian prediction intervals at several levels.
-With <code>by_fold = TRUE</code> it gives one row per fold.</p>
+the coverage of the Gaussian prediction intervals at several levels, and
+the mean squared z-score <code>msdr</code>; <code><a href="../reference/kcv_rescale.html">kcv_rescale()</a></code>
+multiplies the sill of a prepared object by it, without a new
+factorization, so that it becomes 1. With <code>by_fold = TRUE</code> it
+gives one row per fold.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">$</span><span class="va">x</span>, <span class="va">meuse</span><span class="op">$</span><span class="va">y</span>, col <span class="op">=</span> <span class="va">designs</span><span class="op">$</span><span class="va">blocks</span>, pch <span class="op">=</span> <span class="fl">19</span>, asp <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -483,14 +479,13 @@ BLAS.</li>
 </ul>
 <p>Multithreaded BLAS libraries use all cores by default; when running
 several R processes in parallel, limit the threads (for OpenBLAS, the
-environment variable <code>OPENBLAS_NUM_THREADS</code>). The many small
-matrix operations of buffered leave-one-out do not benefit from BLAS
-threads. OpenBLAS starts one thread per logical CPU; on CPUs with
-simultaneous multithreading, one thread per physical core can be much
-faster (<code>OPENBLAS_NUM_THREADS=4</code> on the 4-core, 8-thread
-laptop above: 1.4 to 1.8 times faster for 10-fold <code><a href="../reference/kcv.html">kcv()</a></code> at
-n = 1,000 to 4,000, script <code>inst/bench/bench-local.R</code>). The
-table above used the default 8 threads.</p>
+environment variable <code>OPENBLAS_NUM_THREADS</code>). OpenBLAS starts
+one thread per logical CPU; on CPUs with simultaneous multithreading,
+one thread per physical core can be much faster
+(<code>OPENBLAS_NUM_THREADS=4</code> on the 4-core, 8-thread laptop
+above: 1.4 to 1.8 times faster for 10-fold <code><a href="../reference/kcv.html">kcv()</a></code> at n =
+1,000 to 4,000, script <code>inst/bench/bench-local.R</code>). The table
+above used the default 8 threads.</p>
 <p><code><a href="../reference/kcv.html">kcv()</a></code> builds the covariance matrix in place and needs
 one n x n matrix (8 n^2 bytes: 0.8 GB at n = 10,000, 3.2 GB at n =
 20,000); its measured peak memory use above R’s own baseline is within
@@ -502,78 +497,41 @@ raise the option on machines with more memory.</p>
 <div class="section level2">
 <h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
 </h2>
-<p>fastkcv is a companion to gstat, not a fork or a replacement.
-<code><a href="../reference/kcv.html">kcv()</a></code> takes the inputs of <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> and
-returns its output, and fitting the variogram and kriging new locations
-stay with gstat. It is a separate package for three reasons:</p>
-<ul>
-<li>The single factorization works only for global kriging, where every
-fold shares one covariance matrix of the observations. gstat’s engine
-sets up a kriging system for each prediction location, which is what
-makes local neighborhoods (<code>nmax</code>, <code>nmin</code>,
-<code>maxdist</code>) possible; with local neighborhoods every point has
-its own system and there is nothing to factorize once.</li>
-<li>It needs compiled C++ code (Rcpp, RcppArmadillo) and a dense n x n
-matrix (8 n^2 bytes), which is checked before anything is
-allocated.</li>
-<li>Most of the package is a cross-validation toolkit rather than a
-faster <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code>: buffered leave-one-out, spatial fold
-builders, <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code>, <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> /
-<code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> to reuse one factorization across fold designs,
-and <code><a href="../reference/kcv_engine.html">kcv_engine()</a></code> for any covariance matrix.</li>
-</ul>
+<p>fastkcv is a companion to gstat, not a fork or a replacement: fitting
+the variogram and kriging new locations stay with gstat. It is a
+separate package because the single factorization works only for global
+kriging; gstat sets up a kriging system per prediction location, which
+is what makes its local neighborhoods possible.</p>
 <p>DiceKriging computes leave-one-out (<code>leaveOneOut.km()</code>)
 and, since version 1.6.0, multiple-fold cross-validation
 (<code>cv()</code>) with the same closed-form formulas (Dubrule 1983;
-Ginsbourger and Schärer 2024), for simple kriging and for kriging with
-the trend re-estimated in each fold. Both handle a homogeneous nugget;
-observations with individual noise variances (<code>noise.var</code>)
-are not supported. <code>cv()</code> accepts folds that share points and
-also returns the covariance matrices of the cross-validation errors,
-which fastkcv does not. DiceKriging works with tensor-product kernels on
-a design matrix rather than gstat variogram models on spatial data. From
-the same covariance matrix, with or without a nugget, the two give the
-same variances to about 1e-15 and predictions to within 6e-12. The
-exception is the smoother <code>matern5_2</code> kernel without a nugget
-and with the trend re-estimated: its covariance matrix is badly
-conditioned, and the predictions agree only to between 7e-9 and 2e-7.
-For leave-one-out and 5- and 10-fold cross-validation, with and without
-a nugget (n = 250 to 5,000), fastkcv is 1.3 to 3.5 times faster end to
-end (model setup plus cross-validation) with OpenBLAS and 0.9 to 2.0
-times with the reference BLAS. The cross-validation step alone is faster
-in DiceKriging, which starts from the factorization that
-<code>km()</code> has already done: fastkcv, which factorizes, takes 0.8
-to 2.4 times as long with OpenBLAS and 1.2 to 2.1 times with the
-reference BLAS.</p>
+Ginsbourger and Schärer 2024), for tensor-product kernels on a design
+matrix with a homogeneous nugget; <code>cv()</code> also accepts
+overlapping folds and returns the covariance matrices of the
+cross-validation errors. From the same covariance matrix the two give
+the same variances to about 1e-15 and predictions to within 6e-12,
+except for the <code>matern5_2</code> kernel without a nugget (badly
+conditioned: 7e-9 to 2e-7). End to end (model setup plus
+cross-validation, leave-one-out and 5- and 10-fold, n = 250 to 5,000),
+fastkcv is 1.3 to 3.5 times faster with OpenBLAS and 0.9 to 2.0 times
+with the reference BLAS; the cross-validation step alone is faster in
+DiceKriging, which reuses the factorization that <code>km()</code> has
+already done.</p>
 <p>spmodel fits spatial linear models with its own covariance families
-(including a nugget and anisotropy) and computes exact leave-one-out
-(<code>loocv()</code>) and k-fold cross-validation (<code><a href="../reference/kcv.html">kcv()</a></code>,
-with user folds through <code>folds_index</code>) from one inverse of
-the covariance matrix, updated for each fold, with the trend
-re-estimated by generalized least squares. Above n = 5,000 it switches
-to local approximations by default. It reports bias, MSPE, RMSPE, the
-squared correlation and interval coverage. With fixed covariance
-parameters, <code>splm()</code> followed by <code>loocv()</code> or
-<code><a href="../reference/kcv.html">kcv()</a></code> agrees with fastkcv to 3e-11. With standard errors it
-takes 17 to 54 times as long as fastkcv for 5- and 10-fold and 310 to
-380 times as long for leave-one-out (OpenBLAS, n = 250 to 5,000,
-leave-one-out up to 2,000). With predictions only, the factors are 12 to
-21 and 38 to 90. With the reference BLAS and standard errors, they are 7
-to 17 and 26 to 210.</p>
-<p>spmodel also exports a function named <code><a href="../reference/kcv.html">kcv()</a></code>: when both
-packages are attached, the one attached last masks the other, so call
-<code><a href="../reference/kcv.html">fastkcv::kcv()</a></code> or <code><a href="https://usepa.github.io/spmodel/reference/kcv.html" class="external-link">spmodel::kcv()</a></code> explicitly.
-Given a fitted spmodel model, fastkcv’s <code><a href="../reference/kcv.html">kcv()</a></code> stops with a
-pointer to <code><a href="https://usepa.github.io/spmodel/reference/kcv.html" class="external-link">spmodel::kcv()</a></code>.</p>
+and computes exact leave-one-out (<code>loocv()</code>) and k-fold
+cross-validation (<code><a href="../reference/kcv.html">kcv()</a></code>) from one inverse of the covariance
+matrix, with the trend re-estimated by generalized least squares (local
+approximations above n = 5,000 by default). With fixed covariance
+parameters it agrees with fastkcv to 3e-11, and with standard errors
+takes 17 to 54 times as long for 5- and 10-fold and 310 to 380 times as
+long for leave-one-out (OpenBLAS, n = 250 to 5,000; 12 to 90 times with
+predictions only). spmodel also exports a function <code><a href="../reference/kcv.html">kcv()</a></code>:
+with both packages attached, call <code><a href="../reference/kcv.html">fastkcv::kcv()</a></code>
+explicitly.</p>
 <p>For computer experiments, hetGP (<code>LOO_preds()</code>, for
 homoscedastic and heteroscedastic Gaussian process models) and
 RobustGaSP (<code>leave_one_out_rgasp()</code>) also give leave-one-out
 predictions for their models.</p>
-<p>What fastkcv adds to these is gstat’s variogram models and input
-formats, spatial fold builders and buffered leave-one-out computed from
-the same factorization, several responses from one factorization, and
-the split into <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code>
-that reuses one factorization across fold designs.</p>
 <p>blockCV and spatialsample build spatial folds (blocks, clusters,
 buffers, nearest-neighbor distance matching) for any model, but do not
 fit or predict with one. A partition from them, such as

@@ -85,25 +85,20 @@ factorization estimates the reciprocal condition number of the matrix
 [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
 object is printed, below) and
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) warns
-when it is below 1e-13 (`options(fastkcv.rcond_warn = )`). Against a
-quadruple-precision computation of the same cross-validation (Gaussian
-and Stein models, n = 100 and 200, script
-`inst/bench/bench-conditioning.R`), fastkcv’s largest error in
-`var1.pred` was at most 1.2e-5 of the leave-one-out RMSE above that
-threshold, 2e-5 to 1.4e-3 between 1e-14 and 1e-13, and up to 10 times
-the RMSE below 1e-14, with
-[`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
-of similar accuracy throughout. A small nugget restores the accuracy.
+when it is below 1e-13 (`options(fastkcv.rcond_warn = )`);
+[`?kcv`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) gives
+the accuracy measured on either side of that threshold. A small nugget
+restores the accuracy.
 
 ## Factorize once, cross-validate many times
 
 The expensive part does not depend on the folds.
 [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-does it once and returns a prepared object: the factorization, together
-with the data, trend and model it came from.
+does it once and returns a prepared object (an n x n matrix, 8 n^2
+bytes, that can be saved with
+[`saveRDS()`](https://rdrr.io/r/base/readRDS.html));
 [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-then computes the cross-validation for any fold scheme from it, at a
-fraction of the cost. `kcv(...)` is the same as
+then cross-validates any fold scheme from it. `kcv(...)` is the same as
 `kcv_run(kcv_prepare(...), ...)`.
 
 ``` r
@@ -118,9 +113,6 @@ summary(rmse)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
 #>  0.3722  0.3777  0.3869  0.3837  0.3886  0.3962
 ```
-
-The prepared object holds an n x n matrix (8 n^2 bytes) and can be saved
-with [`saveRDS()`](https://rdrr.io/r/base/readRDS.html).
 
 ## Fold designs
 
@@ -166,8 +158,12 @@ do.call(rbind, lapply(designs, function(f) kcv_metrics(kcv_run(p, folds = f))))
 [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
 reports the RMSE, the mean absolute error, the bias, the mean and
 variance of the z-scores (ideally 0 and 1) and the coverage of the
-Gaussian prediction intervals at several levels. With `by_fold = TRUE`
-it gives one row per fold.
+Gaussian prediction intervals at several levels, and the mean squared
+z-score `msdr`;
+[`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
+multiplies the sill of a prepared object by it, without a new
+factorization, so that it becomes 1. With `by_fold = TRUE` it gives one
+row per fold.
 
 ``` r
 
@@ -420,12 +416,10 @@ Intel MKL or Apple’s Accelerate. Check which one R uses with
 
 Multithreaded BLAS libraries use all cores by default; when running
 several R processes in parallel, limit the threads (for OpenBLAS, the
-environment variable `OPENBLAS_NUM_THREADS`). The many small matrix
-operations of buffered leave-one-out do not benefit from BLAS threads.
-OpenBLAS starts one thread per logical CPU; on CPUs with simultaneous
-multithreading, one thread per physical core can be much faster
-(`OPENBLAS_NUM_THREADS=4` on the 4-core, 8-thread laptop above: 1.4 to
-1.8 times faster for 10-fold
+environment variable `OPENBLAS_NUM_THREADS`). OpenBLAS starts one thread
+per logical CPU; on CPUs with simultaneous multithreading, one thread
+per physical core can be much faster (`OPENBLAS_NUM_THREADS=4` on the
+4-core, 8-thread laptop above: 1.4 to 1.8 times faster for 10-fold
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) at n =
 1,000 to 4,000, script `inst/bench/bench-local.R`). The table above used
 the default 8 threads.
@@ -441,96 +435,46 @@ GB; raise the option on machines with more memory.
 
 ## Related packages
 
-fastkcv is a companion to gstat, not a fork or a replacement.
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) takes
-the inputs of
-[`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
-and returns its output, and fitting the variogram and kriging new
-locations stay with gstat. It is a separate package for three reasons:
-
-- The single factorization works only for global kriging, where every
-  fold shares one covariance matrix of the observations. gstat’s engine
-  sets up a kriging system for each prediction location, which is what
-  makes local neighborhoods (`nmax`, `nmin`, `maxdist`) possible; with
-  local neighborhoods every point has its own system and there is
-  nothing to factorize once.
-- It needs compiled C++ code (Rcpp, RcppArmadillo) and a dense n x n
-  matrix (8 n^2 bytes), which is checked before anything is allocated.
-- Most of the package is a cross-validation toolkit rather than a faster
-  [`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html):
-  buffered leave-one-out, spatial fold builders,
-  [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md),
-  [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-  /
-  [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-  to reuse one factorization across fold designs, and
-  [`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  for any covariance matrix.
+fastkcv is a companion to gstat, not a fork or a replacement: fitting
+the variogram and kriging new locations stay with gstat. It is a
+separate package because the single factorization works only for global
+kriging; gstat sets up a kriging system per prediction location, which
+is what makes its local neighborhoods possible.
 
 DiceKriging computes leave-one-out (`leaveOneOut.km()`) and, since
 version 1.6.0, multiple-fold cross-validation (`cv()`) with the same
 closed-form formulas (Dubrule 1983; Ginsbourger and Schärer 2024), for
-simple kriging and for kriging with the trend re-estimated in each fold.
-Both handle a homogeneous nugget; observations with individual noise
-variances (`noise.var`) are not supported. `cv()` accepts folds that
-share points and also returns the covariance matrices of the
-cross-validation errors, which fastkcv does not. DiceKriging works with
-tensor-product kernels on a design matrix rather than gstat variogram
-models on spatial data. From the same covariance matrix, with or without
-a nugget, the two give the same variances to about 1e-15 and predictions
-to within 6e-12. The exception is the smoother `matern5_2` kernel
-without a nugget and with the trend re-estimated: its covariance matrix
-is badly conditioned, and the predictions agree only to between 7e-9 and
-2e-7. For leave-one-out and 5- and 10-fold cross-validation, with and
-without a nugget (n = 250 to 5,000), fastkcv is 1.3 to 3.5 times faster
-end to end (model setup plus cross-validation) with OpenBLAS and 0.9 to
-2.0 times with the reference BLAS. The cross-validation step alone is
-faster in DiceKriging, which starts from the factorization that `km()`
-has already done: fastkcv, which factorizes, takes 0.8 to 2.4 times as
-long with OpenBLAS and 1.2 to 2.1 times with the reference BLAS.
+tensor-product kernels on a design matrix with a homogeneous nugget;
+`cv()` also accepts overlapping folds and returns the covariance
+matrices of the cross-validation errors. From the same covariance matrix
+the two give the same variances to about 1e-15 and predictions to within
+6e-12, except for the `matern5_2` kernel without a nugget (badly
+conditioned: 7e-9 to 2e-7). End to end (model setup plus
+cross-validation, leave-one-out and 5- and 10-fold, n = 250 to 5,000),
+fastkcv is 1.3 to 3.5 times faster with OpenBLAS and 0.9 to 2.0 times
+with the reference BLAS; the cross-validation step alone is faster in
+DiceKriging, which reuses the factorization that `km()` has already
+done.
 
-spmodel fits spatial linear models with its own covariance families
-(including a nugget and anisotropy) and computes exact leave-one-out
-(`loocv()`) and k-fold cross-validation
-([`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md), with
-user folds through `folds_index`) from one inverse of the covariance
-matrix, updated for each fold, with the trend re-estimated by
-generalized least squares. Above n = 5,000 it switches to local
-approximations by default. It reports bias, MSPE, RMSPE, the squared
-correlation and interval coverage. With fixed covariance parameters,
-`splm()` followed by `loocv()` or
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) agrees
-with fastkcv to 3e-11. With standard errors it takes 17 to 54 times as
-long as fastkcv for 5- and 10-fold and 310 to 380 times as long for
-leave-one-out (OpenBLAS, n = 250 to 5,000, leave-one-out up to 2,000).
-With predictions only, the factors are 12 to 21 and 38 to 90. With the
-reference BLAS and standard errors, they are 7 to 17 and 26 to 210.
-
-spmodel also exports a function named
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md): when
-both packages are attached, the one attached last masks the other, so
-call
+spmodel fits spatial linear models with its own covariance families and
+computes exact leave-one-out (`loocv()`) and k-fold cross-validation
+([`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md)) from
+one inverse of the covariance matrix, with the trend re-estimated by
+generalized least squares (local approximations above n = 5,000 by
+default). With fixed covariance parameters it agrees with fastkcv to
+3e-11, and with standard errors takes 17 to 54 times as long for 5- and
+10-fold and 310 to 380 times as long for leave-one-out (OpenBLAS, n =
+250 to 5,000; 12 to 90 times with predictions only). spmodel also
+exports a function
+[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md): with
+both packages attached, call
 [`fastkcv::kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md)
-or
-[`spmodel::kcv()`](https://usepa.github.io/spmodel/reference/kcv.html)
-explicitly. Given a fitted spmodel model, fastkcv’s
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) stops
-with a pointer to
-[`spmodel::kcv()`](https://usepa.github.io/spmodel/reference/kcv.html).
+explicitly.
 
 For computer experiments, hetGP (`LOO_preds()`, for homoscedastic and
 heteroscedastic Gaussian process models) and RobustGaSP
 (`leave_one_out_rgasp()`) also give leave-one-out predictions for their
 models.
-
-What fastkcv adds to these is gstat’s variogram models and input
-formats, spatial fold builders and buffered leave-one-out computed from
-the same factorization, several responses from one factorization, and
-the split into
-[`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-and
-[`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-that reuses one factorization across fold designs.
 
 blockCV and spatialsample build spatial folds (blocks, clusters,
 buffers, nearest-neighbor distance matching) for any model, but do not

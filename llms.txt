@@ -19,7 +19,10 @@ to numerical precision. A covariance matrix too ill-conditioned for that
   geometric anisotropy. data.frame, `sf` and `sp` data.
 - Random, spatial block and k-means fold builders, and
   [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
-  to compare fold designs (RMSE, bias, z-scores, interval coverage).
+  to compare fold designs (RMSE, bias, z-scores, interval coverage,
+  MSDR);
+  [`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
+  calibrates the sill from the MSDR.
 - [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   factorizes once and returns a prepared object;
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
@@ -75,25 +78,12 @@ kcv_metrics(kcv_run(p, buffer = 300))
 
 ## Performance
 
-Ordinary kriging on simulated data, 4-core laptop with OpenBLAS (median
-seconds; from the scripts in `inst/bench/`):
-
-| n | LOO: fastkcv / [`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html) | 5-fold: fastkcv / [`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html) |
-|---:|:---|:---|
-| 1,000 | 0.07 / 68 (1,000x) | 0.08 / 0.8 (11x) |
-| 2,000 | 0.28 / 391 (1,400x) | 0.34 / 6.7 (19x) |
-| 5,000 | 2.5 / not run | 3.3 / 98 (29x) |
-
-The gain is largest for leave-one-out and smallest for a few large
-folds: with only 2 folds, refitting each fold with a Cholesky
-factorization is faster.
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) handles
-n = 20,000 in about 105 seconds (OpenBLAS).
-
-The vignette
-([`vignette("fastkcv")`](https://n-c-taylor.github.io/fastkcv/articles/fastkcv.md))
-covers the fold designs, buffered leave-one-out, precomputed covariance
-matrices, and the performance and memory notes.
+Leave-one-out at n = 1,000 takes 0.07 s against 68 s for
+[`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
+(OpenBLAS); the gain is smallest for a few large folds. Timings, BLAS
+settings and memory use are in
+[`vignette("fastkcv")`](https://n-c-taylor.github.io/fastkcv/articles/fastkcv.md),
+which also covers the fold designs and buffered leave-one-out.
 
 ## Scope
 
@@ -106,20 +96,9 @@ anything is allocated.
 
 ## Related packages
 
-fastkcv is a companion to gstat, not a fork or a replacement:
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) takes
-the inputs of
-[`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
-and returns its output, and fitting variograms and kriging new locations
-stay with gstat. DiceKriging and spmodel also compute exact closed-form
-cross-validation, for their own models and inputs. blockCV and
-spatialsample build spatial folds; blockCV’s fold vectors (`folds_ids`)
-can be passed to `kcv_run(folds = )`, while spatialsample returns
-resampling objects. The vignette’s section “Related packages” compares
-them in detail. spmodel also exports a function
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md): with
-both attached, call
-[`fastkcv::kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md).
+fastkcv is a companion to gstat, not a fork: fitting variograms and
+kriging new locations stay with gstat. The vignette compares it with
+DiceKriging, spmodel, blockCV and spatialsample.
 
 ## Use of AI tools
 

@@ -206,35 +206,18 @@ anisotropy), and only \(i\) is predicted and reported. The scores then
 describe prediction at least \(r\) away from the data rather than at
 the spacing of the sample, which is what ordinary leave-one-out measures.
 <code>buffer = 0</code> gives ordinary leave-one-out exactly.</p>
-<p>Hold-out sets of neighboring points overlap, so each point is a separate
-kriging problem, solved from the same factorization with a hold-out set
-\(I\) of size \(m\), which needs the block \(Q_{II}\) of the
-matrix \(Q\) described in <code><a href="kcv_engine.html">kcv_engine()</a></code>. Two strategies are used,
-whichever needs fewer operations:</p><ul><li><p>per point: form \(Q_{II}\) directly, about \(m^2 n\) operations
-per point and \(8 m n\) bytes of temporary memory (160 MB for
-\(m = 1000\), \(n = 20000\));</p></li>
-<li><p>shared pairs: two points in a common hold-out set are at most
-\(2r\) apart, so the entries of \(Q\) for all pairs of points
-within \(2r\) are computed once (about \(n\) operations each,
-roughly \(2 \bar m n^2\) in total) and each \(Q_{II}\) is
-assembled from them. The cache takes 12 bytes per pair (about
-\(24 \bar m n\) bytes) and is used only if it fits, together with the
-factorization, in the <code>fastkcv.max_gb</code> budget (see <code><a href="kcv_engine.html">kcv_engine()</a></code>).</p></li>
-</ul><p>The choice counts operations, not their speed. In benchmarks on uniform
-and clustered locations (n = 1,000 to 10,000) it picked the faster
-strategy everywhere except with a multithreaded BLAS, a large n and few
-<code>targets</code> (n = 10,000, 500 targets, \(m\) about 140: shared pairs took
-1.7 times as long as per point with OpenBLAS); the per-point strategy
-would have been 8 times slower there with the reference BLAS.</p>
-<p>Each point also needs a Cholesky factorization of \(Q_{II}\)
-(\(m^3 / 3\) operations). Since \(m\) grows with the area of the
-buffer, large radii are expensive at large \(n\); <code>targets</code> restricts
-the predictions to a sample of points, at a proportional saving. These
-computations consist of many small matrix operations, which a
-multithreaded BLAS does not speed up; with OpenBLAS, one thread (the
-environment variable <code>OPENBLAS_NUM_THREADS=1</code>, set before starting R) can
-be faster. Use <code><a href="kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="kcv_prepare.html">kcv_run()</a></code> to try several radii from
-one factorization.</p>
+<p>Each point is a separate kriging problem with a hold-out set of size
+\(m\), solved from the same factorization: its block of the matrix
+\(Q\) (see <code><a href="kcv_engine.html">kcv_engine()</a></code>) is formed either per point (about
+\(m^2 n\) operations and \(8 m n\) bytes) or from a cache of the
+entries for all pairs of points within \(2r\) (12 bytes per pair, used
+only if it fits in the <code>fastkcv.max_gb</code> budget), whichever needs fewer
+operations, and then Cholesky factorized (\(m^3 / 3\) operations).
+Since \(m\) grows with the area of the buffer, large radii are
+expensive at large \(n\); <code>targets</code> restricts the predictions to a
+sample of points, at a proportional saving. These many small matrix
+operations do not gain from a multithreaded BLAS; with OpenBLAS, one
+thread (<code>OPENBLAS_NUM_THREADS=1</code>, set before starting R) can be faster.</p>
 <p>An error names the first point that cannot be predicted: a buffer that
 holds out every observation, or (universal kriging) one that removes all
 observations that identify the trend, for example every observation of
@@ -250,7 +233,7 @@ BLAS (OpenBLAS, Intel MKL, Apple's Accelerate) makes <code>kcv()</code> many tim
 faster than the reference BLAS. Timings, how to switch the BLAS, thread
 settings, the cost of few large folds, and comparisons with other
 packages are in <code><a href="../articles/fastkcv.html">vignette("fastkcv")</a></code>; memory requirements are in
-<code><a href="kcv_engine.html">kcv_engine()</a></code>. To cross-validate several fold schemes from one
+<code><a href="kcv_engine.html">kcv_engine()</a></code>. To cross-validate several fold schemes or radii from one
 factorization, use <code><a href="kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="kcv_prepare.html">kcv_run()</a></code>.</p>
     </div>
     <div class="section level2">
