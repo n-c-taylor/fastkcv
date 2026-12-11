@@ -1,6 +1,6 @@
 # Changelog
 
-## fastkcv (development version)
+## fastkcv 0.7.1
 
 - `sp` input must hold points (`SpatialPoints*`, `SpatialPixels*` or
   `SpatialGrid*`). Polygons and `SpatialMultiPoints` were accepted:
