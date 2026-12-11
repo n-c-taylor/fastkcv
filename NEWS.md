@@ -4,6 +4,8 @@
   `SpatialGrid*`). Polygons and `SpatialMultiPoints` were accepted:
   polygons were replaced by their label points, and the value of each
   `SpatialMultiPoints` feature was copied to every one of its points.
+* `kcv_metrics(by_fold = TRUE)` is much faster with many folds, such as
+  the output of leave-one-out or buffered leave-one-out.
 
 # fastkcv 0.7.0
 

@@ -102,34 +102,34 @@ kcv_metrics <- function(x, by_fold = FALSE,
   cov_names <- paste0("coverage_", format(100 * level, trim = TRUE,
     drop0trailing = TRUE))
 
+  # One row of statistics, in the column order set in one() below.
   summarize <- function(e, v) {
     z <- e / sqrt(v)
-    out <- data.frame(
-      n = length(e),
-      rmse = sqrt(mean(e^2)),
-      mae = mean(abs(e)),
-      bias = mean(e),
-      mean_z = mean(z),
-      var_z = if (length(z) > 1) stats::var(z) else NA_real_
+    c(
+      length(e), sqrt(mean(e^2)), mean(abs(e)), mean(e), mean(z),
+      if (length(z) > 1) stats::var(z) else NA_real_,
+      vapply(q, function(qj) mean(abs(e) <= qj * sqrt(v)), 0),
+      mean(z^2)
     )
-    for (j in seq_along(q)) {
-      out[[cov_names[j]]] <- mean(abs(e) <= q[j] * sqrt(v))
-    }
-    out$msdr <- mean(z^2)
-    out
   }
 
   one <- function(i) {
     if (!by_fold) {
-      return(summarize(e[i], v[i]))
+      rows <- matrix(summarize(e[i], v[i]), 1)
+      folds <- NULL
+    } else {
+      fold <- x$fold[i]
+      folds <- sort(unique(fold))
+      # One split() for all folds; a `fold == f` scan per fold is O(n^2).
+      idx <- unname(split(i, match(fold, folds)))
+      rows <- t(vapply(idx, function(j) summarize(e[j], v[j]),
+        numeric(7 + length(q))))
     }
-    fold <- x$fold[i]
-    folds <- sort(unique(fold))
-    rows <- lapply(folds, function(f) {
-      j <- i[fold == f]
-      summarize(e[j], v[j])
-    })
-    cbind(fold = folds, do.call(rbind, rows))
+    colnames(rows) <- c("n", "rmse", "mae", "bias", "mean_z", "var_z",
+      cov_names, "msdr")
+    out <- as.data.frame(rows)
+    out$n <- as.integer(out$n)
+    if (is.null(folds)) out else cbind(fold = folds, out)
   }
 
   if (!by_response || !("response" %in% names(x))) {
