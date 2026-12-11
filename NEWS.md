@@ -1,3 +1,10 @@
+# fastkcv (development version)
+
+* `sp` input must hold points (`SpatialPoints*`, `SpatialPixels*` or
+  `SpatialGrid*`). Polygons and `SpatialMultiPoints` were accepted:
+  polygons were replaced by their label points, and the value of each
+  `SpatialMultiPoints` feature was copied to every one of its points.
+
 # fastkcv 0.7.0
 
 * Sill calibration: `kcv_metrics()` gains a column `msdr`, the mean

@@ -85,6 +85,8 @@ test_that("bad inputs are rejected", {
   expect_error(kcv(z ~ 1, lines, model = m_nugsph), "POINT")
   expect_error(kcv(log(zinc) ~ 1, sp::SpatialPoints(meuse_sp()), model = m_nugsph),
     "Spatial\\*DataFrame")
+  polys <- as(sf::st_buffer(meuse_sf()[1:3, ], 10), "Spatial")
+  expect_error(kcv(log(zinc) ~ 1, polys, model = m_nugsph), "must hold points")
   na_xy <- meuse
   na_xy$x[2] <- NA
   expect_error(kcv(log(zinc) ~ 1, ~ x + y, na_xy, model = m_nugsph), "Coordinates")

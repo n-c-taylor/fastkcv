@@ -196,6 +196,13 @@ parse_coords <- function(locations, data, matrix_ok = FALSE,
     df <- sf::st_drop_geometry(locations)
   } else if (inherits(locations, "Spatial")) {
     kind <- "sp"
+    # coordinates() of polygons or multipoints is not one point per row.
+    if (!inherits(locations, c("SpatialPoints", "SpatialGrid"))) {
+      stop("`locations` (sp) must hold points (SpatialPoints*, ",
+        "SpatialPixels* or SpatialGrid*).",
+        call. = FALSE
+      )
+    }
     if (identical(sp::is.projected(locations), FALSE)) {
       stop(lonlat_message(), call. = FALSE)
     }
