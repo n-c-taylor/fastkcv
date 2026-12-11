@@ -373,12 +373,7 @@ resolve_folds <- function(nfold, folds, n) {
     stop("Give either `nfold` or `folds`, not both.", call. = FALSE)
   }
   if (!is.null(folds)) {
-    if (length(folds) != n || anyNA(folds)) {
-      stop("`folds` must have one non-missing value per observation (n = ", n,
-        ").",
-        call. = FALSE
-      )
-    }
+    check_engine_folds(folds, n)
     folds
   } else if (missing(nfold)) {
     seq_len(n)

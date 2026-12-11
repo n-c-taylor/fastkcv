@@ -67,7 +67,7 @@ test_that("bad inputs are rejected", {
   dup <- rbind(meuse, meuse[1, ])
   expect_error(kcv(log(zinc) ~ 1, ~ x + y, dup, model = m_nugsph), "Duplicate locations")
   expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, folds = 1:3),
-    "one non-missing value")
+    "`folds` must have length n")
   expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, nfold = 0),
     "positive integer")
   expect_error(kcv(log(zinc) ~ 1, ~ x + y, model = m_nugsph), "`data` must be supplied")
@@ -401,7 +401,7 @@ test_that("argument errors come before the factorization", {
   withr::local_options(fastkcv.max_gb = 1e-9)
   run <- function(...) kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, ...)
   expect_error(run(), "memory budget")
-  expect_error(run(folds = 1:3), "`folds` must have one non-missing value")
+  expect_error(run(folds = 1:3), "`folds` must have length n")
   expect_error(run(nfold = 0), "`nfold` must be a single positive integer")
   expect_error(run(buffer = -1), "`buffer` must be a single non-negative")
   expect_error(run(buffer = 100, targets = 0), "`targets` must be row numbers")
