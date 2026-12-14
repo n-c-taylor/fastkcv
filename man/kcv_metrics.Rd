@@ -13,8 +13,8 @@ kcv_metrics(
 }
 \arguments{
 \item{x}{Output of \code{\link[=kcv]{kcv()}} or \code{\link[=kcv_run]{kcv_run()}}: a data.frame, an \code{sf} object or
-an \code{sp} \code{SpatialPointsDataFrame}, with columns \code{residual} and \code{var1.var}
-(and \code{fold} when \code{by_fold = TRUE}).}
+an \code{sp} \code{SpatialPointsDataFrame}, with columns \code{observed}, \code{residual}
+and \code{var1.var} (and \code{fold} when \code{by_fold = TRUE}).}
 
 \item{by_fold}{If \code{TRUE}, one row per fold (in \code{sort(unique(fold))} order)
 instead of one overall row.}
@@ -30,9 +30,9 @@ with \code{by_fold = TRUE}. \code{FALSE} pools the responses. Ignored without a
 }
 \value{
 A data.frame with columns \code{n}, \code{rmse}, \code{mae}, \code{bias}, \code{mean_z},
-\code{var_z}, one \verb{coverage_*} column per level, \code{msdr}, \code{crps} and
-\code{log_score}, preceded by \code{fold} when \code{by_fold = TRUE}, and by
-\code{response} for several responses.
+\code{var_z}, one \verb{coverage_*} and then one \verb{interval_score_*} column per
+level, \code{msdr}, \code{crps}, \code{log_score} and \code{cor2}, preceded by \code{fold} when
+\code{by_fold = TRUE}, and by \code{response} for several responses.
 }
 \description{
 Summarizes the output of \code{\link[=kcv]{kcv()}} or \code{\link[=kcv_run]{kcv_run()}} (or of
@@ -55,6 +55,13 @@ observations inside the Gaussian prediction interval
 with \eqn{|z_i| \le q}. Well-calibrated variances give coverage close to
 \eqn{L}. The default levels 50, 80, 90 and 95\% probe both the center and
 the tails of the predictive distribution;
+\item \verb{interval_score_<100 L>} for each \code{level} \eqn{L}: the mean interval
+score of the same intervals (Gneiting and Raftery 2007), their width
+plus \eqn{2 / (1 - L)} times the distance from the observation to the
+interval when it falls outside,
+\eqn{\mathrm{mean}(2 q \sigma_i + \frac{2}{1 - L}
+  \max(|e_i| - q \sigma_i, 0))}. It is in the units of the response;
+lower is better. Unlike coverage, it rewards narrow intervals;
 \item \code{msdr}: the mean squared deviation ratio \eqn{\mathrm{mean}(z_i^2)},
 ideally close to 1. Unlike \code{var_z}, it does not center the z-scores and
 divides by \eqn{n}. Rescaling the sill by \code{msdr} (\code{\link[=kcv_rescale]{kcv_rescale()}},
@@ -68,10 +75,13 @@ better;
 \item \code{log_score}: the mean negative log density of the residuals,
 \eqn{\mathrm{mean}(\log(2 \pi \sigma_i^2) / 2 + z_i^2 / 2)}; lower is
 better. It penalizes variances that are too small more than \code{crps}
-does.
+does;
+\item \code{cor2}: the squared correlation of the observed and predicted values,
+\code{NA} when either is constant or for a fold with a single observation.
 }
 
-The z-scores are recomputed from the \code{residual} and \code{var1.var} columns.
+The z-scores are recomputed from the \code{residual} and \code{var1.var} columns,
+the predicted values as \code{observed - residual}.
 }
 \examples{
 data(meuse, package = "sp")
@@ -82,6 +92,12 @@ kcv_metrics(cv)
 cv5 <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
   folds = fold_blocks(~ x + y, meuse, blocks = 2))
 kcv_metrics(cv5, by_fold = TRUE)
+}
+\references{
+Gneiting, T. and Raftery, A. E. (2007). Strictly proper
+scoring rules, prediction, and estimation. \emph{Journal of the American
+Statistical Association}, 102(477), 359--378.
+\doi{10.1198/016214506000001437}
 }
 \seealso{
 \code{\link[=kcv]{kcv()}}, \code{\link[=fold_blocks]{fold_blocks()}} and the other fold builders;

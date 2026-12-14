@@ -3,6 +3,11 @@
 * `kcv_metrics()` gains columns `crps` and `log_score`: the mean
   continuous ranked probability score and the mean negative log density
   of the Gaussian predictive distributions.
+* `kcv_metrics()` gains columns `interval_score_*`, the mean interval
+  score of the prediction interval at each level, and `cor2`, the squared
+  correlation of observed and predicted values. It now requires the
+  `observed` column, which `kcv()`, `kcv_run()` and `gstat::krige.cv()`
+  always return.
 
 # fastkcv 0.7.1
 

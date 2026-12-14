@@ -16,8 +16,9 @@ test_that("kcv_metrics() matches hand-computed values", {
   expect_identical(nrow(m), 1L)
   expect_named(m, c(
     "n", "rmse", "mae", "bias", "mean_z", "var_z",
-    "coverage_50", "coverage_80", "coverage_90", "coverage_95", "msdr",
-    "crps", "log_score"
+    "coverage_50", "coverage_80", "coverage_90", "coverage_95",
+    "interval_score_50", "interval_score_80", "interval_score_90",
+    "interval_score_95", "msdr", "crps", "log_score", "cor2"
   ))
   expect_identical(m$n, 6L)
   expect_equal(m$rmse, sqrt(15.25 / 6), tolerance = tol)
@@ -32,6 +33,18 @@ test_that("kcv_metrics() matches hand-computed values", {
   expect_equal(m$coverage_95, 5 / 6, tolerance = tol)
   # Squared z-scores 1, 1, 0.25, 2.25, 4, 0.
   expect_equal(m$msdr, 8.5 / 6, tolerance = tol)
+  # Standard errors sum to 7.5; misses beyond q: 7 - 5.5 q50 and 1 - q90 / 2.
+  q50 <- stats::qnorm(0.75)
+  q90 <- stats::qnorm(0.95)
+  expect_equal(m$interval_score_50, (15 * q50 + 4 * (7 - 5.5 * q50)) / 6,
+    tolerance = tol)
+  expect_equal(m$interval_score_90, (15 * q90 + 20 * (1 - q90 / 2)) / 6,
+    tolerance = tol)
+  expect_true(is.na(m$cor2)) # constant predictions
+  # cor(1:3, c(1, 3, 2)) = 0.5.
+  y <- data.frame(observed = 1:3, var1.pred = c(1, 3, 2),
+    residual = c(0, -1, 1), var1.var = 1)
+  expect_equal(kcv_metrics(y)$cor2, 0.25, tolerance = tol)
 })
 
 test_that("msdr is computed per fold and per response", {
@@ -80,6 +93,7 @@ test_that("interval bounds are inclusive and levels name the columns", {
   lv <- 2 * stats::pnorm(c(1, 2)) - 1
   q <- stats::qnorm((1 + lv) / 2)
   x <- data.frame(var1.var = 1, residual = c(q[1], -q[1], q[2], -q[2], 0, 3))
+  x$observed <- x$residual
   m <- kcv_metrics(x, level = lv)
   expect_identical(
     names(m)[7:8],
@@ -90,7 +104,8 @@ test_that("interval bounds are inclusive and levels name the columns", {
   expect_named(
     kcv_metrics(metrics_example(), level = c(0.5, 0.99)),
     c("n", "rmse", "mae", "bias", "mean_z", "var_z", "coverage_50",
-      "coverage_99", "msdr", "crps", "log_score")
+      "coverage_99", "interval_score_50", "interval_score_99", "msdr", "crps",
+      "log_score", "cor2")
   )
 })
 

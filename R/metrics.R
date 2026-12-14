@@ -19,6 +19,13 @@
 #'   with \eqn{|z_i| \le q}. Well-calibrated variances give coverage close to
 #'   \eqn{L}. The default levels 50, 80, 90 and 95% probe both the center and
 #'   the tails of the predictive distribution;
+#' * `interval_score_<100 L>` for each `level` \eqn{L}: the mean interval
+#'   score of the same intervals (Gneiting and Raftery 2007), their width
+#'   plus \eqn{2 / (1 - L)} times the distance from the observation to the
+#'   interval when it falls outside,
+#'   \eqn{\mathrm{mean}(2 q \sigma_i + \frac{2}{1 - L}
+#'   \max(|e_i| - q \sigma_i, 0))}. It is in the units of the response;
+#'   lower is better. Unlike coverage, it rewards narrow intervals;
 #' * `msdr`: the mean squared deviation ratio \eqn{\mathrm{mean}(z_i^2)},
 #'   ideally close to 1. Unlike `var_z`, it does not center the z-scores and
 #'   divides by \eqn{n}. Rescaling the sill by `msdr` ([kcv_rescale()],
@@ -32,13 +39,21 @@
 #' * `log_score`: the mean negative log density of the residuals,
 #'   \eqn{\mathrm{mean}(\log(2 \pi \sigma_i^2) / 2 + z_i^2 / 2)}; lower is
 #'   better. It penalizes variances that are too small more than `crps`
-#'   does.
+#'   does;
+#' * `cor2`: the squared correlation of the observed and predicted values,
+#'   `NA` when either is constant or for a fold with a single observation.
 #'
-#' The z-scores are recomputed from the `residual` and `var1.var` columns.
+#' The z-scores are recomputed from the `residual` and `var1.var` columns,
+#' the predicted values as `observed - residual`.
+#'
+#' @references Gneiting, T. and Raftery, A. E. (2007). Strictly proper
+#'   scoring rules, prediction, and estimation. *Journal of the American
+#'   Statistical Association*, 102(477), 359--378.
+#'   \doi{10.1198/016214506000001437}
 #'
 #' @param x Output of [kcv()] or [kcv_run()]: a data.frame, an `sf` object or
-#'   an `sp` `SpatialPointsDataFrame`, with columns `residual` and `var1.var`
-#'   (and `fold` when `by_fold = TRUE`).
+#'   an `sp` `SpatialPointsDataFrame`, with columns `observed`, `residual`
+#'   and `var1.var` (and `fold` when `by_fold = TRUE`).
 #' @param by_fold If `TRUE`, one row per fold (in `sort(unique(fold))` order)
 #'   instead of one overall row.
 #' @param level Nominal coverage levels of the prediction intervals, in
@@ -49,9 +64,9 @@
 #'   with `by_fold = TRUE`. `FALSE` pools the responses. Ignored without a
 #'   `response` column.
 #' @return A data.frame with columns `n`, `rmse`, `mae`, `bias`, `mean_z`,
-#'   `var_z`, one `coverage_*` column per level, `msdr`, `crps` and
-#'   `log_score`, preceded by `fold` when `by_fold = TRUE`, and by
-#'   `response` for several responses.
+#'   `var_z`, one `coverage_*` and then one `interval_score_*` column per
+#'   level, `msdr`, `crps`, `log_score` and `cor2`, preceded by `fold` when
+#'   `by_fold = TRUE`, and by `response` for several responses.
 #' @seealso [kcv()], [fold_blocks()] and the other fold builders;
 #'   [kcv_rescale()] to calibrate the sill with `msdr`.
 #' @export
@@ -96,7 +111,7 @@ kcv_metrics <- function(x, by_fold = FALSE,
       call. = FALSE
     )
   }
-  need <- c("residual", "var1.var", if (by_fold) "fold")
+  need <- c("observed", "residual", "var1.var", if (by_fold) "fold")
   missing_cols <- setdiff(need, names(x))
   if (length(missing_cols) > 0) {
     stop("`x` lacks column(s) ", paste0("`", missing_cols, "`", collapse = ", "),
@@ -104,44 +119,51 @@ kcv_metrics <- function(x, by_fold = FALSE,
       call. = FALSE
     )
   }
+  o <- x$observed
   e <- x$residual
   v <- x$var1.var
-  if (!is.numeric(e) || !is.numeric(v)) {
-    stop("Columns `residual` and `var1.var` must be numeric.", call. = FALSE)
+  if (!is.numeric(o) || !is.numeric(e) || !is.numeric(v)) {
+    stop("Columns `observed`, `residual` and `var1.var` must be numeric.",
+      call. = FALSE
+    )
   }
   q <- stats::qnorm((1 + level) / 2)
-  cov_names <- paste0("coverage_", format(100 * level, trim = TRUE,
-    drop0trailing = TRUE))
+  lev_names <- format(100 * level, trim = TRUE, drop0trailing = TRUE)
 
   # One row of statistics, in the column order set in one() below.
-  summarize <- function(e, v) {
+  summarize <- function(o, e, v) {
     s <- sqrt(v)
     z <- e / s
     c(
       length(e), sqrt(mean(e^2)), mean(abs(e)), mean(e), mean(z),
       if (length(z) > 1) stats::var(z) else NA_real_,
       vapply(q, function(qj) mean(abs(e) <= qj * s), 0),
+      2 * q * mean(s) + 2 / (1 - level) *
+        vapply(q, function(qj) mean(pmax(abs(e) - qj * s, 0)), 0),
       mean(z^2),
       mean(s * (z * (2 * stats::pnorm(z) - 1) + 2 * stats::dnorm(z) -
         1 / sqrt(pi))),
-      mean(log(2 * pi * v) / 2 + z^2 / 2)
+      mean(log(2 * pi * v) / 2 + z^2 / 2),
+      # cor() warns and gives NA for a constant vector or a single point.
+      suppressWarnings(stats::cor(o, o - e))^2
     )
   }
 
   one <- function(i) {
     if (!by_fold) {
-      rows <- matrix(summarize(e[i], v[i]), 1)
+      rows <- matrix(summarize(o[i], e[i], v[i]), 1)
       folds <- NULL
     } else {
       fold <- x$fold[i]
       folds <- sort(unique(fold))
       # One split() for all folds; a `fold == f` scan per fold is O(n^2).
       idx <- unname(split(i, match(fold, folds)))
-      rows <- t(vapply(idx, function(j) summarize(e[j], v[j]),
-        numeric(9 + length(q))))
+      rows <- t(vapply(idx, function(j) summarize(o[j], e[j], v[j]),
+        numeric(10 + 2 * length(q))))
     }
     colnames(rows) <- c("n", "rmse", "mae", "bias", "mean_z", "var_z",
-      cov_names, "msdr", "crps", "log_score")
+      paste0("coverage_", lev_names), paste0("interval_score_", lev_names),
+      "msdr", "crps", "log_score", "cor2")
     out <- as.data.frame(rows)
     out$n <- as.integer(out$n)
     if (is.null(folds)) out else cbind(fold = folds, out)
