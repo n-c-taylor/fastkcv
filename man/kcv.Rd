@@ -23,7 +23,8 @@ kcv(
 \code{log(zinc) ~ 1} or \code{log(zinc) ~ sqrt(dist)}. A matrix response, such
 as \code{cbind(log(zinc), log(copper)) ~ 1} or a matrix column of \code{data},
 cross-validates each column with the same model, trend and folds; see
-"Several responses" below.}
+"Several responses" below. Offsets (\code{offset()} terms) are not
+supported: subtract the offset from the response instead.}
 
 \item{locations}{A formula giving the coordinates (e.g. \code{~x + y}) when
 \code{data} is a data.frame, or an \code{sf} object or \code{sp} \code{Spatial*DataFrame}

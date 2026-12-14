@@ -11,6 +11,8 @@
 * `kcv()` and `kcv_run()` gain `return_cov`: with `TRUE`, the output
   carries the covariance matrix of the cross-validation residuals within
   each fold as attribute `cv_cov`.
+* An `offset()` term in `formula` is now an error. It was silently
+  ignored, as `gstat::krige.cv()` ignores it.
 
 # fastkcv 0.7.1
 

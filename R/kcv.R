@@ -16,7 +16,8 @@
 #'   `log(zinc) ~ 1` or `log(zinc) ~ sqrt(dist)`. A matrix response, such
 #'   as `cbind(log(zinc), log(copper)) ~ 1` or a matrix column of `data`,
 #'   cross-validates each column with the same model, trend and folds; see
-#'   "Several responses" below.
+#'   "Several responses" below. Offsets (`offset()` terms) are not
+#'   supported: subtract the offset from the response instead.
 #' @param locations A formula giving the coordinates (e.g. `~x + y`) when
 #'   `data` is a data.frame, or an `sf` object or `sp` `Spatial*DataFrame`
 #'   holding both the locations and the variables (then `data` is not used).

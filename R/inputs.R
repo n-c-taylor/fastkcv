@@ -31,7 +31,15 @@ parse_inputs <- function(formula, locations, data) {
   }
 
   mf <- stats::model.frame(formula, df, na.action = stats::na.pass)
-  y <- stats::model.response(mf)
+  # Kriging ignores offset() terms (as gstat::krige.cv() does), so refuse
+  # them rather than drop them.
+  if (!is.null(stats::model.offset(mf))) {
+    stop("Offsets in `formula` are not supported; subtract the offset from ",
+      "the response first.",
+      call. = FALSE
+    )
+  }
+  y <-stats::model.response(mf)
   # A matrix response (cbind(z1, z2) ~ ..., or a matrix column) gives
   # several responses cross-validated with one factorization.
   # model.response() drops a one-column matrix to a vector (as for
