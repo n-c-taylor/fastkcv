@@ -81,10 +81,11 @@ test_that("kcv_engine_prepare/run equal kcv_engine(), including T > 1", {
     as.matrix(d[, c("x", "y")]))
   F <- cbind(1, d$x, d$cov1)
   Y <- cbind(d$z, d$z^2, withr::with_seed(5, stats::rnorm(60)))
-  C0 <- C
+  # serialize(): `C0 <- C` shares storage and would hide an in-place write.
+  C0 <- serialize(C, NULL)
   p <- kcv_engine_prepare(C, F)
   ps <- kcv_engine_prepare(C, F, beta = c(2, 0, 0.3))
-  expect_identical(C, C0)
+  expect_identical(serialize(C, NULL), C0)
   for (folds in list(seq_len(60), rep(1:6, 10), rep(c(1, 2), c(40, 20)))) {
     expect_identical(kcv_engine_run(p, Y, folds), kcv_engine(C, F, Y, folds))
     expect_identical(kcv_engine_run(ps, Y, folds),

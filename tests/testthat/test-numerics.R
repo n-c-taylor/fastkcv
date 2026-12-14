@@ -6,9 +6,13 @@ test_that("Gaussian model without nugget matches krige.cv", {
   for (rg in c(150, 300)) {
     g <- gstat::vgm(0.6, "Gau", rg)
     for (f in oracle_formulas()) {
+      # zscore at 1e-7: var1.var falls to 4e-6, and 1 / sqrt(var1.var)
+      # scales gstat's residual error (7e-10 against kcv_engine_r(), fastkcv
+      # 1e-12) up to 4e-8.
       expect_cv_equal(
         kcv(f, ~ x + y, meuse, model = g),
-        krige_cv(f, ~ x + y, meuse, model = g)
+        krige_cv(f, ~ x + y, meuse, model = g),
+        zscore_tol = 1e-7
       )
     }
   }
