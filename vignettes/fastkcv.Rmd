@@ -125,8 +125,9 @@ do.call(rbind, lapply(designs, function(f) kcv_metrics(kcv_run(p, folds = f))))
 
 `kcv_metrics()` reports the RMSE, the mean absolute error, the bias, the
 mean and variance of the z-scores (ideally 0 and 1) and the coverage of the
-Gaussian prediction intervals at several levels, and the mean squared
-z-score `msdr`; `kcv_rescale()` multiplies the sill of a prepared object
+Gaussian prediction intervals at several levels, the mean CRPS and log
+score of the Gaussian predictive distributions (`crps`, `log_score`, see
+`?kcv_metrics`), and the mean squared z-score `msdr`; `kcv_rescale()` multiplies the sill of a prepared object
 by it, without a new factorization, so that it becomes 1. With
 `by_fold = TRUE` it gives one row per fold.
 

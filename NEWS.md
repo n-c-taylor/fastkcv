@@ -1,3 +1,9 @@
+# fastkcv (development version)
+
+* `kcv_metrics()` gains columns `crps` and `log_score`: the mean
+  continuous ranked probability score and the mean negative log density
+  of the Gaussian predictive distributions.
+
 # fastkcv 0.7.1
 
 * `sp` input must hold points (`SpatialPoints*`, `SpatialPixels*` or

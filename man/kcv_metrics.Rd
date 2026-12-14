@@ -30,8 +30,9 @@ with \code{by_fold = TRUE}. \code{FALSE} pools the responses. Ignored without a
 }
 \value{
 A data.frame with columns \code{n}, \code{rmse}, \code{mae}, \code{bias}, \code{mean_z},
-\code{var_z}, one \verb{coverage_*} column per level and \code{msdr}, preceded by
-\code{fold} when \code{by_fold = TRUE}, and by \code{response} for several responses.
+\code{var_z}, one \verb{coverage_*} column per level, \code{msdr}, \code{crps} and
+\code{log_score}, preceded by \code{fold} when \code{by_fold = TRUE}, and by
+\code{response} for several responses.
 }
 \description{
 Summarizes the output of \code{\link[=kcv]{kcv()}} or \code{\link[=kcv_run]{kcv_run()}} (or of
@@ -57,7 +58,17 @@ the tails of the predictive distribution;
 \item \code{msdr}: the mean squared deviation ratio \eqn{\mathrm{mean}(z_i^2)},
 ideally close to 1. Unlike \code{var_z}, it does not center the z-scores and
 divides by \eqn{n}. Rescaling the sill by \code{msdr} (\code{\link[=kcv_rescale]{kcv_rescale()}},
-\code{\link[=scale_vgm]{scale_vgm()}}) makes it exactly 1.
+\code{\link[=scale_vgm]{scale_vgm()}}) makes it exactly 1;
+\item \code{crps}: the mean continuous ranked probability score of the Gaussian
+predictive distributions,
+\eqn{\mathrm{mean}(\sigma_i [z_i (2 \Phi(z_i) - 1) + 2 \phi(z_i) -
+  1 / \sqrt{\pi}])}, with \eqn{\Phi} and \eqn{\phi} the standard normal
+distribution and density. It is in the units of the response; lower is
+better;
+\item \code{log_score}: the mean negative log density of the residuals,
+\eqn{\mathrm{mean}(\log(2 \pi \sigma_i^2) / 2 + z_i^2 / 2)}; lower is
+better. It penalizes variances that are too small more than \code{crps}
+does.
 }
 
 The z-scores are recomputed from the \code{residual} and \code{var1.var} columns.

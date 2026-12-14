@@ -22,7 +22,17 @@
 #' * `msdr`: the mean squared deviation ratio \eqn{\mathrm{mean}(z_i^2)},
 #'   ideally close to 1. Unlike `var_z`, it does not center the z-scores and
 #'   divides by \eqn{n}. Rescaling the sill by `msdr` ([kcv_rescale()],
-#'   [scale_vgm()]) makes it exactly 1.
+#'   [scale_vgm()]) makes it exactly 1;
+#' * `crps`: the mean continuous ranked probability score of the Gaussian
+#'   predictive distributions,
+#'   \eqn{\mathrm{mean}(\sigma_i [z_i (2 \Phi(z_i) - 1) + 2 \phi(z_i) -
+#'   1 / \sqrt{\pi}])}, with \eqn{\Phi} and \eqn{\phi} the standard normal
+#'   distribution and density. It is in the units of the response; lower is
+#'   better;
+#' * `log_score`: the mean negative log density of the residuals,
+#'   \eqn{\mathrm{mean}(\log(2 \pi \sigma_i^2) / 2 + z_i^2 / 2)}; lower is
+#'   better. It penalizes variances that are too small more than `crps`
+#'   does.
 #'
 #' The z-scores are recomputed from the `residual` and `var1.var` columns.
 #'
@@ -39,8 +49,9 @@
 #'   with `by_fold = TRUE`. `FALSE` pools the responses. Ignored without a
 #'   `response` column.
 #' @return A data.frame with columns `n`, `rmse`, `mae`, `bias`, `mean_z`,
-#'   `var_z`, one `coverage_*` column per level and `msdr`, preceded by
-#'   `fold` when `by_fold = TRUE`, and by `response` for several responses.
+#'   `var_z`, one `coverage_*` column per level, `msdr`, `crps` and
+#'   `log_score`, preceded by `fold` when `by_fold = TRUE`, and by
+#'   `response` for several responses.
 #' @seealso [kcv()], [fold_blocks()] and the other fold builders;
 #'   [kcv_rescale()] to calibrate the sill with `msdr`.
 #' @export
@@ -104,12 +115,16 @@ kcv_metrics <- function(x, by_fold = FALSE,
 
   # One row of statistics, in the column order set in one() below.
   summarize <- function(e, v) {
-    z <- e / sqrt(v)
+    s <- sqrt(v)
+    z <- e / s
     c(
       length(e), sqrt(mean(e^2)), mean(abs(e)), mean(e), mean(z),
       if (length(z) > 1) stats::var(z) else NA_real_,
-      vapply(q, function(qj) mean(abs(e) <= qj * sqrt(v)), 0),
-      mean(z^2)
+      vapply(q, function(qj) mean(abs(e) <= qj * s), 0),
+      mean(z^2),
+      mean(s * (z * (2 * stats::pnorm(z) - 1) + 2 * stats::dnorm(z) -
+        1 / sqrt(pi))),
+      mean(log(2 * pi * v) / 2 + z^2 / 2)
     )
   }
 
@@ -123,10 +138,10 @@ kcv_metrics <- function(x, by_fold = FALSE,
       # One split() for all folds; a `fold == f` scan per fold is O(n^2).
       idx <- unname(split(i, match(fold, folds)))
       rows <- t(vapply(idx, function(j) summarize(e[j], v[j]),
-        numeric(7 + length(q))))
+        numeric(9 + length(q))))
     }
     colnames(rows) <- c("n", "rmse", "mae", "bias", "mean_z", "var_z",
-      cov_names, "msdr")
+      cov_names, "msdr", "crps", "log_score")
     out <- as.data.frame(rows)
     out$n <- as.integer(out$n)
     if (is.null(folds)) out else cbind(fold = folds, out)

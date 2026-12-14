@@ -16,7 +16,8 @@ test_that("kcv_metrics() matches hand-computed values", {
   expect_identical(nrow(m), 1L)
   expect_named(m, c(
     "n", "rmse", "mae", "bias", "mean_z", "var_z",
-    "coverage_50", "coverage_80", "coverage_90", "coverage_95", "msdr"
+    "coverage_50", "coverage_80", "coverage_90", "coverage_95", "msdr",
+    "crps", "log_score"
   ))
   expect_identical(m$n, 6L)
   expect_equal(m$rmse, sqrt(15.25 / 6), tolerance = tol)
@@ -53,6 +54,25 @@ test_that("msdr is computed per fold and per response", {
     tolerance = tol)
 })
 
+test_that("crps and log_score match their definitions", {
+  x <- metrics_example()
+  sd <- sqrt(x$var1.var)
+  # CRPS = integral of (F(t) - 1{t >= e})^2 for the predictive N(0, sd^2).
+  crps <- mapply(function(e, s) {
+    stats::integrate(function(t) stats::pnorm(t, 0, s)^2, -Inf, e)$value +
+      stats::integrate(function(t) stats::pnorm(t, 0, s, FALSE)^2, e, Inf)$value
+  }, x$residual, sd)
+  ls <- -stats::dnorm(x$residual, 0, sd, log = TRUE)
+  m <- kcv_metrics(x)
+  expect_equal(m$crps, mean(crps), tolerance = 1e-6) # integrate() accuracy
+  expect_equal(m$log_score, mean(ls), tolerance = tol)
+  xy <- rbind(x, x)
+  xy$response <- rep(c("a", "b"), each = nrow(x))
+  mr <- kcv_metrics(xy)
+  expect_equal(mr$crps, rep(m$crps, 2), tolerance = tol)
+  expect_equal(mr$log_score, rep(m$log_score, 2), tolerance = tol)
+})
+
 test_that("interval bounds are inclusive and levels name the columns", {
   # Residuals lie exactly on the half-widths q = qnorm((1 + L) / 2) as this
   # platform computes them (q * sqrt(1) is exact). The pnorm()/qnorm() round
@@ -70,7 +90,7 @@ test_that("interval bounds are inclusive and levels name the columns", {
   expect_named(
     kcv_metrics(metrics_example(), level = c(0.5, 0.99)),
     c("n", "rmse", "mae", "bias", "mean_z", "var_z", "coverage_50",
-      "coverage_99", "msdr")
+      "coverage_99", "msdr", "crps", "log_score")
   )
 })
 
