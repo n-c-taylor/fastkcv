@@ -289,17 +289,19 @@ use_beta <- function(p, beta, n_resp) {
 # work matrices (y, Wt y, Q y, predictions: about 4 n doubles per response)
 # and the output (`out_cols` columns of n_out doubles per response: about
 # 10 for the long kcv() output, 1 for the prediction matrix of
-# kcv_engine_run()) must fit in the budget left after the n x n factor. One
-# response is never checked, so single-response behavior is unchanged.
+# kcv_engine_run()) must fit in the budget left after the n x n factor and
+# `reserved` bytes (the fold matrices of `return_cov`). One response is
+# never checked, so single-response behavior is unchanged.
 # `batch_call` is the call the error message suggests for running batches.
 check_run_memory <- function(n, n_resp, n_out, out_cols = 10,
-                             batch_call = "kcv_run(prepared, y = )") {
+                             batch_call = "kcv_run(prepared, y = )",
+                             reserved = 0) {
   if (n_resp <= 1) {
     return(invisible(TRUE))
   }
   max_gb <- memory_budget_gb()
   per_col <- 8 * (4 * as.double(n) + out_cols * as.double(n_out))
-  avail <- budget_after_factor(n)
+  avail <- budget_after_factor(n) - reserved
   if (per_col * n_resp > avail) {
     err_responses_memory(n, n_resp, per_col * n_resp / 1e9, max_gb,
       max(0, floor(avail / per_col)), batch_call)
@@ -393,8 +395,9 @@ check_buffer <- function(buffer) {
   invisible(TRUE)
 }
 
-# Cross-validates one fold scheme from a prepared factorization.
-run_prepared <- function(p, y, folds) {
+# Cross-validates one fold scheme from a prepared factorization. With
+# `return_cov`, `cov` holds Q[I, I]^-1 per fold, named by fold label.
+run_prepared <- function(p, y, folds, return_cov = FALSE) {
   storage.mode(y) <- "double"
   simple <- !is.null(p$beta)
   labels <- sort(unique(folds))
@@ -403,7 +406,7 @@ run_prepared <- function(p, y, folds) {
   fold_idx <- unname(split(seq_along(folds) - 1L, match(folds, labels)))
   res <- run_cpp(
     p$Wt, p$B, p$S, p$G, p$U, p$qdiag, p$F, y, fold_idx, simple,
-    beta_cpp(p)
+    beta_cpp(p), return_cov
   )
   if (res$status != 0) {
     f <- if (res$fold > 0) labels[res$fold] else NA
@@ -411,7 +414,9 @@ run_prepared <- function(p, y, folds) {
   }
   pred <- res$pred
   dimnames(pred) <- dimnames(y)
-  list(pred = pred, var = res$var, folds = folds)
+  out <- list(pred = pred, var = res$var, folds = folds)
+  if (return_cov) out$cov <- stats::setNames(res$cov, labels)
+  out
 }
 
 raise_status <- function(status, f, n, matrices) {

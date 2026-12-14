@@ -8,6 +8,9 @@
   correlation of observed and predicted values. It now requires the
   `observed` column, which `kcv()`, `kcv_run()` and `gstat::krige.cv()`
   always return.
+* `kcv()` and `kcv_run()` gain `return_cov`: with `TRUE`, the output
+  carries the covariance matrix of the cross-validation residuals within
+  each fold as attribute `cv_cov`.
 
 # fastkcv 0.7.1
 

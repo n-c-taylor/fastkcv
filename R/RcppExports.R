@@ -13,8 +13,8 @@ prepare_matrix_cpp <- function(C, F, simple) {
     .Call(`_fastkcv_prepare_matrix_cpp`, C, F, simple)
 }
 
-run_cpp <- function(Wr, B, S, G, U, qdiag, F, Y, fold_idx, simple, beta) {
-    .Call(`_fastkcv_run_cpp`, Wr, B, S, G, U, qdiag, F, Y, fold_idx, simple, beta)
+run_cpp <- function(Wr, B, S, G, U, qdiag, F, Y, fold_idx, simple, beta, return_cov) {
+    .Call(`_fastkcv_run_cpp`, Wr, B, S, G, U, qdiag, F, Y, fold_idx, simple, beta, return_cov)
 }
 
 run_buffer_cpp <- function(Wr, B, S, G, U, qdiag, F, Y, coords, radius, targets, simple, beta, method, max_cache_bytes) {
