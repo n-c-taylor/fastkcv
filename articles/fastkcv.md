@@ -42,7 +42,7 @@ head(cv_fast)
 all.equal(cv_gstat, cv_fast, tolerance = 1e-10)
 #> [1] TRUE
 max(abs(cv_fast$var1.pred - cv_gstat$var1.pred))
-#> [1] 6.217249e-15
+#> [1] 5.329071e-15
 ```
 
 The output has the same kind as the input: a data.frame here, an `sf`
@@ -60,7 +60,7 @@ uk_gstat <- krige.cv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = v,
 uk_fast <- kcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = v,
   folds = f10)
 max(abs(uk_fast$var1.var - uk_gstat$var1.var))
-#> [1] 6.106227e-16
+#> [1] 3.608225e-16
 sk_fast <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v, beta = 5.9)
 ```
 
@@ -149,17 +149,19 @@ do.call(rbind, lapply(designs, function(f) kcv_metrics(kcv_run(p, folds = f))))
 #> random 155 0.3876193 0.2778234  0.00308530  0.01101003 0.7747657   0.6387097
 #> blocks 155 0.4379364 0.3358214  0.07177517  0.10877872 0.5089311   0.7225806
 #> kmeans 155 0.4079954 0.3015766 -0.01852773 -0.02206494 0.4328302   0.7741935
-#>        coverage_80 coverage_90 coverage_95      msdr
-#> random   0.8516129   0.9354839   0.9612903 0.7698884
-#> blocks   0.8967742   0.9806452   0.9870968 0.5174804
-#> kmeans   0.9354839   0.9806452   0.9870968 0.4305246
+#>        coverage_80 coverage_90 coverage_95      msdr      crps log_score
+#> random   0.8516129   0.9354839   0.9612903 0.7698884 0.2111618 0.4684135
+#> blocks   0.8967742   0.9806452   0.9870968 0.5174804 0.2592772 0.7229114
+#> kmeans   0.9354839   0.9806452   0.9870968 0.4305246 0.2407084 0.6744803
 ```
 
 [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
 reports the RMSE, the mean absolute error, the bias, the mean and
 variance of the z-scores (ideally 0 and 1) and the coverage of the
-Gaussian prediction intervals at several levels, and the mean squared
-z-score `msdr`;
+Gaussian prediction intervals at several levels, the mean CRPS and log
+score of the Gaussian predictive distributions (`crps`, `log_score`, see
+[`?kcv_metrics`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)),
+and the mean squared z-score `msdr`;
 [`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
 multiplies the sill of a prepared object by it, without a new
 factorization, so that it becomes 1. With `by_fold = TRUE` it gives one
@@ -294,7 +296,7 @@ y <- log(meuse$zinc)
 F <- matrix(1, nrow(meuse), 1)
 e <- kcv_engine(C, F, y, folds = seq_len(nrow(meuse)))
 max(abs(e$pred - cv_fast$var1.pred))
-#> [1] 6.217249e-15
+#> [1] 5.329071e-15
 ```
 
 The response can be a matrix: each column is cross-validated with the

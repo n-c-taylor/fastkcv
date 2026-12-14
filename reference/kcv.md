@@ -257,8 +257,8 @@ summary(cv_buf$n_heldout)
 kcv_metrics(cv_buf)
 #>     n      rmse       mae       bias     mean_z     var_z coverage_50
 #> 1 155 0.5313131 0.4242791 0.04478428 0.06573575 0.7752399    0.516129
-#>   coverage_80 coverage_90 coverage_95      msdr
-#> 1   0.8903226   0.9290323   0.9612903 0.7745595
+#>   coverage_80 coverage_90 coverage_95      msdr      crps log_score
+#> 1   0.8903226   0.9290323   0.9612903 0.7745595 0.3002109 0.7937432
 
 # The same statistics from a sample of 50 points.
 set.seed(1)
@@ -266,8 +266,8 @@ kcv_metrics(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v, buffer = 300,
   targets = sample(nrow(meuse), 50)))
 #>    n     rmse       mae         bias      mean_z     var_z coverage_50
 #> 1 50 0.482048 0.3723308 -0.005066683 -0.01554473 0.6595127        0.58
-#>   coverage_80 coverage_90 coverage_95      msdr
-#> 1        0.92        0.96        0.98 0.6465641
+#>   coverage_80 coverage_90 coverage_95      msdr      crps log_score
+#> 1        0.92        0.96        0.98 0.6465641 0.2751647 0.7260642
 
 # Several responses with the same model, trend and folds.
 cv3 <- kcv(cbind(log(zinc), log(copper), log(lead)) ~ 1, ~ x + y, meuse,
@@ -277,8 +277,8 @@ kcv_metrics(cv3)
 #> 1   log(zinc) 155 0.4116874 0.3111180 0.004152948 0.008842182 0.8627269
 #> 2 log(copper) 155 0.3143176 0.2505060 0.002310917 0.004644471 0.5196108
 #> 3   log(lead) 155 0.4108739 0.3031579 0.005709850 0.011264441 0.8696293
-#>   coverage_50 coverage_80 coverage_90 coverage_95      msdr
-#> 1   0.5741935   0.8193548   0.9290323   0.9677419 0.8572391
-#> 2   0.6258065   0.9354839   0.9677419   1.0000000 0.5162800
-#> 3   0.6258065   0.8451613   0.9032258   0.9612903 0.8641457
+#>   coverage_50 coverage_80 coverage_90 coverage_95      msdr      crps log_score
+#> 1   0.5741935   0.8193548   0.9290323   0.9677419 0.8572391 0.2276986 0.5223188
+#> 2   0.6258065   0.9354839   0.9677419   1.0000000 0.5162800 0.1838051 0.3518392
+#> 3   0.6258065   0.8451613   0.9032258   0.9612903 0.8641457 0.2245204 0.5257720
 ```

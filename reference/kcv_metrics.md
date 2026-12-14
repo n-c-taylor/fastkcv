@@ -47,8 +47,9 @@ kcv_metrics(
 ## Value
 
 A data.frame with columns `n`, `rmse`, `mae`, `bias`, `mean_z`, `var_z`,
-one `coverage_*` column per level and `msdr`, preceded by `fold` when
-`by_fold = TRUE`, and by `response` for several responses.
+one `coverage_*` column per level, `msdr`, `crps` and `log_score`,
+preceded by `fold` when `by_fold = TRUE`, and by `response` for several
+responses.
 
 ## Details
 
@@ -79,7 +80,18 @@ With residuals \\e_i\\ (observed minus predicted), kriging variances
   and divides by \\n\\. Rescaling the sill by `msdr`
   ([`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md),
   [`scale_vgm()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md))
-  makes it exactly 1.
+  makes it exactly 1;
+
+- `crps`: the mean continuous ranked probability score of the Gaussian
+  predictive distributions, \\\mathrm{mean}(\sigma_i \[z_i (2
+  \Phi(z_i) - 1) + 2 \phi(z_i) - 1 / \sqrt{\pi}\])\\, with \\\Phi\\ and
+  \\\phi\\ the standard normal distribution and density. It is in the
+  units of the response; lower is better;
+
+- `log_score`: the mean negative log density of the residuals,
+  \\\mathrm{mean}(\log(2 \pi \sigma_i^2) / 2 + z_i^2 / 2)\\; lower is
+  better. It penalizes variances that are too small more than `crps`
+  does.
 
 The z-scores are recomputed from the `residual` and `var1.var` columns.
 
@@ -100,8 +112,8 @@ cv <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
 kcv_metrics(cv)
 #>     n      rmse       mae          bias       mean_z     var_z coverage_50
 #> 1 155 0.3917495 0.2921011 -1.256051e-05 0.0001815253 0.8281059   0.6064516
-#>   coverage_80 coverage_90 coverage_95      msdr
-#> 1   0.8258065   0.9225806   0.9677419 0.8227633
+#>   coverage_80 coverage_90 coverage_95      msdr      crps log_score
+#> 1   0.8258065   0.9225806   0.9677419 0.8227633 0.2157751 0.4764394
 
 cv5 <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
   folds = fold_blocks(~ x + y, meuse, blocks = 2))
@@ -111,9 +123,9 @@ kcv_metrics(cv5, by_fold = TRUE)
 #> 2    2 12 0.6730908 0.5421966 -0.0009212365 -0.0179022 1.0958447   0.4166667
 #> 3    3 12 0.6107563 0.5330891  0.1781119209  0.2709644 0.9429501   0.2500000
 #> 4    4 65 0.6439722 0.5533069 -0.2784011327 -0.3697079 0.5745268   0.4769231
-#>   coverage_80 coverage_90 coverage_95      msdr
-#> 1   0.9090909   0.9848485   1.0000000 0.6345827
-#> 2   0.8333333   0.9166667   0.9166667 1.0048448
-#> 3   0.8333333   1.0000000   1.0000000 0.9377927
-#> 4   0.8923077   0.9692308   1.0000000 0.7023719
+#>   coverage_80 coverage_90 coverage_95      msdr      crps log_score
+#> 1   0.9090909   0.9848485   1.0000000 0.6345827 0.3643126 0.9876559
+#> 2   0.8333333   0.9166667   0.9166667 1.0048448 0.3699907 0.9474972
+#> 3   0.8333333   1.0000000   1.0000000 0.9377927 0.3560219 0.9178613
+#> 4   0.8923077   0.9692308   1.0000000 0.7023719 0.3746655 1.0110842
 ```
