@@ -6,6 +6,16 @@
   gains columns `crps` and `log_score`: the mean continuous ranked
   probability score and the mean negative log density of the Gaussian
   predictive distributions.
+- [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
+  gains columns `interval_score_*`, the mean interval score of the
+  prediction interval at each level, and `cor2`, the squared correlation
+  of observed and predicted values. It now requires the `observed`
+  column, which
+  [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md),
+  [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
+  and
+  [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
+  always return.
 
 ## fastkcv 0.7.1
 

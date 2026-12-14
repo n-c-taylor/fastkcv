@@ -26,7 +26,8 @@ kcv_metrics(
   [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) or
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md):
   a data.frame, an `sf` object or an `sp` `SpatialPointsDataFrame`, with
-  columns `residual` and `var1.var` (and `fold` when `by_fold = TRUE`).
+  columns `observed`, `residual` and `var1.var` (and `fold` when
+  `by_fold = TRUE`).
 
 - by_fold:
 
@@ -47,9 +48,9 @@ kcv_metrics(
 ## Value
 
 A data.frame with columns `n`, `rmse`, `mae`, `bias`, `mean_z`, `var_z`,
-one `coverage_*` column per level, `msdr`, `crps` and `log_score`,
-preceded by `fold` when `by_fold = TRUE`, and by `response` for several
-responses.
+one `coverage_*` and then one `interval_score_*` column per level,
+`msdr`, `crps`, `log_score` and `cor2`, preceded by `fold` when
+`by_fold = TRUE`, and by `response` for several responses.
 
 ## Details
 
@@ -75,6 +76,14 @@ With residuals \\e_i\\ (observed minus predicted), kriging variances
   levels 50, 80, 90 and 95% probe both the center and the tails of the
   predictive distribution;
 
+- `interval_score_<100 L>` for each `level` \\L\\: the mean interval
+  score of the same intervals (Gneiting and Raftery 2007), their width
+  plus \\2 / (1 - L)\\ times the distance from the observation to the
+  interval when it falls outside, \\\mathrm{mean}(2 q \sigma_i +
+  \frac{2}{1 - L} \max(\|e_i\| - q \sigma_i, 0))\\. It is in the units
+  of the response; lower is better. Unlike coverage, it rewards narrow
+  intervals;
+
 - `msdr`: the mean squared deviation ratio \\\mathrm{mean}(z_i^2)\\,
   ideally close to 1. Unlike `var_z`, it does not center the z-scores
   and divides by \\n\\. Rescaling the sill by `msdr`
@@ -91,9 +100,20 @@ With residuals \\e_i\\ (observed minus predicted), kriging variances
 - `log_score`: the mean negative log density of the residuals,
   \\\mathrm{mean}(\log(2 \pi \sigma_i^2) / 2 + z_i^2 / 2)\\; lower is
   better. It penalizes variances that are too small more than `crps`
-  does.
+  does;
 
-The z-scores are recomputed from the `residual` and `var1.var` columns.
+- `cor2`: the squared correlation of the observed and predicted values,
+  `NA` when either is constant or for a fold with a single observation.
+
+The z-scores are recomputed from the `residual` and `var1.var` columns,
+the predicted values as `observed - residual`.
+
+## References
+
+Gneiting, T. and Raftery, A. E. (2007). Strictly proper scoring rules,
+prediction, and estimation. *Journal of the American Statistical
+Association*, 102(477), 359–378.
+[doi:10.1198/016214506000001437](https://doi.org/10.1198/016214506000001437)
 
 ## See also
 
@@ -112,8 +132,10 @@ cv <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
 kcv_metrics(cv)
 #>     n      rmse       mae          bias       mean_z     var_z coverage_50
 #> 1 155 0.3917495 0.2921011 -1.256051e-05 0.0001815253 0.8281059   0.6064516
-#>   coverage_80 coverage_90 coverage_95      msdr      crps log_score
-#> 1   0.8258065   0.9225806   0.9677419 0.8227633 0.2157751 0.4764394
+#>   coverage_80 coverage_90 coverage_95 interval_score_50 interval_score_80
+#> 1   0.8258065   0.9225806   0.9677419         0.9893401          1.427486
+#>   interval_score_90 interval_score_95      msdr      crps log_score      cor2
+#> 1           1.71744          2.022796 0.8227633 0.2157751 0.4764394 0.7045684
 
 cv5 <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
   folds = fold_blocks(~ x + y, meuse, blocks = 2))
@@ -123,9 +145,14 @@ kcv_metrics(cv5, by_fold = TRUE)
 #> 2    2 12 0.6730908 0.5421966 -0.0009212365 -0.0179022 1.0958447   0.4166667
 #> 3    3 12 0.6107563 0.5330891  0.1781119209  0.2709644 0.9429501   0.2500000
 #> 4    4 65 0.6439722 0.5533069 -0.2784011327 -0.3697079 0.5745268   0.4769231
-#>   coverage_80 coverage_90 coverage_95      msdr      crps log_score
-#> 1   0.9090909   0.9848485   1.0000000 0.6345827 0.3643126 0.9876559
-#> 2   0.8333333   0.9166667   0.9166667 1.0048448 0.3699907 0.9474972
-#> 3   0.8333333   1.0000000   1.0000000 0.9377927 0.3560219 0.9178613
-#> 4   0.8923077   0.9692308   1.0000000 0.7023719 0.3746655 1.0110842
+#>   coverage_80 coverage_90 coverage_95 interval_score_50 interval_score_80
+#> 1   0.9090909   0.9848485   1.0000000          1.620355          2.126492
+#> 2   0.8333333   0.9166667   0.9166667          1.656770          2.217972
+#> 3   0.8333333   1.0000000   1.0000000          1.603428          1.781467
+#> 4   0.8923077   0.9692308   1.0000000          1.669593          2.184496
+#>   interval_score_90 interval_score_95      msdr      crps log_score      cor2
+#> 1          2.610589          3.079092 0.6345827 0.3643126 0.9876559 0.1415197
+#> 2          2.755813          3.051952 1.0048448 0.3699907 0.9474972 0.3741645
+#> 3          2.068142          2.464343 0.9377927 0.3560219 0.9178613 0.6589044
+#> 4          2.569209          3.050988 0.7023719 0.3746655 1.0110842 0.3008827
 ```

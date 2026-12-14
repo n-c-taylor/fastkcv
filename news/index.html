@@ -42,6 +42,8 @@
 <h2 class="pkg-version" data-toc-text="development version" id="fastkcv-development-version">fastkcv (development version)<a class="anchor" aria-label="anchor" href="#fastkcv-development-version"></a></h2>
 <ul><li>
 <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> gains columns <code>crps</code> and <code>log_score</code>: the mean continuous ranked probability score and the mean negative log density of the Gaussian predictive distributions.</li>
+<li>
+<code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> gains columns <code>interval_score_*</code>, the mean interval score of the prediction interval at each level, and <code>cor2</code>, the squared correlation of observed and predicted values. It now requires the <code>observed</code> column, which <code><a href="../reference/kcv.html">kcv()</a></code>, <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> and <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> always return.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.1" id="fastkcv-071">fastkcv 0.7.1<a class="anchor" aria-label="anchor" href="#fastkcv-071"></a></h2>
