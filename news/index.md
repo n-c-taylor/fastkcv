@@ -34,6 +34,9 @@
   returns the
   [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
   of each draw with their mean and standard deviation.
+- Vignette: a section on the scoring columns, the per-fold chi-square
+  statistic and
+  [`kcv_repeat()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_repeat.md).
 
 ## fastkcv 0.7.1
 

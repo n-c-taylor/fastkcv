@@ -107,11 +107,6 @@ p <- kcv_prepare(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = v)
 p
 #> <kcv_prepared> universal kriging, n = 155, p = 2, 187.7 Kb
 #> Estimated reciprocal condition number of C: 0.0051
-set.seed(1)
-rmse <- replicate(20, kcv_metrics(kcv_run(p, nfold = 10))$rmse)
-summary(rmse)
-#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.3722  0.3777  0.3869  0.3837  0.3886  0.3962
 ```
 
 ## Fold designs
@@ -192,6 +187,81 @@ Block folds (3 x 4 grid over the bounding box).
 ``` r
 
 par(op)
+```
+
+## Scoring and repeated fold draws
+
+Scaling the sill leaves the kriging predictions unchanged, so the RMSE
+cannot tell a well-calibrated variance from one that is too large or too
+small. The CRPS and the log score evaluate the whole Gaussian predictive
+distribution, prediction and variance together, and favor a calibrated
+variance. For the block folds, the mean squared z-score is about 0.5:
+the variances are too large, and halving the sill brings the scores down
+while the RMSE stays the same:
+
+``` r
+
+t(sapply(c(0.5, 1, 2), function(s) {
+  m <- kcv_metrics(kcv_run(kcv_rescale(p, s), folds = designs$blocks))
+  c(sill_factor = s, unlist(m[c("rmse", "msdr", "crps", "log_score")]))
+}))
+#>      sill_factor      rmse      msdr      crps log_score
+#> [1,]         0.5 0.4379364 1.0349609 0.2461266 0.6350780
+#> [2,]         1.0 0.4379364 0.5174804 0.2592772 0.7229114
+#> [3,]         2.0 0.4379364 0.2587402 0.2947930 0.9401149
+```
+
+The residuals of points in the same fold are correlated, because they
+are predicted from the same remaining data. `return_cov = TRUE` keeps
+their covariance matrix in each fold, and `kcv_metrics(by_fold = TRUE)`
+then adds a chi-square statistic per fold that accounts for that
+correlation, with its p-value (`chi2`, `chi2_p`; see
+[`?kcv_metrics`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
+for why the folds are not independent tests). Under the model `chi2 / n`
+is about 1:
+
+``` r
+
+out <- kcv_run(p, folds = designs$blocks, return_cov = TRUE)
+kcv_metrics(out, by_fold = TRUE)[c("fold", "n", "msdr", "chi2", "chi2_p")]
+#>   fold  n       msdr      chi2    chi2_p
+#> 1    1 28 0.53809784 15.702896 0.9700177
+#> 2    2  6 1.03525576  6.686177 0.3508466
+#> 3    3  1 1.69013327  1.690133 0.1935834
+#> 4    4 22 0.71515592 25.655445 0.2667690
+#> 5    5 21 0.60865131 20.888812 0.4657523
+#> 6    6  2 0.17393596  0.270696 0.8734119
+#> 7    7 27 0.77691124 27.752105 0.4238382
+#> 8    8 14 0.32207751  4.797013 0.9884418
+#> 9    9 34 0.08507035  5.146653 1.0000000
+```
+
+Random folds and k-means folds change from one draw to the next, and so
+do their metrics.
+[`kcv_repeat()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_repeat.md)
+draws the folds `R` times (20 by default) and cross-validates every draw
+from the same prepared object, without a new factorization. It returns
+the metrics of each draw and their mean and standard deviation:
+
+``` r
+
+set.seed(4)
+reps <- list(
+  random = kcv_repeat(p, function() fold_random(~ x + y, meuse, k = 10)),
+  kmeans = kcv_repeat(p, function() fold_kmeans(~ x + y, meuse, k = 10))
+)
+do.call(rbind, lapply(names(reps), function(d) {
+  s <- reps[[d]]$summary
+  data.frame(design = d, s[s$metric %in% c("rmse", "msdr", "crps"), ],
+    row.names = NULL)
+}))
+#>   design metric      mean          sd
+#> 1 random   rmse 0.3825053 0.006339957
+#> 2 random   msdr 0.7606483 0.023685579
+#> 3 random   crps 0.2087905 0.003342753
+#> 4 kmeans   rmse 0.4182888 0.008945288
+#> 5 kmeans   msdr 0.4561667 0.028129189
+#> 6 kmeans   crps 0.2454440 0.003965927
 ```
 
 ## Buffered leave-one-out
@@ -499,7 +569,7 @@ covers buffered leave-one-out.
 
 |  | LOO | k-fold | Buffered LOO | Block / cluster folds | Models | Input | One factorization, exact | CV error covariance |
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| fastkcv | yes | yes | yes | builders, any fold vector | gstat models, nugget, anisotropy | data.frame, `sf`, `sp` | yes | no |
+| fastkcv | yes | yes | yes | builders, any fold vector | gstat models, nugget, anisotropy | data.frame, `sf`, `sp` | yes | yes |
 | gstat [`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html) | yes | yes | no | any fold vector | gstat models, nugget, anisotropy | data.frame, `sf`, `sp` | no (refits each fold) | no |
 | DiceKriging `leaveOneOut.km()`, `cv()` | yes | yes | overlapping folds, no builder | any index list | tensor-product kernels, homogeneous nugget | design matrix | yes | yes |
 | spmodel `loocv()`, [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) | yes | yes | no | any fold vector | own families, nugget, anisotropy | data.frame, `sf` | yes (local above n = 5,000) | no |

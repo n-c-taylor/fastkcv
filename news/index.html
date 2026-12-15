@@ -50,6 +50,7 @@
 <code>kcv_metrics(by_fold = TRUE)</code> gains columns <code>chi2</code> and <code>chi2_p</code> when the output carries <code>cv_cov</code>: each fold’s chi-square statistic of the residuals, which accounts for their correlation, and its p-value.</li>
 <li>An <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> term in <code>formula</code> is now an error. It was silently ignored, as <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> ignores it.</li>
 <li>New <code><a href="../reference/kcv_repeat.html">kcv_repeat()</a></code> cross-validates <code>R</code> random fold draws from one factorization and returns the <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> of each draw with their mean and standard deviation.</li>
+<li>Vignette: a section on the scoring columns, the per-fold chi-square statistic and <code><a href="../reference/kcv_repeat.html">kcv_repeat()</a></code>.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.1" id="fastkcv-071">fastkcv 0.7.1<a class="anchor" aria-label="anchor" href="#fastkcv-071"></a></h2>

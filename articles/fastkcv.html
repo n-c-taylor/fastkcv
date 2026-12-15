@@ -157,12 +157,7 @@ fold scheme from it. <code>kcv(...)</code> is the same as
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kcv_prepare.html">kcv_prepare</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">zinc</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">dist</span><span class="op">)</span>, <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, model <span class="op">=</span> <span class="va">v</span><span class="op">)</span></span>
 <span><span class="va">p</span></span>
 <span><span class="co">#&gt; &lt;kcv_prepared&gt; universal kriging, n = 155, p = 2, 187.7 Kb</span></span>
-<span><span class="co">#&gt; Estimated reciprocal condition number of C: 0.0051</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">rmse</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fu"><a href="../reference/kcv_metrics.html">kcv_metrics</a></span><span class="op">(</span><span class="fu"><a href="../reference/kcv_prepare.html">kcv_run</a></span><span class="op">(</span><span class="va">p</span>, nfold <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">rmse</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">rmse</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
-<span><span class="co">#&gt;  0.3722  0.3777  0.3869  0.3837  0.3886  0.3962</span></span></code></pre></div>
+<span><span class="co">#&gt; Estimated reciprocal condition number of C: 0.0051</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="fold-designs">Fold designs<a class="anchor" aria-label="anchor" href="#fold-designs"></a>
@@ -236,6 +231,70 @@ Block folds (3 x 4 grid over the bounding box).
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="scoring-and-repeated-fold-draws">Scoring and repeated fold draws<a class="anchor" aria-label="anchor" href="#scoring-and-repeated-fold-draws"></a>
+</h2>
+<p>Scaling the sill leaves the kriging predictions unchanged, so the
+RMSE cannot tell a well-calibrated variance from one that is too large
+or too small. The CRPS and the log score evaluate the whole Gaussian
+predictive distribution, prediction and variance together, and favor a
+calibrated variance. For the block folds, the mean squared z-score is
+about 0.5: the variances are too large, and halving the sill brings the
+scores down while the RMSE stays the same:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kcv_metrics.html">kcv_metrics</a></span><span class="op">(</span><span class="fu"><a href="../reference/kcv_prepare.html">kcv_run</a></span><span class="op">(</span><span class="fu"><a href="../reference/kcv_rescale.html">kcv_rescale</a></span><span class="op">(</span><span class="va">p</span>, <span class="va">s</span><span class="op">)</span>, folds <span class="op">=</span> <span class="va">designs</span><span class="op">$</span><span class="va">blocks</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>sill_factor <span class="op">=</span> <span class="va">s</span>, <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">m</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rmse"</span>, <span class="st">"msdr"</span>, <span class="st">"crps"</span>, <span class="st">"log_score"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      sill_factor      rmse      msdr      crps log_score</span></span>
+<span><span class="co">#&gt; [1,]         0.5 0.4379364 1.0349609 0.2461266 0.6350780</span></span>
+<span><span class="co">#&gt; [2,]         1.0 0.4379364 0.5174804 0.2592772 0.7229114</span></span>
+<span><span class="co">#&gt; [3,]         2.0 0.4379364 0.2587402 0.2947930 0.9401149</span></span></code></pre></div>
+<p>The residuals of points in the same fold are correlated, because they
+are predicted from the same remaining data.
+<code>return_cov = TRUE</code> keeps their covariance matrix in each
+fold, and <code>kcv_metrics(by_fold = TRUE)</code> then adds a
+chi-square statistic per fold that accounts for that correlation, with
+its p-value (<code>chi2</code>, <code>chi2_p</code>; see
+<code><a href="../reference/kcv_metrics.html">?kcv_metrics</a></code> for why the folds are not independent tests).
+Under the model <code>chi2 / n</code> is about 1:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kcv_prepare.html">kcv_run</a></span><span class="op">(</span><span class="va">p</span>, folds <span class="op">=</span> <span class="va">designs</span><span class="op">$</span><span class="va">blocks</span>, return_cov <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/kcv_metrics.html">kcv_metrics</a></span><span class="op">(</span><span class="va">out</span>, by_fold <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fold"</span>, <span class="st">"n"</span>, <span class="st">"msdr"</span>, <span class="st">"chi2"</span>, <span class="st">"chi2_p"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   fold  n       msdr      chi2    chi2_p</span></span>
+<span><span class="co">#&gt; 1    1 28 0.53809784 15.702896 0.9700177</span></span>
+<span><span class="co">#&gt; 2    2  6 1.03525576  6.686177 0.3508466</span></span>
+<span><span class="co">#&gt; 3    3  1 1.69013327  1.690133 0.1935834</span></span>
+<span><span class="co">#&gt; 4    4 22 0.71515592 25.655445 0.2667690</span></span>
+<span><span class="co">#&gt; 5    5 21 0.60865131 20.888812 0.4657523</span></span>
+<span><span class="co">#&gt; 6    6  2 0.17393596  0.270696 0.8734119</span></span>
+<span><span class="co">#&gt; 7    7 27 0.77691124 27.752105 0.4238382</span></span>
+<span><span class="co">#&gt; 8    8 14 0.32207751  4.797013 0.9884418</span></span>
+<span><span class="co">#&gt; 9    9 34 0.08507035  5.146653 1.0000000</span></span></code></pre></div>
+<p>Random folds and k-means folds change from one draw to the next, and
+so do their metrics. <code><a href="../reference/kcv_repeat.html">kcv_repeat()</a></code> draws the folds
+<code>R</code> times (20 by default) and cross-validates every draw from
+the same prepared object, without a new factorization. It returns the
+metrics of each draw and their mean and standard deviation:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">reps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  random <span class="op">=</span> <span class="fu"><a href="../reference/kcv_repeat.html">kcv_repeat</a></span><span class="op">(</span><span class="va">p</span>, <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="fu"><a href="../reference/folds.html">fold_random</a></span><span class="op">(</span><span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  kmeans <span class="op">=</span> <span class="fu"><a href="../reference/kcv_repeat.html">kcv_repeat</a></span><span class="op">(</span><span class="va">p</span>, <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="fu"><a href="../reference/folds.html">fold_kmeans</a></span><span class="op">(</span><span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">reps</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="va">reps</span><span class="op">[[</span><span class="va">d</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">summary</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>design <span class="op">=</span> <span class="va">d</span>, <span class="va">s</span><span class="op">[</span><span class="va">s</span><span class="op">$</span><span class="va">metric</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rmse"</span>, <span class="st">"msdr"</span>, <span class="st">"crps"</span><span class="op">)</span>, <span class="op">]</span>,</span>
+<span>    row.names <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   design metric      mean          sd</span></span>
+<span><span class="co">#&gt; 1 random   rmse 0.3825053 0.006339957</span></span>
+<span><span class="co">#&gt; 2 random   msdr 0.7606483 0.023685579</span></span>
+<span><span class="co">#&gt; 3 random   crps 0.2087905 0.003342753</span></span>
+<span><span class="co">#&gt; 4 kmeans   rmse 0.4182888 0.008945288</span></span>
+<span><span class="co">#&gt; 5 kmeans   msdr 0.4561667 0.028129189</span></span>
+<span><span class="co">#&gt; 6 kmeans   crps 0.2454440 0.003965927</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="buffered-leave-one-out">Buffered leave-one-out<a class="anchor" aria-label="anchor" href="#buffered-leave-one-out"></a>
 </h2>
 <p>Buffered leave-one-out holds each observation out together with every
@@ -245,7 +304,7 @@ correlation, the scores approach those of prediction at unsampled
 locations far from the data. <code>buffer = 0</code> is ordinary
 leave-one-out. The column <code>n_heldout</code> gives the size of each
 hold-out set (the observation and the neighbors held out with it).</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">radii</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">100</span>, <span class="fl">200</span>, <span class="fl">400</span>, <span class="fl">800</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">radii</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kcv_prepare.html">kcv_run</a></span><span class="op">(</span><span class="va">p</span>, buffer <span class="op">=</span> <span class="va">r</span><span class="op">)</span></span>
@@ -263,7 +322,7 @@ so the cost grows with the size of the hold-out sets.
 <code>targets</code> restricts the predictions to a subset of the
 points. The hold-out sets are still formed from all observations, so the
 statistics are those of a sample of points:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">tg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">)</span>, <span class="fl">40</span><span class="op">)</span></span>
 <span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kcv_prepare.html">kcv_run</a></span><span class="op">(</span><span class="va">p</span>, buffer <span class="op">=</span> <span class="fl">400</span>, targets <span class="op">=</span> <span class="va">tg</span><span class="op">)</span></span>
@@ -282,7 +341,7 @@ therefore cross-validated from one factorization, and each additional
 column costs only a few matrix products. The output stacks one block per
 response and adds a <code>response</code> column.
 <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> then gives one row per response:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cv_metals</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kcv.html">kcv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">zinc</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">copper</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">lead</span><span class="op">)</span><span class="op">)</span> <span class="op">~</span> <span class="fl">1</span>, <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>,</span>
 <span>  <span class="va">meuse</span>, model <span class="op">=</span> <span class="va">v</span>, folds <span class="op">=</span> <span class="va">f10</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">cv_metals</span><span class="op">$</span><span class="va">response</span><span class="op">)</span></span>
@@ -300,7 +359,7 @@ study is one use: here, 200 fields are simulated from the variogram
 model at the observation locations, and the cross-validated z-scores and
 interval coverage are compared with their nominal values. They hold on
 average when the model is correct:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">C_v</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/gstat/reference/variogramLine.html" class="external-link">variogramLine</a></span><span class="op">(</span><span class="va">v</span>, covariance <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  dist_vector <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
@@ -323,7 +382,7 @@ observations, the trend matrix and the folds directly. Any positive
 definite covariance can be used, for example one gstat cannot express.
 Here, with the covariance from <code><a href="https://r-spatial.github.io/gstat/reference/variogramLine.html" class="external-link">gstat::variogramLine()</a></code>, it
 reproduces <code><a href="../reference/kcv.html">kcv()</a></code>:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">D</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">C</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/gstat/reference/variogramLine.html" class="external-link">variogramLine</a></span><span class="op">(</span><span class="va">v</span>, covariance <span class="op">=</span> <span class="cn">TRUE</span>, dist_vector <span class="op">=</span> <span class="va">D</span><span class="op">)</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">$</span><span class="va">zinc</span><span class="op">)</span></span>
@@ -335,7 +394,7 @@ reproduces <code><a href="../reference/kcv.html">kcv()</a></code>:</p>
 same weights, which costs little more than a single column. As an
 example of a covariance outside gstat’s models, observations with known,
 site-specific measurement-error variances add them to the diagonal:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tau2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">$</span><span class="va">soil</span> <span class="op">==</span> <span class="fl">1</span>, <span class="fl">0.01</span>, <span class="fl">0.1</span><span class="op">)</span></span>
 <span><span class="va">e2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kcv_engine.html">kcv_engine</a></span><span class="op">(</span><span class="va">C</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">tau2</span><span class="op">)</span>, <span class="cn">F</span>, <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">y</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">$</span><span class="va">copper</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  folds <span class="op">=</span> <span class="va">designs</span><span class="op">$</span><span class="va">blocks</span><span class="op">)</span></span>
@@ -587,7 +646,7 @@ leave-one-out.</p>
 <td align="left">data.frame, <code>sf</code>, <code>sp</code>
 </td>
 <td align="left">yes</td>
-<td align="left">no</td>
+<td align="left">yes</td>
 </tr>
 <tr class="even">
 <td align="left">gstat <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code>

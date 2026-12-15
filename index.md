@@ -23,6 +23,12 @@ to numerical precision. A covariance matrix too ill-conditioned for that
   MSDR);
   [`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
   calibrates the sill from the MSDR.
+- Proper scores of the predictive distribution (CRPS, log score,
+  interval scores), a per-fold chi-square test from the within-fold
+  residual covariances, and
+  [`kcv_repeat()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_repeat.md)
+  for repeated random fold draws; the vignette section “Scoring and
+  repeated fold draws” shows them.
 - [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   factorizes once and returns a prepared object;
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
