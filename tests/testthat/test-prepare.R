@@ -46,16 +46,46 @@ test_that("random nfold draws the same folds as kcv()", {
   expect_identical(a, b)
 })
 
+test_that("return_cov gives Q[I, I]^-1 per fold (OK, UK, SK; LOO, k-fold)", {
+  meuse <- meuse_df()
+  C <- covariance_matrix(m_nugsph, meuse_xy())
+  k7 <- withr::with_seed(11, sample(rep(1:7, length.out = 155)))
+  f_ok <- cbind(log(zinc), log(copper)) ~ 1
+  cases <- list(
+    list(f = f_ok, F = matrix(1, 155, 1), beta = NULL),
+    list(f = cbind(log(zinc), log(copper)) ~ sqrt(dist),
+      F = cbind(1, sqrt(meuse$dist)), beta = NULL),
+    list(f = f_ok, F = matrix(1, 155, 1), beta = 5.9)
+  )
+  for (cs in cases) {
+    Q <- q_parts_r(C, cs$F, matrix(0, 155, 1), cs$beta)$Q
+    p <- kcv_prepare(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta)
+    for (folds in list(seq_len(155), k7)) {
+      cv <- kcv(cs$f, ~ x + y, meuse, model = m_nugsph, folds = folds,
+        beta = cs$beta, return_cov = TRUE)
+      expect_identical(kcv_run(p, folds = folds, return_cov = TRUE), cv)
+      V <- attr(cv, "cv_cov")
+      expect_identical(names(V), as.character(sort(unique(folds))))
+      for (f in names(V)) {
+        I <- which(folds == as.numeric(f))
+        expect_close(V[[f]], solve(Q[I, I, drop = FALSE]), tolerance = 1e-10)
+      }
+    }
+  }
+  expect_null(attr(kcv_run(p, folds = k7), "cv_cov"))
+})
+
 test_that("kcv_engine_prepare/run equal kcv_engine(), including T > 1", {
   d <- simulate_field(60, gstat::vgm(1, "Exp", 250, 0.2), seed = 21)
   C <- covariance_matrix(gstat::vgm(1, "Exp", 250, 0.2),
     as.matrix(d[, c("x", "y")]))
   F <- cbind(1, d$x, d$cov1)
   Y <- cbind(d$z, d$z^2, withr::with_seed(5, stats::rnorm(60)))
-  C0 <- C
+  # serialize(): `C0 <- C` shares storage and would hide an in-place write.
+  C0 <- serialize(C, NULL)
   p <- kcv_engine_prepare(C, F)
   ps <- kcv_engine_prepare(C, F, beta = c(2, 0, 0.3))
-  expect_identical(C, C0)
+  expect_identical(serialize(C, NULL), C0)
   for (folds in list(seq_len(60), rep(1:6, 10), rep(c(1, 2), c(40, 20)))) {
     expect_identical(kcv_engine_run(p, Y, folds), kcv_engine(C, F, Y, folds))
     expect_identical(kcv_engine_run(ps, Y, folds),
@@ -100,4 +130,17 @@ test_that("prepare/run argument errors", {
     "not positive definite")
   p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph)
   expect_error(kcv_run(p, nfold = 1), "every observation")
+  expect_error(kcv_run(p, return_cov = NA), "TRUE or FALSE")
+  expect_error(kcv_run(p, buffer = 100, return_cov = TRUE), "with `buffer`")
+  k2 <- rep(1:2, length.out = 155)
+  withr::with_options(list(fastkcv.max_gb = 2e-4), expect_error(
+    kcv_run(p, folds = k2, return_cov = TRUE), "fold covariance matrices"
+  ))
+  # 3e-4 GB fits the fold matrices or two responses, not both.
+  Y2 <- cbind(log(meuse$zinc), log(meuse$copper))
+  withr::with_options(list(fastkcv.max_gb = 3e-4), {
+    expect_no_error(kcv_run(p, folds = k2, y = Y2))
+    expect_error(kcv_run(p, folds = k2, y = Y2, return_cov = TRUE),
+      "2 responses at n = 155")
+  })
 })

@@ -32,7 +32,9 @@ with \code{by_fold = TRUE}. \code{FALSE} pools the responses. Ignored without a
 A data.frame with columns \code{n}, \code{rmse}, \code{mae}, \code{bias}, \code{mean_z},
 \code{var_z}, one \verb{coverage_*} and then one \verb{interval_score_*} column per
 level, \code{msdr}, \code{crps}, \code{log_score} and \code{cor2}, preceded by \code{fold} when
-\code{by_fold = TRUE}, and by \code{response} for several responses.
+\code{by_fold = TRUE}, and by \code{response} for several responses. With
+\code{by_fold = TRUE} and the attribute \code{cv_cov}, followed by \code{chi2} and
+\code{chi2_p}.
 }
 \description{
 Summarizes the output of \code{\link[=kcv]{kcv()}} or \code{\link[=kcv_run]{kcv_run()}} (or of
@@ -82,6 +84,24 @@ does;
 
 The z-scores are recomputed from the \code{residual} and \code{var1.var} columns,
 the predicted values as \code{observed - residual}.
+
+With \code{by_fold = TRUE} and the attribute \code{cv_cov} of \code{return_cov = TRUE}
+(\code{\link[=kcv]{kcv()}}, \code{\link[=kcv_run]{kcv_run()}}), two more columns test each fold as a whole:
+\itemize{
+\item \code{chi2}: \eqn{e_I' V_I^{-1} e_I}, with \eqn{e_I} the residuals of fold
+\eqn{I} and \eqn{V_I} their covariance matrix from \code{cv_cov}. Under the
+model it follows a chi-square distribution with \eqn{m = |I|} degrees of
+freedom, so \code{chi2 / n} is ideally close to 1. Unlike \code{msdr}, it accounts
+for the correlation of the residuals within the fold;
+\item \code{chi2_p}: the upper-tail p-value \code{pchisq(chi2, n, lower.tail = FALSE)}.
+}
+
+The folds are not independent of each other (each fold's residuals
+depend on the observations of the other folds), so the p-values of
+different folds are not independent tests: a combined test over the folds
+(such as summing \code{chi2}) does not follow a chi-square distribution. With
+several responses the columns are given per response, and not when
+\code{by_response = FALSE} pools them.
 }
 \examples{
 data(meuse, package = "sp")

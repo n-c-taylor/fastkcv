@@ -16,7 +16,8 @@
 #'   `log(zinc) ~ 1` or `log(zinc) ~ sqrt(dist)`. A matrix response, such
 #'   as `cbind(log(zinc), log(copper)) ~ 1` or a matrix column of `data`,
 #'   cross-validates each column with the same model, trend and folds; see
-#'   "Several responses" below.
+#'   "Several responses" below. Offsets (`offset()` terms) are not
+#'   supported: subtract the offset from the response instead.
 #' @param locations A formula giving the coordinates (e.g. `~x + y`) when
 #'   `data` is a data.frame, or an `sf` object or `sp` `Spatial*DataFrame`
 #'   holding both the locations and the variables (then `data` is not used).
@@ -45,6 +46,16 @@
 #'   still formed from all observations. Useful to estimate buffered
 #'   leave-one-out statistics from a sample of points when the radius is
 #'   large. By default every observation is predicted.
+#' @param return_cov If `TRUE`, also return the covariance matrix of the
+#'   cross-validation residuals within each fold, \eqn{Q_{II}^{-1}} (see
+#'   [kcv_engine()]), as attribute `cv_cov`: a list with one
+#'   \eqn{m \times m} matrix per fold, in the order of the sorted fold
+#'   identifiers and named by them, with rows and columns in increasing row
+#'   order of the fold's observations. Its diagonal is `var1.var`. The
+#'   matrices do not depend on the response, so several responses share
+#'   them. They take \eqn{8 m^2} bytes per fold, checked against the
+#'   `fastkcv.max_gb` budget left after the factorization. Not available
+#'   with `buffer`.
 #' @param ... Accepted for compatibility with `krige.cv()`: `verbose` and
 #'   `debug.level` are ignored. Local-neighborhood or block arguments
 #'   (`nmax`, `nmin`, `maxdist`, `block`) are not supported and raise an error.
@@ -168,14 +179,15 @@
 #'   model = v, nfold = 5)
 #' kcv_metrics(cv3)
 kcv <- function(formula, locations, data, model, nfold, folds = NULL,
-                beta = NULL, buffer = NULL, targets = NULL, ...) {
+                beta = NULL, buffer = NULL, targets = NULL,
+                return_cov = FALSE, ...) {
   inp <- kcv_inputs(formula, locations, data, model, beta, ...)
   # run_scheme() checks the fold and buffer arguments before it first uses
   # its argument `p`. R evaluates arguments lazily, so kcv_factor() (the
   # O(n^3) factorization and its memory check) runs only after those checks
   # pass and a bad argument fails fast. Do not force `p` earlier.
   run_scheme(kcv_factor(inp$inp, inp$model, beta), inp$inp, nfold, folds,
-    buffer, targets)
+    buffer, targets, return_cov)
 }
 
 #' Factorize once, cross-validate many times
@@ -239,7 +251,8 @@ kcv_prepare <- function(formula, locations, data, model, beta = NULL, ...) {
 #'   depend on them.
 #' @export
 kcv_run <- function(prepared, nfold, folds = NULL, buffer = NULL,
-                    targets = NULL, y = NULL, beta = NULL) {
+                    targets = NULL, y = NULL, beta = NULL,
+                    return_cov = FALSE) {
   check_prepared(prepared)
   if (is.null(prepared$inp)) {
     stop(
@@ -253,7 +266,7 @@ kcv_run <- function(prepared, nfold, folds = NULL, buffer = NULL,
     inp <- new_responses(inp, y)
   }
   prepared <- use_beta(prepared, beta, ncol(inp$y))
-  run_scheme(prepared, inp, nfold, folds, buffer, targets)
+  run_scheme(prepared, inp, nfold, folds, buffer, targets, return_cov)
 }
 
 # Replaces the responses of the parsed inputs `inp` by `y` (kcv_run(y = )):
@@ -284,18 +297,50 @@ new_responses <- function(inp, y) {
 # One fold scheme (or buffered leave-one-out) from a prepared factorization
 # `p`, which is first used after the arguments are checked. `nfold` may be
 # missing, as in kcv().
-run_scheme <- function(p, inp, nfold, folds, buffer, targets) {
+run_scheme <- function(p, inp, nfold, folds, buffer, targets, return_cov) {
   n <- nrow(inp$y)
+  if (!isTRUE(return_cov) && !isFALSE(return_cov)) {
+    stop("`return_cov` must be TRUE or FALSE.", call. = FALSE)
+  }
   if (!is.null(buffer) || !is.null(targets)) {
     targets <- check_buffer_args(buffer, missing(nfold), folds, targets, n)
+    if (return_cov) {
+      stop("`return_cov` cannot be combined with `buffer`: buffered ",
+        "leave-one-out predicts one point per hold-out set.",
+        call. = FALSE
+      )
+    }
     check_run_memory(n, ncol(inp$y), if (is.null(targets)) n else
       length(targets))
     return(build_output(inp, run_buffer_prepared(p, inp$y, buffer, targets)))
   }
   # A missing `nfold` stays missing inside resolve_folds().
   fold <- resolve_folds(nfold, folds, n)
-  check_run_memory(n, ncol(inp$y), n)
-  build_output(inp, run_prepared(p, inp$y, fold))
+  cov_bytes <- if (return_cov) check_cov_memory(fold, n) else 0
+  check_run_memory(n, ncol(inp$y), n, reserved = cov_bytes)
+  res <- run_prepared(p, inp$y, fold, return_cov)
+  out <- build_output(inp, res)
+  if (return_cov) attr(out, "cv_cov") <- res$cov
+  out
+}
+
+# The m x m matrices of `return_cov` (8 m^2 bytes per fold) must fit in the
+# budget left after the n x n factor. Returns their size in bytes.
+check_cov_memory <- function(fold, n) {
+  # shortcut: R's per-matrix overhead is not counted (about 15 MB for
+  # leave-one-out at n = 65535); count it if budgets that tight matter.
+  bytes <- 8 * sum(as.double(tabulate(match(fold, unique(fold))))^2)
+  if (bytes > budget_after_factor(n)) {
+    stop(
+      "`return_cov = TRUE` needs about ", format(signif(bytes / 1e9, 2)),
+      " GB for the fold covariance matrices, more than the memory budget ",
+      "of ", format(memory_budget_gb()), " GB leaves after the n x n ",
+      "factor. Use more, smaller folds, or raise the budget with ",
+      "options(fastkcv.max_gb = ).",
+      call. = FALSE
+    )
+  }
+  invisible(bytes)
 }
 
 # Checks the buffered leave-one-out arguments; returns the target rows.

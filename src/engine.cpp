@@ -382,14 +382,16 @@ Rcpp::List prepare_matrix_cpp(const Rcpp::NumericMatrix& C,
 
 // Cross-validation residuals and variances for one fold scheme, from a
 // prepared factorization. `fold_idx` is a list of 0-based row indices, one
-// element per fold, in the order in which folds are checked.
+// element per fold, in the order in which folds are checked. With
+// `return_cov`, the result also holds `cov`: per fold, Q[I, I]^{-1} with
+// rows and columns in increasing row order.
 // [[Rcpp::export]]
 Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
                    const arma::mat& S, const arma::mat& G,
                    const arma::mat& U, const arma::vec& qdiag,
                    const arma::mat& F, const arma::mat& Y,
                    const Rcpp::List& fold_idx, bool simple,
-                   const arma::mat& beta) {
+                   const arma::mat& beta, bool return_cov) {
   try {
     const int n = Wr.nrow();
     const arma::uword T = Y.n_cols;
@@ -402,6 +404,7 @@ Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
 
     arma::mat pred(n, T);
     arma::vec var(n);
+    Rcpp::List cov(return_cov ? nf : 0);
 
     bool loo = true;
     for (int f = 0; f < nf && loo; ++f) {
@@ -418,6 +421,7 @@ Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
         if (status != 0) return fail(status, f + 1);
         var[i] = 1.0 / qdiag[i];
         pred.row(i) = Y.row(i) - Qy.row(i) / qdiag[i];
+        if (return_cov) cov[f] = Rcpp::NumericMatrix(1, 1, &var[i]);
       }
     } else {
       for (int f = 0; f < nf; ++f) {
@@ -430,12 +434,15 @@ Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
         if (!fold_inverse(Qii, V)) return fail(5, f + 1);
         pred.rows(idx) = Y.rows(idx) - V * Qy.rows(idx);
         var.elem(idx) = V.diag();
+        if (return_cov) cov[f] = V;
         Rcpp::checkUserInterrupt();
       }
     }
-    return Rcpp::List::create(
+    Rcpp::List out = Rcpp::List::create(
         Rcpp::Named("status") = 0, Rcpp::Named("pred") = pred,
         Rcpp::Named("var") = Rcpp::NumericVector(var.begin(), var.end()));
+    if (return_cov) out["cov"] = cov;
+    return out;
   } catch (std::bad_alloc&) {
     return fail(6, 0);
   }

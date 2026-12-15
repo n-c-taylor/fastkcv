@@ -77,6 +77,10 @@ test_that("bad inputs are rejected", {
     "must be a formula")
   expect_error(kcv(~ zinc, ~ x + y, meuse, model = m_nugsph), "two-sided")
   expect_error(kcv(landuse ~ 1, ~ x + y, meuse, model = m_nugsph), "numeric vector")
+  expect_error(kcv(log(zinc) ~ 1 + offset(dist), ~ x + y, meuse, model = m_nugsph),
+    "Offsets in `formula`")
+  expect_error(kcv_prepare(log(zinc) ~ offset(dist), ~ x + y, meuse, model = m_nugsph),
+    "Offsets in `formula`")
   expect_error(kcv(log(zinc) ~ 1, ~ x + y + dist, meuse, model = m_nugsph), "2D")
   expect_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, beta = c(1, 2)),
     "`beta` has length")

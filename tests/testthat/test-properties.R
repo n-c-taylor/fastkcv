@@ -61,3 +61,34 @@ test_that("verbose and debug.level are accepted and ignored", {
       verbose = FALSE, debug.level = 0)
   )
 })
+
+test_that("CV weights are zero on the hold-out set, keep the trend, give var", {
+  n <- 40
+  m <- gstat::vgm(1, "Exp", 250, 0.2)
+  d <- simulate_field(n, m, seed = 7)
+  xy <- as.matrix(d[, c("x", "y")])
+  C <- covariance_matrix(m, xy)
+  # With y = diag(n) (and beta = 0 for SK) the prediction is the weight matrix.
+  check <- function(W, var, F, held, sk) {
+    expect_close(W[held], rep(0, sum(held)), label = "weights on the hold-out set")
+    if (!sk) expect_close(W %*% F, F, label = "W F")
+    A <- diag(n) - W
+    expect_close(var, rowSums((A %*% C) * A), label = "var")
+  }
+  folds <- list(loo = seq_len(n), k5 = rep(1:5, length.out = n))
+  for (f in list(z ~ 1, z ~ cov1)) {
+    F <- stats::model.matrix(f, d)
+    for (sk in c(FALSE, TRUE)) {
+      beta <- if (sk) rep(0, ncol(F))
+      for (fo in folds) {
+        res <- kcv_engine(C, F, diag(n), fo, beta = beta)
+        check(res$pred, res$var, F, outer(fo, fo, "=="), sk)
+      }
+      p <- kcv_prepare(f, ~ x + y, d, model = m, beta = beta)
+      cv <- kcv_run(p, buffer = 150, y = diag(n))
+      held <- as.matrix(stats::dist(xy)) <= 150
+      expect_identical(cv$n_heldout[seq_len(n)], as.integer(rowSums(held)))
+      check(matrix(cv$var1.pred, n), cv$var1.var[seq_len(n)], F, held, sk)
+    }
+  }
+})

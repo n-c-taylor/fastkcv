@@ -61,8 +61,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // run_cpp
-Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B, const arma::mat& S, const arma::mat& G, const arma::mat& U, const arma::vec& qdiag, const arma::mat& F, const arma::mat& Y, const Rcpp::List& fold_idx, bool simple, const arma::mat& beta);
-RcppExport SEXP _fastkcv_run_cpp(SEXP WrSEXP, SEXP BSEXP, SEXP SSEXP, SEXP GSEXP, SEXP USEXP, SEXP qdiagSEXP, SEXP FSEXP, SEXP YSEXP, SEXP fold_idxSEXP, SEXP simpleSEXP, SEXP betaSEXP) {
+Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B, const arma::mat& S, const arma::mat& G, const arma::mat& U, const arma::vec& qdiag, const arma::mat& F, const arma::mat& Y, const Rcpp::List& fold_idx, bool simple, const arma::mat& beta, bool return_cov);
+RcppExport SEXP _fastkcv_run_cpp(SEXP WrSEXP, SEXP BSEXP, SEXP SSEXP, SEXP GSEXP, SEXP USEXP, SEXP qdiagSEXP, SEXP FSEXP, SEXP YSEXP, SEXP fold_idxSEXP, SEXP simpleSEXP, SEXP betaSEXP, SEXP return_covSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -77,7 +77,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Rcpp::List& >::type fold_idx(fold_idxSEXP);
     Rcpp::traits::input_parameter< bool >::type simple(simpleSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type beta(betaSEXP);
-    rcpp_result_gen = Rcpp::wrap(run_cpp(Wr, B, S, G, U, qdiag, F, Y, fold_idx, simple, beta));
+    Rcpp::traits::input_parameter< bool >::type return_cov(return_covSEXP);
+    rcpp_result_gen = Rcpp::wrap(run_cpp(Wr, B, S, G, U, qdiag, F, Y, fold_idx, simple, beta, return_cov));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -134,7 +135,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_fastkcv_cov_matrix_cpp", (DL_FUNC) &_fastkcv_cov_matrix_cpp, 7},
     {"_fastkcv_prepare_model_cpp", (DL_FUNC) &_fastkcv_prepare_model_cpp, 9},
     {"_fastkcv_prepare_matrix_cpp", (DL_FUNC) &_fastkcv_prepare_matrix_cpp, 3},
-    {"_fastkcv_run_cpp", (DL_FUNC) &_fastkcv_run_cpp, 11},
+    {"_fastkcv_run_cpp", (DL_FUNC) &_fastkcv_run_cpp, 12},
     {"_fastkcv_run_buffer_cpp", (DL_FUNC) &_fastkcv_run_buffer_cpp, 15},
     {"_fastkcv_buffer_solve_cpp", (DL_FUNC) &_fastkcv_buffer_solve_cpp, 2},
     {"_fastkcv_fold_inverse_cpp", (DL_FUNC) &_fastkcv_fold_inverse_cpp, 1},

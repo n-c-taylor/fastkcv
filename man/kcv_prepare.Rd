@@ -14,7 +14,8 @@ kcv_run(
   buffer = NULL,
   targets = NULL,
   y = NULL,
-  beta = NULL
+  beta = NULL,
+  return_cov = FALSE
 )
 }
 \arguments{
@@ -22,7 +23,8 @@ kcv_run(
 \code{log(zinc) ~ 1} or \code{log(zinc) ~ sqrt(dist)}. A matrix response, such
 as \code{cbind(log(zinc), log(copper)) ~ 1} or a matrix column of \code{data},
 cross-validates each column with the same model, trend and folds; see
-"Several responses" below.}
+"Several responses" below. Offsets (\code{offset()} terms) are not
+supported: subtract the offset from the response instead.}
 
 \item{locations}{A formula giving the coordinates (e.g. \code{~x + y}) when
 \code{data} is a data.frame, or an \code{sf} object or \code{sp} \code{Spatial*DataFrame}
@@ -70,6 +72,17 @@ response) or an n x T matrix (T responses, output with a \code{response}
 column), with rows in the order of that data. The locations, trend
 covariates and model are those of \code{prepared}. Missing or non-finite
 values are an error.}
+
+\item{return_cov}{If \code{TRUE}, also return the covariance matrix of the
+cross-validation residuals within each fold, \eqn{Q_{II}^{-1}} (see
+\code{\link[=kcv_engine]{kcv_engine()}}), as attribute \code{cv_cov}: a list with one
+\eqn{m \times m} matrix per fold, in the order of the sorted fold
+identifiers and named by them, with rows and columns in increasing row
+order of the fold's observations. Its diagonal is \code{var1.var}. The
+matrices do not depend on the response, so several responses share
+them. They take \eqn{8 m^2} bytes per fold, checked against the
+\code{fastkcv.max_gb} budget left after the factorization. Not available
+with \code{buffer}.}
 }
 \value{
 \code{kcv_prepare()}: a \code{kcv_prepared} object. \code{kcv_run()}: the same
