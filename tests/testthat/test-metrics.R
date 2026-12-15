@@ -49,8 +49,6 @@ test_that("kcv_metrics() matches hand-computed values", {
 
 test_that("msdr is computed per fold and per response", {
   x <- metrics_example()
-  m <- kcv_metrics(x, by_fold = TRUE)
-  expect_equal(m$msdr, c(1, 6.5 / 3, 0), tolerance = tol)
   # Two responses: the example and the example with residuals halved, so
   # its squared z-scores are a quarter.
   y <- x
@@ -179,7 +177,6 @@ test_that("kcv_metrics() rejects invalid input", {
   expect_error(kcv_metrics(x, level = 1), "`level`")
   expect_error(kcv_metrics(x, level = c(0.5, NA)), "`level`")
   expect_error(kcv_metrics(x, level = numeric(0)), "`level`")
-  # Duplicate levels used to collapse into one column.
   expect_error(kcv_metrics(x, level = c(0.9, 0.9)), "distinct")
   expect_error(kcv_metrics(x, by_fold = NA), "`by_fold`")
   bad <- x

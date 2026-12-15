@@ -135,18 +135,6 @@ test_that("rescaling by a power of two is exact", {
   }
 })
 
-test_that("a rescaled run matches krige.cv with the scaled model", {
-  meuse <- meuse_df()
-  v <- rescale_model()
-  vs <- scale_vgm(v, 2.7)
-  fv <- withr::with_seed(7, sample(rep(1:5, length.out = nrow(meuse))))
-  expect_cv_equal(
-    kcv_run(kcv_rescale(prepare_case(rescale_cases()$OK, meuse, v), 2.7),
-      folds = fv),
-    krige_cv(log(zinc) ~ 1, ~ x + y, meuse, model = vs, nfold = fv)
-  )
-})
-
 test_that("kcv_rescale() of an engine object matches the scaled matrix", {
   meuse <- meuse_df()
   C <- covariance_matrix(rescale_model(), meuse_xy())

@@ -317,8 +317,8 @@ test_that("targets errors name the original row and invalid targets fail", {
 })
 
 test_that("a point at distance about r is held out from both sides", {
-  # x[i] + r rounds below x[j] although the distance test accepts j, so the
-  # x prefilter used to drop j from i's set (but not i from j's).
+  # x[i] + r rounds below x[j] although the distance test accepts j: the
+  # x prefilter must still keep j in i's set.
   xi <- -12.917385902255774
   r <- 18.62176014110446
   xj <- 5.7043742388486871
