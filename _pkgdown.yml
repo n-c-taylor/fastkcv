@@ -13,10 +13,12 @@ reference:
     desc: >
       `kcv()` is `gstat::krige.cv()` from one factorization;
       `kcv_prepare()` and `kcv_run()` reuse that factorization for any
-      number of fold designs and responses.
+      number of fold designs and responses; `kcv_repeat()` averages the
+      metrics over repeated random fold draws.
     contents:
       - kcv
       - kcv_prepare
+      - kcv_repeat
   - title: Fold designs
     desc: Random, spatial block and k-means folds for `nfold` or `folds`.
     contents:

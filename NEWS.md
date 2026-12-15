@@ -16,6 +16,9 @@
   residuals, which accounts for their correlation, and its p-value.
 * An `offset()` term in `formula` is now an error. It was silently
   ignored, as `gstat::krige.cv()` ignores it.
+* New `kcv_repeat()` cross-validates `R` random fold draws from one
+  factorization and returns the `kcv_metrics()` of each draw with their
+  mean and standard deviation.
 
 # fastkcv 0.7.1
 
