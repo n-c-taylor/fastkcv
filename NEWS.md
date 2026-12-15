@@ -1,4 +1,4 @@
-# fastkcv (development version)
+# fastkcv 0.8.0
 
 * `kcv_metrics()` gains columns `crps` and `log_score`: the mean
   continuous ranked probability score and the mean negative log density
