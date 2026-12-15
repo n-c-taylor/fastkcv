@@ -1,5 +1,6 @@
 # Under the model every z-score is exactly standard normal, so the mean
-# squared z-score is 1 and 90% intervals cover 90%. This catches a
+# squared z-score is 1, 90% intervals cover 90% and a fold's chi-square
+# statistic has mean m. This catches a
 # convention that gstat shares, which the krige.cv() oracles cannot.
 
 test_that("z-scores and coverage are calibrated under the model", {
@@ -22,7 +23,7 @@ test_that("z-scores and coverage are calibrated under the model", {
     p <- kcv_prepare(formulas[[tr]], ~ x + y, d, model = model)
     runs <- list(
       LOO = kcv_run(p, y = Y),
-      blocks = kcv_run(p, folds = blocks, y = Y),
+      blocks = kcv_run(p, folds = blocks, y = Y, return_cov = TRUE),
       buffer = kcv_run(p, buffer = 100, y = Y)
     )
     expect_gt(mean(runs$buffer$n_heldout), 2)
@@ -38,5 +39,9 @@ test_that("z-scores and coverage are calibrated under the model", {
       expect_lt(abs(mean(cover) - 0.9), 4 * stats::sd(cover) / sqrt(n_fields),
         label = paste(lab, "90% coverage"))
     }
+    m <- kcv_metrics(runs$blocks, by_fold = TRUE)
+    ratio <- tapply(m$chi2 / m$n, m$response, mean)
+    expect_lt(abs(mean(ratio) - 1), 4 * stats::sd(ratio) / sqrt(n_fields),
+      label = paste(tr, "blocks chi2 / m"))
   }
 })

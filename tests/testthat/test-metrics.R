@@ -147,6 +147,29 @@ test_that("kcv_metrics() works on data.frame, sf and sp output", {
   expect_identical(nrow(kcv_metrics(bu, by_fold = TRUE)), 155L)
 })
 
+test_that("chi2 uses the fold covariance matrices of return_cov", {
+  folds <- rep(1:5, length.out = 155)
+  f <- cbind(log(zinc), log(copper)) ~ 1
+  a <- kcv(f, ~ x + y, meuse_df(), model = m_nugsph, folds = folds,
+    return_cov = TRUE)
+  m <- kcv_metrics(a, by_fold = TRUE)
+  V <- attr(a, "cv_cov")
+  for (k in 1:5) {
+    e <- a$residual[a$response == "log(copper)" & a$fold == k]
+    chi2 <- drop(e %*% solve(V[[k]], e))
+    expect_equal(m$chi2[5 + k], chi2, tolerance = 1e-10)
+    expect_equal(m$chi2_p[5 + k], stats::pchisq(chi2, 31, lower.tail = FALSE),
+      tolerance = 1e-10)
+  }
+  b <- kcv(f, meuse_sf(), model = m_nugsph, folds = folds, return_cov = TRUE)
+  expect_equal(kcv_metrics(b, by_fold = TRUE), m, tolerance = tol)
+  # Absent overall, for pooled responses and without cv_cov.
+  expect_false("chi2" %in% names(kcv_metrics(a)))
+  expect_false("chi2" %in% names(kcv_metrics(a, TRUE, by_response = FALSE)))
+  attr(a, "cv_cov") <- NULL
+  expect_false("chi2" %in% names(kcv_metrics(a, by_fold = TRUE)))
+})
+
 test_that("kcv_metrics() rejects invalid input", {
   x <- metrics_example()
   expect_error(kcv_metrics(as.matrix(x)), "output of kcv")

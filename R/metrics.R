@@ -46,6 +46,23 @@
 #' The z-scores are recomputed from the `residual` and `var1.var` columns,
 #' the predicted values as `observed - residual`.
 #'
+#' With `by_fold = TRUE` and the attribute `cv_cov` of `return_cov = TRUE`
+#' ([kcv()], [kcv_run()]), two more columns test each fold as a whole:
+#'
+#' * `chi2`: \eqn{e_I' V_I^{-1} e_I}, with \eqn{e_I} the residuals of fold
+#'   \eqn{I} and \eqn{V_I} their covariance matrix from `cv_cov`. Under the
+#'   model it follows a chi-square distribution with \eqn{m = |I|} degrees of
+#'   freedom, so `chi2 / n` is ideally close to 1. Unlike `msdr`, it accounts
+#'   for the correlation of the residuals within the fold;
+#' * `chi2_p`: the upper-tail p-value `pchisq(chi2, n, lower.tail = FALSE)`.
+#'
+#' The folds are not independent of each other (each fold's residuals
+#' depend on the observations of the other folds), so the p-values of
+#' different folds are not independent tests: a combined test over the folds
+#' (such as summing `chi2`) does not follow a chi-square distribution. With
+#' several responses the columns are given per response, and not when
+#' `by_response = FALSE` pools them.
+#'
 #' @references Gneiting, T. and Raftery, A. E. (2007). Strictly proper
 #'   scoring rules, prediction, and estimation. *Journal of the American
 #'   Statistical Association*, 102(477), 359--378.
@@ -66,7 +83,9 @@
 #' @return A data.frame with columns `n`, `rmse`, `mae`, `bias`, `mean_z`,
 #'   `var_z`, one `coverage_*` and then one `interval_score_*` column per
 #'   level, `msdr`, `crps`, `log_score` and `cor2`, preceded by `fold` when
-#'   `by_fold = TRUE`, and by `response` for several responses.
+#'   `by_fold = TRUE`, and by `response` for several responses. With
+#'   `by_fold = TRUE` and the attribute `cv_cov`, followed by `chi2` and
+#'   `chi2_p`.
 #' @seealso [kcv()], [fold_blocks()] and the other fold builders;
 #'   [kcv_rescale()] to calibrate the sill with `msdr`.
 #' @export
@@ -81,6 +100,7 @@
 #' kcv_metrics(cv5, by_fold = TRUE)
 kcv_metrics <- function(x, by_fold = FALSE,
                         level = c(0.5, 0.8, 0.9, 0.95), by_response = TRUE) {
+  cv_cov <- attr(x, "cv_cov")
   if (inherits(x, "sf")) {
     x <- sf::st_drop_geometry(x)
   } else if (inherits(x, "Spatial")) {
@@ -127,6 +147,9 @@ kcv_metrics <- function(x, by_fold = FALSE,
       call. = FALSE
     )
   }
+  multi <- "response" %in% names(x)
+  # Pooled responses have T m residuals per fold against one m x m matrix.
+  if (!by_fold || (multi && !by_response)) cv_cov <- NULL
   q <- stats::qnorm((1 + level) / 2)
   lev_names <- format(100 * level, trim = TRUE, drop0trailing = TRUE)
 
@@ -166,10 +189,17 @@ kcv_metrics <- function(x, by_fold = FALSE,
       "msdr", "crps", "log_score", "cor2")
     out <- as.data.frame(rows)
     out$n <- as.integer(out$n)
+    if (!is.null(cv_cov)) {
+      # cv_cov is in sorted fold order, rows in observation order, as `idx`.
+      out$chi2 <- vapply(seq_along(idx), function(k) {
+        sum(backsolve(chol(cv_cov[[k]]), e[idx[[k]]], transpose = TRUE)^2)
+      }, 0)
+      out$chi2_p <- stats::pchisq(out$chi2, out$n, lower.tail = FALSE)
+    }
     if (is.null(folds)) out else cbind(fold = folds, out)
   }
 
-  if (!by_response || !("response" %in% names(x))) {
+  if (!by_response || !multi) {
     return(one(seq_along(e)))
   }
   resp <- x$response

@@ -11,6 +11,9 @@
 * `kcv()` and `kcv_run()` gain `return_cov`: with `TRUE`, the output
   carries the covariance matrix of the cross-validation residuals within
   each fold as attribute `cv_cov`.
+* `kcv_metrics(by_fold = TRUE)` gains columns `chi2` and `chi2_p` when
+  the output carries `cv_cov`: each fold's chi-square statistic of the
+  residuals, which accounts for their correlation, and its p-value.
 * An `offset()` term in `formula` is now an error. It was silently
   ignored, as `gstat::krige.cv()` ignores it.
 
