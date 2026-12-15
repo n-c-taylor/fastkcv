@@ -1,6 +1,6 @@
 # Changelog
 
-## fastkcv (development version)
+## fastkcv 0.8.0
 
 - [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
   gains columns `crps` and `log_score`: the mean continuous ranked
