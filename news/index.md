@@ -28,6 +28,12 @@
   is now an error. It was silently ignored, as
   [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
   ignores it.
+- New
+  [`kcv_repeat()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_repeat.md)
+  cross-validates `R` random fold draws from one factorization and
+  returns the
+  [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
+  of each draw with their mean and standard deviation.
 
 ## fastkcv 0.7.1
 

@@ -8,13 +8,17 @@ from one factorization;
 [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
 and
 [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-reuse that factorization for any number of fold designs and responses.
+reuse that factorization for any number of fold designs and responses;
+[`kcv_repeat()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_repeat.md)
+averages the metrics over repeated random fold draws.
 
 - [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) :
   Fast exact cross-validation for global kriging
 - [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   : Factorize once, cross-validate many times
+- [`kcv_repeat()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_repeat.md)
+  : Repeated fold draws from one factorization
 
 ## Fold designs
 
