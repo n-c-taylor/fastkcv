@@ -89,7 +89,9 @@ with <code>by_fold = TRUE</code>. <code>FALSE</code> pools the responses. Ignore
     <p>A data.frame with columns <code>n</code>, <code>rmse</code>, <code>mae</code>, <code>bias</code>, <code>mean_z</code>,
 <code>var_z</code>, one <code>coverage_*</code> and then one <code>interval_score_*</code> column per
 level, <code>msdr</code>, <code>crps</code>, <code>log_score</code> and <code>cor2</code>, preceded by <code>fold</code> when
-<code>by_fold = TRUE</code>, and by <code>response</code> for several responses.</p>
+<code>by_fold = TRUE</code>, and by <code>response</code> for several responses. With
+<code>by_fold = TRUE</code> and the attribute <code>cv_cov</code>, followed by <code>chi2</code> and
+<code>chi2_p</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -132,6 +134,19 @@ does;</p></li>
 <code>NA</code> when either is constant or for a fold with a single observation.</p></li>
 </ul><p>The z-scores are recomputed from the <code>residual</code> and <code>var1.var</code> columns,
 the predicted values as <code>observed - residual</code>.</p>
+<p>With <code>by_fold = TRUE</code> and the attribute <code>cv_cov</code> of <code>return_cov = TRUE</code>
+(<code><a href="kcv.html">kcv()</a></code>, <code><a href="kcv_prepare.html">kcv_run()</a></code>), two more columns test each fold as a whole:</p><ul><li><p><code>chi2</code>: \(e_I' V_I^{-1} e_I\), with \(e_I\) the residuals of fold
+\(I\) and \(V_I\) their covariance matrix from <code>cv_cov</code>. Under the
+model it follows a chi-square distribution with \(m = |I|\) degrees of
+freedom, so <code>chi2 / n</code> is ideally close to 1. Unlike <code>msdr</code>, it accounts
+for the correlation of the residuals within the fold;</p></li>
+<li><p><code>chi2_p</code>: the upper-tail p-value <code>pchisq(chi2, n, lower.tail = FALSE)</code>.</p></li>
+</ul><p>The folds are not independent of each other (each fold's residuals
+depend on the observations of the other folds), so the p-values of
+different folds are not independent tests: a combined test over the folds
+(such as summing <code>chi2</code>) does not follow a chi-square distribution. With
+several responses the columns are given per response, and not when
+<code>by_response = FALSE</code> pools them.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

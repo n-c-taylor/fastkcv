@@ -16,6 +16,18 @@
   and
   [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
   always return.
+- [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) and
+  [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
+  gain `return_cov`: with `TRUE`, the output carries the covariance
+  matrix of the cross-validation residuals within each fold as attribute
+  `cv_cov`.
+- `kcv_metrics(by_fold = TRUE)` gains columns `chi2` and `chi2_p` when
+  the output carries `cv_cov`: each fold’s chi-square statistic of the
+  residuals, which accounts for their correlation, and its p-value.
+- An [`offset()`](https://rdrr.io/r/stats/offset.html) term in `formula`
+  is now an error. It was silently ignored, as
+  [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
+  ignores it.
 
 ## fastkcv 0.7.1
 

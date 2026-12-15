@@ -73,6 +73,7 @@ warning says so (see "Ill-conditioned covariance matrices").</p>
 <span>  beta <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  buffer <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  targets <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  return_cov <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -86,7 +87,8 @@ warning says so (see "Ill-conditioned covariance matrices").</p>
 <code>log(zinc) ~ 1</code> or <code>log(zinc) ~ sqrt(dist)</code>. A matrix response, such
 as <code>cbind(log(zinc), log(copper)) ~ 1</code> or a matrix column of <code>data</code>,
 cross-validates each column with the same model, trend and folds; see
-"Several responses" below.</p></dd>
+"Several responses" below. Offsets (<code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> terms) are not
+supported: subtract the offset from the response instead.</p></dd>
 
 
 <dt id="arg-locations">locations<a class="anchor" aria-label="anchor" href="#arg-locations"></a></dt>
@@ -139,6 +141,19 @@ row numbers or a logical vector of length <code>n</code>. The hold-out sets are
 still formed from all observations. Useful to estimate buffered
 leave-one-out statistics from a sample of points when the radius is
 large. By default every observation is predicted.</p></dd>
+
+
+<dt id="arg-return-cov">return_cov<a class="anchor" aria-label="anchor" href="#arg-return-cov"></a></dt>
+<dd><p>If <code>TRUE</code>, also return the covariance matrix of the
+cross-validation residuals within each fold, \(Q_{II}^{-1}\) (see
+<code><a href="kcv_engine.html">kcv_engine()</a></code>), as attribute <code>cv_cov</code>: a list with one
+\(m \times m\) matrix per fold, in the order of the sorted fold
+identifiers and named by them, with rows and columns in increasing row
+order of the fold's observations. Its diagonal is <code>var1.var</code>. The
+matrices do not depend on the response, so several responses share
+them. They take \(8 m^2\) bytes per fold, checked against the
+<code>fastkcv.max_gb</code> budget left after the factorization. Not available
+with <code>buffer</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

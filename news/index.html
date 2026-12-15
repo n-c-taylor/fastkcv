@@ -44,6 +44,11 @@
 <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> gains columns <code>crps</code> and <code>log_score</code>: the mean continuous ranked probability score and the mean negative log density of the Gaussian predictive distributions.</li>
 <li>
 <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code> gains columns <code>interval_score_*</code>, the mean interval score of the prediction interval at each level, and <code>cor2</code>, the squared correlation of observed and predicted values. It now requires the <code>observed</code> column, which <code><a href="../reference/kcv.html">kcv()</a></code>, <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> and <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> always return.</li>
+<li>
+<code><a href="../reference/kcv.html">kcv()</a></code> and <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> gain <code>return_cov</code>: with <code>TRUE</code>, the output carries the covariance matrix of the cross-validation residuals within each fold as attribute <code>cv_cov</code>.</li>
+<li>
+<code>kcv_metrics(by_fold = TRUE)</code> gains columns <code>chi2</code> and <code>chi2_p</code> when the output carries <code>cv_cov</code>: each fold’s chi-square statistic of the residuals, which accounts for their correlation, and its p-value.</li>
+<li>An <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> term in <code>formula</code> is now an error. It was silently ignored, as <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> ignores it.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.1" id="fastkcv-071">fastkcv 0.7.1<a class="anchor" aria-label="anchor" href="#fastkcv-071"></a></h2>

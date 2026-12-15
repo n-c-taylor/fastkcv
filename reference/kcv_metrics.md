@@ -50,7 +50,9 @@ kcv_metrics(
 A data.frame with columns `n`, `rmse`, `mae`, `bias`, `mean_z`, `var_z`,
 one `coverage_*` and then one `interval_score_*` column per level,
 `msdr`, `crps`, `log_score` and `cor2`, preceded by `fold` when
-`by_fold = TRUE`, and by `response` for several responses.
+`by_fold = TRUE`, and by `response` for several responses. With
+`by_fold = TRUE` and the attribute `cv_cov`, followed by `chi2` and
+`chi2_p`.
 
 ## Details
 
@@ -107,6 +109,27 @@ With residuals \\e_i\\ (observed minus predicted), kriging variances
 
 The z-scores are recomputed from the `residual` and `var1.var` columns,
 the predicted values as `observed - residual`.
+
+With `by_fold = TRUE` and the attribute `cv_cov` of `return_cov = TRUE`
+([`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md),
+[`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)),
+two more columns test each fold as a whole:
+
+- `chi2`: \\e_I' V_I^{-1} e_I\\, with \\e_I\\ the residuals of fold
+  \\I\\ and \\V_I\\ their covariance matrix from `cv_cov`. Under the
+  model it follows a chi-square distribution with \\m = \|I\|\\ degrees
+  of freedom, so `chi2 / n` is ideally close to 1. Unlike `msdr`, it
+  accounts for the correlation of the residuals within the fold;
+
+- `chi2_p`: the upper-tail p-value
+  `pchisq(chi2, n, lower.tail = FALSE)`.
+
+The folds are not independent of each other (each fold's residuals
+depend on the observations of the other folds), so the p-values of
+different folds are not independent tests: a combined test over the
+folds (such as summing `chi2`) does not follow a chi-square
+distribution. With several responses the columns are given per response,
+and not when `by_response = FALSE` pools them.
 
 ## References
 

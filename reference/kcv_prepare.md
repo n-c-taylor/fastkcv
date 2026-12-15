@@ -20,7 +20,8 @@ kcv_run(
   buffer = NULL,
   targets = NULL,
   y = NULL,
-  beta = NULL
+  beta = NULL,
+  return_cov = FALSE
 )
 ```
 
@@ -32,7 +33,9 @@ kcv_run(
   `log(zinc) ~ sqrt(dist)`. A matrix response, such as
   `cbind(log(zinc), log(copper)) ~ 1` or a matrix column of `data`,
   cross-validates each column with the same model, trend and folds; see
-  "Several responses" below.
+  "Several responses" below. Offsets
+  ([`offset()`](https://rdrr.io/r/stats/offset.html) terms) are not
+  supported: subtract the offset from the response instead.
 
 - locations:
 
@@ -107,6 +110,19 @@ kcv_run(
   column), with rows in the order of that data. The locations, trend
   covariates and model are those of `prepared`. Missing or non-finite
   values are an error.
+
+- return_cov:
+
+  If `TRUE`, also return the covariance matrix of the cross-validation
+  residuals within each fold, \\Q\_{II}^{-1}\\ (see
+  [`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)),
+  as attribute `cv_cov`: a list with one \\m \times m\\ matrix per fold,
+  in the order of the sorted fold identifiers and named by them, with
+  rows and columns in increasing row order of the fold's observations.
+  Its diagonal is `var1.var`. The matrices do not depend on the
+  response, so several responses share them. They take \\8 m^2\\ bytes
+  per fold, checked against the `fastkcv.max_gb` budget left after the
+  factorization. Not available with `buffer`.
 
 ## Value
 
