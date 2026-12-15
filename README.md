@@ -20,6 +20,10 @@ numerical precision. A covariance matrix too ill-conditioned for that
 * Random, spatial block and k-means fold builders, and `kcv_metrics()` to
   compare fold designs (RMSE, bias, z-scores, interval coverage, MSDR);
   `kcv_rescale()` calibrates the sill from the MSDR.
+* Proper scores of the predictive distribution (CRPS, log score, interval
+  scores), a per-fold chi-square test from the within-fold residual
+  covariances, and `kcv_repeat()` for repeated random fold draws; the
+  vignette section "Scoring and repeated fold draws" shows them.
 * `kcv_prepare()` factorizes once and returns a prepared object;
   `kcv_run()` runs any number of fold schemes on it. `kcv_engine()` does
   the same from a precomputed covariance matrix.

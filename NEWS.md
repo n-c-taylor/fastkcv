@@ -19,6 +19,8 @@
 * New `kcv_repeat()` cross-validates `R` random fold draws from one
   factorization and returns the `kcv_metrics()` of each draw with their
   mean and standard deviation.
+* Vignette: a section on the scoring columns, the per-fold chi-square
+  statistic and `kcv_repeat()`.
 
 # fastkcv 0.7.1
 
