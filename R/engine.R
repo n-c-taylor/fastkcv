@@ -30,6 +30,15 @@
 #' memory. A prepared object keeps its \eqn{n \times n} factor (\eqn{8 n^2}
 #' bytes) for as long as it exists.
 #'
+#' Leave-one-out needs little beyond the factor. Other fold schemes form
+#' the block \eqn{Q_{II}} of one fold at a time: a fold of \eqn{m}
+#' observations whose smallest row number is \eqn{c} needs about
+#' \eqn{8 \max((n - c) m + m^2, 4 m^2)} bytes. For the most demanding fold
+#' this must fit in the budget left after the factor, checked before the
+#' first block is formed. Two random folds need about \eqn{8 n^2} bytes,
+#' as much as the factor, so 2-fold cross-validation in [kcv()] reaches
+#' \eqn{n} of about 20,000; with more, smaller folds the factor dominates.
+#'
 #' @section Trend checks:
 #' Ordinary and universal kriging need a trend matrix `F` of full column
 #' rank, checked once before the factorization with a pivoted QR
@@ -137,7 +146,8 @@ engine_run <- function(prepared, y, folds, beta = NULL) {
   prepared <- use_beta(prepared, beta, ncol(y))
   # The engine returns only the n x T predictions (and one variance vector).
   check_run_memory(nrow(y), ncol(y), nrow(y), out_cols = 1,
-    batch_call = "kcv_engine_run(prepared, y = )")
+    batch_call = "kcv_engine_run(prepared, y = )",
+    workspace = fold_workspace(folds, nrow(y)))
   run_prepared(prepared, y, folds)
 }
 
@@ -285,28 +295,49 @@ use_beta <- function(p, beta, n_resp) {
   p
 }
 
-# Up-front memory check of the run stage for several responses: the C++
+# Up-front memory check of the run stage. The per-fold `workspace` (from
+# fold_workspace()) must fit in the budget left after the n x n factor and
+# `reserved` bytes (the fold matrices of `return_cov`); the factor itself is
+# checked first, so that its error wins. For several responses, the C++
 # work matrices (y, Wt y, Q y, predictions: about 4 n doubles per response)
 # and the output (`out_cols` columns of n_out doubles per response: about
 # 10 for the long kcv() output, 1 for the prediction matrix of
-# kcv_engine_run()) must fit in the budget left after the n x n factor and
-# `reserved` bytes (the fold matrices of `return_cov`). One response is
-# never checked, so single-response behavior is unchanged.
+# kcv_engine_run()) must fit in what is left; one response is not counted.
 # `batch_call` is the call the error message suggests for running batches.
+# Returns the bytes left.
 check_run_memory <- function(n, n_resp, n_out, out_cols = 10,
                              batch_call = "kcv_run(prepared, y = )",
-                             reserved = 0) {
+                             reserved = 0, workspace = 0) {
+  avail <- budget_after_factor(n) - reserved - workspace
+  if (workspace > 0) {
+    check_memory(n, matrices = 1)
+    if (avail < 0) err_run_memory("more, smaller folds")
+  }
   if (n_resp <= 1) {
-    return(invisible(TRUE))
+    return(invisible(avail))
   }
   max_gb <- memory_budget_gb()
   per_col <- 8 * (4 * as.double(n) + out_cols * as.double(n_out))
-  avail <- budget_after_factor(n) - reserved
   if (per_col * n_resp > avail) {
     err_responses_memory(n, n_resp, per_col * n_resp / 1e9, max_gb,
       max(0, floor(avail / per_col)), batch_call)
   }
-  invisible(TRUE)
+  invisible(avail - per_col * n_resp)
+}
+
+# Peak bytes of the per-fold work in run_cpp(), for the fold that needs the
+# most: with m points and smallest row c, the gathered rows c..n of m
+# columns of Wt plus Q[I, I] (q_block()), then Q[I, I], its Cholesky factor,
+# the inverse factor and the inverse (fold_inverse()). Leave-one-out forms
+# no blocks.
+fold_workspace <- function(folds, n) {
+  g <- match(folds, unique(folds))
+  m <- as.double(tabulate(g))
+  if (max(m) == 1) {
+    return(0)
+  }
+  first <- which(!duplicated(g)) # smallest row of each fold, in g's order
+  8 * max((n - first + 1) * m + m^2, 4 * m^2)
 }
 
 err_responses_memory <- function(n, n_resp, gb, max_gb, batch, batch_call) {
@@ -330,10 +361,11 @@ err_responses_memory <- function(n, n_resp, gb, max_gb, batch, batch_call) {
 # (row numbers, all rows by default) is predicted from the observations
 # farther than `radius` from it. `rows` is set only when `targets` is given,
 # so that build_output() subsets the input only then. `method` ("auto",
-# "pairs" or "points") selects how the blocks Q[I, I] are formed; see
-# run_buffer_cpp().
+# "pairs" or "points") selects how the blocks Q[I, I] are formed, within
+# `budget` bytes; see run_buffer_cpp().
 run_buffer_prepared <- function(p, y, radius, targets = NULL,
-                                method = c("auto", "pairs", "points")) {
+                                method = c("auto", "pairs", "points"),
+                                budget = budget_after_factor(nrow(y))) {
   method <- match.arg(method)
   n <- nrow(y)
   rows <- targets
@@ -343,7 +375,7 @@ run_buffer_prepared <- function(p, y, radius, targets = NULL,
     p$Wt, p$B, p$S, p$G, p$U, p$qdiag, p$F, y, p$inp$coords,
     as.double(radius), as.integer(targets) - 1L, simple, beta_cpp(p),
     match(method, c("auto", "pairs", "points")) - 1L,
-    max(0, budget_after_factor(n))
+    max(0, budget)
   )
   if (res$status != 0) {
     raise_buffer_status(res$status, res$fold, res$size, radius, n)

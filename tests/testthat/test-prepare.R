@@ -136,9 +136,10 @@ test_that("prepare/run argument errors", {
   withr::with_options(list(fastkcv.max_gb = 2e-4), expect_error(
     kcv_run(p, folds = k2, return_cov = TRUE), "fold covariance matrices"
   ))
-  # 3e-4 GB fits the fold matrices or two responses, not both.
+  # 5e-4 GB fits the fold work with the fold matrices or with two
+  # responses, not all three.
   Y2 <- cbind(log(meuse$zinc), log(meuse$copper))
-  withr::with_options(list(fastkcv.max_gb = 3e-4), {
+  withr::with_options(list(fastkcv.max_gb = 5e-4), {
     expect_no_error(kcv_run(p, folds = k2, y = Y2))
     expect_error(kcv_run(p, folds = k2, y = Y2, return_cov = TRUE),
       "2 responses at n = 155")

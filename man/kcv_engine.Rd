@@ -73,6 +73,15 @@ GB, which allows \eqn{n} up to about 20,000 here and 28,000 in \code{\link[=kcv]
 Raise it with \code{options(fastkcv.max_gb = )} on machines with enough
 memory. A prepared object keeps its \eqn{n \times n} factor (\eqn{8 n^2}
 bytes) for as long as it exists.
+
+Leave-one-out needs little beyond the factor. Other fold schemes form
+the block \eqn{Q_{II}} of one fold at a time: a fold of \eqn{m}
+observations whose smallest row number is \eqn{c} needs about
+\eqn{8 \max((n - c) m + m^2, 4 m^2)} bytes. For the most demanding fold
+this must fit in the budget left after the factor, checked before the
+first block is formed. Two random folds need about \eqn{8 n^2} bytes,
+as much as the factor, so 2-fold cross-validation in \code{\link[=kcv]{kcv()}} reaches
+\eqn{n} of about 20,000; with more, smaller folds the factor dominates.
 }
 
 \section{Trend checks}{

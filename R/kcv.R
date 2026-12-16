@@ -118,6 +118,9 @@
 #' entries for all pairs of points within \eqn{2r} (12 bytes per pair, used
 #' only if it fits in the `fastkcv.max_gb` budget), whichever needs fewer
 #' operations, and then Cholesky factorized (\eqn{m^3 / 3} operations).
+#' The hold-out sets take 4 bytes per member; if they and neither way of
+#' forming the blocks fit in the budget left after the factorization, the
+#' run stops with an error.
 #' Since \eqn{m} grows with the area of the buffer, large radii are
 #' expensive at large \eqn{n}; `targets` restricts the predictions to a
 #' sample of points, at a proportional saving. These many small matrix
@@ -313,14 +316,16 @@ run_scheme <- function(p, inp, nfold, folds, buffer, targets, return_cov) {
         call. = FALSE
       )
     }
-    check_run_memory(n, ncol(inp$y), if (is.null(targets)) n else
+    budget <- check_run_memory(n, ncol(inp$y), if (is.null(targets)) n else
       length(targets))
-    return(build_output(inp, run_buffer_prepared(p, inp$y, buffer, targets)))
+    return(build_output(inp,
+      run_buffer_prepared(p, inp$y, buffer, targets, budget = budget)))
   }
   # A missing `nfold` stays missing inside resolve_folds().
   fold <- resolve_folds(nfold, folds, n)
   cov_bytes <- if (return_cov) check_cov_memory(fold, n) else 0
-  check_run_memory(n, ncol(inp$y), n, reserved = cov_bytes)
+  check_run_memory(n, ncol(inp$y), n, reserved = cov_bytes,
+    workspace = fold_workspace(fold, n))
   res <- run_prepared(p, inp$y, fold, return_cov)
   out <- build_output(inp, res)
   # The residuals let kcv_metrics() detect reordered or subset rows.

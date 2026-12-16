@@ -462,8 +462,12 @@ Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
 //           2 radius, so Q[j, k] is computed once for all such pairs (about
 //           n - k flops each) and cached (12 bytes per pair); each block is
 //           then assembled from the cache by a merge walk per row.
-// Auto picks the cheaper by flop count, using pairs only if the cache fits
-// in `max_cache_bytes`.
+// Auto picks the cheaper by flop count among the strategies whose memory
+// fits in `max_bytes` together with the hold-out sets (4 bytes per member):
+// points needs 8 ((n - min I) m + m^2) bytes for the gathered columns and
+// Q[I, I], pairs the cache plus 16 m^2 bytes for Q[I, I] and its factor, for
+// the largest scored set. Status 6 if neither fits. The forced methods
+// (tests only) ignore the budget.
 //
 // Errors are reported for the first failing target in `targets` order. On
 // failure, `fold` is the 1-based point and `size` the size of its set.
@@ -475,7 +479,7 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
                           const arma::mat& coords, double radius,
                           const arma::uvec& targets, bool simple,
                           const arma::mat& beta, int method,
-                          double max_cache_bytes) {
+                          double max_bytes) {
   try {
     const arma::uword n = Wr.nrow();
     const arma::uword T = Y.n_cols;
@@ -497,6 +501,11 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
       std::sort(buf.begin(), buf.end());
       members.insert(members.end(), buf.begin(), buf.end());
       off[t + 1] = members.size();
+      // Stop before the sets alone outgrow the budget.
+      if (method == 0 &&
+          double(members.capacity()) * sizeof(arma::uword) > max_bytes) {
+        return fail(6, 0);
+      }
       if (t % 256 == 0) Rcpp::checkUserInterrupt();
     }
     auto set_of = [&](arma::uword t) {
@@ -511,7 +520,7 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
     // that the first failing target in order is reported.
     arma::uword first_fail = nt;
     int fail_status = 0;
-    double cost_points = 0.0;
+    double cost_points = 0.0, bytes_points = 0.0, m_max = 0.0;
     for (arma::uword t = 0; t < nt && first_fail == nt; ++t) {
       const arma::uword i = targets[t], m = off[t + 1] - off[t];
       if (m == n) {
@@ -526,9 +535,17 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
           fail_status = 4;
         }
         cost_points += double(m) * m * (n - members[off[t]]);
+        if (first_fail == nt) {
+          bytes_points = std::max(
+              bytes_points, 8.0 * m * (double(n - members[off[t]]) + m));
+          m_max = std::max(m_max, double(m));
+        }
       }
     }
     const arma::uword n_score = first_fail;
+    const double avail =
+        max_bytes - double(members.capacity()) * sizeof(arma::uword);
+    const bool points_fit = bytes_points <= avail;
 
     // Pair cache over the points that occur in some hold-out set of a
     // target that is scored with a block (|I| > 1).
@@ -558,7 +575,7 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
         // a pair that shares a hold-out set; a missing pair would still be
         // computed on the fly below.
         const double r2 = 2.0 * radius * (1.0 + 1e-12);
-        const double max_pairs = max_cache_bytes / 12.0;
+        const double max_pairs = (avail - 16.0 * m_max * m_max) / 12.0;
         // Pass 1 counts the pairs and their cost, so that the cache is
         // allocated once at its exact size (growing it by push_back could
         // briefly need twice the memory that the budget allows for).
@@ -580,7 +597,8 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
           if (method == 0 && double(n_pairs) > max_pairs) fits = false;
           if (k % 256 == 0) Rcpp::checkUserInterrupt();
         }
-        use_pairs = method == 1 || (fits && cost_pairs < cost_points);
+        use_pairs =
+            method == 1 || (fits && (cost_pairs < cost_points || !points_fit));
         if (use_pairs) {
           // Pass 2 stores the sorted partners and the entries Q[j, k].
           pidx.resize(n_pairs);
@@ -603,6 +621,7 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
         }
       }
     }
+    if (method == 0 && !use_pairs && !points_fit) return fail(6, 0);
     bool qy_ok;
     const arma::mat Qy = compute_Qy(Wt, B, S, G, F, Y, simple, beta, qy_ok);
     if (!qy_ok) return fail(2, 0);

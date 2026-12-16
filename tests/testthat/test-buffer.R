@@ -230,19 +230,23 @@ test_that("a numerically singular Q[I, I] names the point", {
   )
 })
 
-test_that("auto uses the pair cache only when it fits the memory budget", {
+test_that("buffered leave-one-out keeps its blocks within the memory budget", {
   meuse <- meuse_df()
   p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph)
   y <- p$inp$y
   expect_identical(run_buffer_prepared(p, y, 400)$method, "pairs")
-  # A budget that only just holds the factorization leaves no room.
-  withr::local_options(fastkcv.max_gb = 8 * 155^2 / 1e9 + 1e-9)
+  # Beyond the factor, points needs about 33 kB, the sets 10 to 20 kB and
+  # the cache with its blocks about 52 kB.
+  withr::local_options(fastkcv.max_gb = (8 * 155^2 + 55e3) / 1e9)
   auto <- run_buffer_prepared(p, y, 400)
   expect_identical(auto$method, "points")
   # Forcing the cache ignores the budget (internal, for testing).
   forced <- run_buffer_prepared(p, y, 400, method = "pairs")
   expect_identical(forced$method, "pairs")
   expect_pred_var(forced, auto)
+  withr::local_options(fastkcv.max_gb = (8 * 155^2 + 30e3) / 1e9)
+  expect_error(kcv_run(p, buffer = 400),
+    "forming the blocks Q\\[I, I\\].*Use `targets` or a smaller `buffer`")
 })
 
 test_that("targets returns the target rows of the full run", {

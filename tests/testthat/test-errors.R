@@ -258,6 +258,12 @@ test_that("inputs above the memory budget are rejected before allocation", {
   withr::local_options(fastkcv.max_gb = 3e-4)
   meuse <- meuse_df()
   expect_no_error(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph))
+  # Two folds of 78 and 77 points need 194,688 bytes beyond the factor.
+  expect_error(
+    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph,
+      nfold = rep_len(1:2, 155)),
+    "forming the blocks Q\\[I, I\\].*Use more, smaller folds"
+  )
   C <- covariance_matrix(m_nugsph, meuse_xy())
   expect_error(
     kcv_engine(C, matrix(1, 155, 1), log(meuse$zinc), seq_len(155)),
