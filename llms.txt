@@ -169,7 +169,7 @@ Cross-validate a model for many nugget values from one
 eigendecomposition.
 
 - [`kcv_nugget_path()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget_path.md)
-  : Leave-one-out cross-validation along a path of nugget values
+  : Cross-validation along a path of nugget values
 
 ## Precomputed covariance matrix
 

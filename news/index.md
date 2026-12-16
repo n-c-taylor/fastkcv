@@ -4,8 +4,9 @@
 
 - New
   [`kcv_nugget_path()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget_path.md)
-  cross-validates a variogram model by leave-one-out for many nugget
-  values from one eigendecomposition and returns the
+  cross-validates a variogram model by leave-one-out, k-fold or buffered
+  leave-one-out for many nugget values from one eigendecomposition and
+  returns the
   [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
   of each value.
 
