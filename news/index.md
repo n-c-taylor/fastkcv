@@ -1,5 +1,14 @@
 # Changelog
 
+## fastkcv (development version)
+
+- New
+  [`kcv_nugget_path()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget_path.md)
+  cross-validates a variogram model by leave-one-out for many nugget
+  values from one eigendecomposition and returns the
+  [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
+  of each value.
+
 ## fastkcv 0.8.1
 
 - `kcv_metrics(by_fold = TRUE)` now errors when the rows of an output

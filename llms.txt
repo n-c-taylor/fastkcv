@@ -163,6 +163,14 @@ without a new factorization.
   [`scale_vgm()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
   : Rescale the sill of a prepared model
 
+## Variogram tuning
+
+Cross-validate a model for many nugget values from one
+eigendecomposition.
+
+- [`kcv_nugget_path()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget_path.md)
+  : Leave-one-out cross-validation along a path of nugget values
+
 ## Precomputed covariance matrix
 
 The same computation from any covariance matrix.

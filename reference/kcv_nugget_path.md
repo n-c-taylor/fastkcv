@@ -1,0 +1,123 @@
+# Leave-one-out cross-validation along a path of nugget values
+
+Cross-validates a variogram model by leave-one-out for each of several
+nugget values, from one eigendecomposition instead of one factorization
+per value.
+
+## Usage
+
+``` r
+kcv_nugget_path(formula, locations, data, model, nugget, beta = NULL)
+```
+
+## Arguments
+
+- formula:
+
+  As in
+  [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md), with
+  a single response.
+
+- locations:
+
+  A formula giving the coordinates (e.g. `~x + y`) when `data` is a
+  data.frame, or an `sf` object or `sp` `Spatial*DataFrame` holding both
+  the locations and the variables (then `data` is not used). Coordinates
+  must be projected (planar, in the units of the variogram range): `sf`
+  and `sp` objects with a geographic CRS are refused, while data.frame
+  coordinates and objects without a CRS are used as given.
+
+- data:
+
+  A data.frame, when `locations` is a formula.
+
+- model:
+
+  A `gstat` variogram model
+  ([`gstat::vgm()`](https://r-spatial.github.io/gstat/reference/vgm.html))
+  with at least one non-nugget component of positive partial sill and at
+  most one `Nug` component, whose partial sill is replaced by the path.
+
+- nugget:
+
+  The nugget values, as ratios to the structured sill: a numeric vector
+  of finite values.
+
+- beta:
+
+  Optional trend coefficients; if given, simple kriging with this known
+  trend is used. A vector of length p (the number of trend coefficients)
+  is shared by all responses; with several responses, a p x T matrix
+  gives one column of coefficients per response.
+
+## Value
+
+A data.frame with one row per value of `nugget`: column `nugget`, the
+columns of
+[`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md),
+`sill_scale` and `rcond`. `sill_scale` is the `msdr`: multiplying every
+partial sill by it
+([`scale_vgm()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md))
+makes the `msdr` 1 without changing the residuals. Attribute `"best"` is
+the value of `nugget` with the lowest `rmse`.
+
+## Details
+
+The nugget values are ratios \\\eta\\ to the structured sill
+\\\sigma^2\\, the sum of the partial sills of the non-nugget components
+of `model`. Value \\\eta\\ stands for `model` with a `Nug` component of
+partial sill \\\eta \sigma^2\\, replacing the nugget of `model` or added
+to it; the other components (ranges, anisotropy, nesting) are kept. Its
+row equals
+[`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
+of the leave-one-out
+[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) with
+that model.
+
+With \\S\\ the covariance matrix of the non-nugget components, the
+covariance matrix of value \\\eta\\ is \\C = S + \eta \sigma^2 I\\. One
+eigendecomposition \\S = V \Lambda V'\\ (LAPACK `dsyevd`) gives \\C^{-1}
+= V (\Lambda + \eta \sigma^2 I)^{-1} V'\\ for every value, and with it
+the leave-one-out residuals and variances in \\O(n^2 p)\\ operations per
+value (\\p\\ trend coefficients). The eigendecomposition costs several
+times the factorization of
+[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md). It
+needs three \\n \times n\\ matrices (\\24 n^2\\ bytes), checked against
+the `fastkcv.max_gb` budget (see
+[`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)).
+
+Column `rcond` is the exact reciprocal condition number of \\C\\ in the
+2-norm, \\(\lambda\_{min} + \eta \sigma^2) / (\lambda\_{max} + \eta
+\sigma^2)\\; below `getOption("fastkcv.rcond_warn", 1e-13)` a warning is
+given, as in
+[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md). A
+value for which \\C\\ is not positive definite (a negative value, or a
+very smooth model without a nugget) gets `rcond` 0 and `NA` metrics, as
+does a value whose kriging system is numerically singular, so that one
+bad value does not stop the path.
+
+## See also
+
+[`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
+for the columns;
+[`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
+for the sill.
+
+## Examples
+
+``` r
+data(meuse, package = "sp")
+v <- gstat::vgm(0.59, "Sph", 897)
+path <- kcv_nugget_path(log(zinc) ~ 1, ~ x + y, meuse, model = v,
+  nugget = c(0, 0.05, 0.1, 0.2, 0.5, 1))
+path[c("nugget", "rmse", "msdr", "rcond")]
+#>   nugget      rmse      msdr       rcond
+#> 1   0.00 0.3893572 1.3325466 0.003225647
+#> 2   0.05 0.3901655 0.9620262 0.006369817
+#> 3   0.10 0.3925434 0.7760098 0.009494214
+#> 4   0.20 0.3982073 0.5785251 0.015684429
+#> 5   0.50 0.4142469 0.3536889 0.033799387
+#> 6   1.00 0.4356697 0.2318307 0.062553387
+attr(path, "best")
+#> [1] 0
+```
