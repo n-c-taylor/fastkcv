@@ -2,7 +2,7 @@ test_that("simple kriging with a known trend matches krige.cv", {
   meuse <- meuse_df()
   m <- oracle_models()$NugSph
   expect_cv_equal(
-    kcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m, beta = c(6.9, -2.2)),
+    fastkcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m, beta = c(6.9, -2.2)),
     krige_cv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m,
       beta = c(6.9, -2.2))
   )
@@ -18,7 +18,7 @@ test_that("simple kriging with known beta matches krige.cv", {
   for (cs in cases) {
     for (m in oracle_models()) {
       expect_cv_equal(
-        kcv(cs$f, ~ x + y, meuse, model = m, beta = cs$beta),
+        fastkcv(cs$f, ~ x + y, meuse, model = m, beta = cs$beta),
         krige_cv(cs$f, ~ x + y, meuse, model = m, beta = cs$beta)
       )
     }
@@ -26,7 +26,7 @@ test_that("simple kriging with known beta matches krige.cv", {
   fv <- rep(1:6, length.out = nrow(meuse))
   m <- oracle_models()$NugSph
   expect_cv_equal(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m, beta = 5.9, nfold = fv),
+    fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m, beta = 5.9, nfold = fv),
     krige_cv(log(zinc) ~ 1, ~ x + y, meuse, model = m, beta = 5.9, nfold = fv)
   )
 })

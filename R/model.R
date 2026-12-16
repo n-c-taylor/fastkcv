@@ -96,7 +96,7 @@ validate_model <- function(model) {
 #' C++ (`src/covariance.cpp`) with gstat's model parameterizations. The nugget
 #' contributes only where the lag vector is exactly zero. Each component keeps
 #' its own 2D geometric anisotropy. The result is exactly symmetric. Used by
-#' the tests and benchmarks; kcv() builds the matrix in place.
+#' the tests and benchmarks; fastkcv() builds the matrix in place.
 #'
 #' @param model A `variogramModel`.
 #' @param coords n x 2 coordinate matrix.

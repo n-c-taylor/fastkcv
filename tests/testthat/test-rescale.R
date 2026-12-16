@@ -13,7 +13,7 @@ rescale_cases <- function() {
   )
 }
 
-# Arguments of kcv() and kcv_run(); several responses use "blocks" only.
+# Arguments of fastkcv() and kcv_run(); several responses use "blocks" only.
 rescale_schemes <- function(meuse) {
   list(
     LOO = list(),
@@ -32,7 +32,7 @@ prepare_case <- function(cs, meuse, model, multi = FALSE) {
 
 kcv_case <- function(cs, meuse, model, scheme, multi = FALSE) {
   f <- if (multi) multi_formula(cs$f) else cs$f
-  do.call(kcv, c(
+  do.call(fastkcv, c(
     list(f, ~ x + y, meuse, model = model, beta = cs$beta), scheme
   ))
 }
@@ -69,7 +69,7 @@ test_that("kcv_rescale() scales every stored matrix as derived", {
   }
 })
 
-test_that("a rescaled prepared object matches kcv() with the scaled model", {
+test_that("a rescaled prepared object matches fastkcv() with the scaled model", {
   meuse <- meuse_df()
   v <- rescale_model()
   s <- 2.7
@@ -142,10 +142,10 @@ test_that("kcv_rescale() of an engine object matches the scaled matrix", {
   y <- cbind(log(meuse$zinc), log(meuse$copper))
   folds <- rep(1:7, length.out = nrow(meuse))
   for (beta in list(NULL, c(6.9, -2.2))) {
-    p <- kcv_engine_prepare(C, F, beta)
+    p <- kcv_cov_prepare(C, F, beta)
     for (s in c(2.7, 4)) {
       a <- kcv_rescale(p, s)
-      b <- kcv_engine_prepare(s * C, F, beta)
+      b <- kcv_cov_prepare(s * C, F, beta)
       lab <- paste(if (is.null(beta)) "OK/UK" else "SK", "s =", s)
       if (s == 4) {
         expect_identical(a, b, label = lab)
@@ -165,10 +165,11 @@ test_that("kcv_rescale() of an engine object matches the scaled matrix", {
         }
       }
       for (fv in list(seq_len(nrow(meuse)), folds)) {
-        ra <- kcv_engine_run(a, y, fv)
-        rb <- kcv_engine_run(b, y, fv)
-        expect_close(ra$pred, rb$pred, 1e-14, label = paste(lab, "pred"))
-        expect_close(ra$var / rb$var, rep(1, length(rb$var)), 1e-14,
+        ra <- kcv_run(a, folds = fv, y = y)
+        rb <- kcv_run(b, folds = fv, y = y)
+        expect_close(ra$var1.pred, rb$var1.pred, 1e-14,
+          label = paste(lab, "pred"))
+        expect_close(ra$var1.var / rb$var1.var, rep(1, nrow(rb)), 1e-14,
           label = paste(lab, "var relative")
         )
       }

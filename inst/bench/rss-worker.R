@@ -6,10 +6,10 @@
 #
 # Configs (all start by loading the packages and the cached data set):
 #   base            nothing more (baseline for the data-based configs)
-#   kcv             kcv() leave-one-out
+#   kcv             fastkcv() leave-one-out
 #   prepare         kcv_prepare() only
 #   engine_base     also builds the covariance matrix C (baseline for engine)
-#   engine          C, then kcv_engine() leave-one-out
+#   engine          C, then kcv_cov() leave-one-out
 #   engine_r        the pure-R pipeline (variogramLine covariance and
 #                   kcv_engine_r), leave-one-out
 #   krige.cv5       gstat::krige.cv(nfold = 5)
@@ -27,14 +27,14 @@ d <- sim_data(n)
 model <- sim_model()
 out$time <- switch(config,
   base = 0,
-  kcv = system.time(kcv(z ~ 1, ~ x + y, d, model = model))[["elapsed"]],
+  kcv = system.time(fastkcv(z ~ 1, ~ x + y, d, model = model))[["elapsed"]],
   prepare = system.time(kcv_prepare(z ~ 1, ~ x + y, d,
     model = model))[["elapsed"]],
   engine_base = ,
   engine = {
     C <- fastkcv:::covariance_matrix(model, as.matrix(d[, c("x", "y")]))
     if (config == "engine") {
-      system.time(kcv_engine(C, matrix(1, n, 1), d$z,
+      system.time(kcv_cov(C, matrix(1, n, 1), d$z,
         seq_len(n)))[["elapsed"]]
     } else {
       0

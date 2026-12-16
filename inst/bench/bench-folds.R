@@ -12,7 +12,7 @@
 #
 # fastkcv is timed in its two stages: kcv_prepare() once per data set
 # (covariance and factorization, independent of the folds) and kcv_run()
-# per fold scheme; kcv_s = prepare_s + run_s is the cost of one kcv() call.
+# per fold scheme; kcv_s = prepare_s + run_s is the cost of one fastkcv() call.
 # The competitors are timed end to end. A competitor is skipped when the
 # time predicted from its previous (smaller) n exceeds `cap` seconds; the
 # row then records status "skipped" and the predicted time.

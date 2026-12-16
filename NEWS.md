@@ -1,6 +1,16 @@
 # fastkcv (development version)
 
-* New `kcv_nugget_path()` cross-validates a variogram model by
+* Clearer names: `kcv()` is now `fastkcv()` (spmodel also exports a
+  `kcv()`), `kcv_engine()` is now `kcv_cov()` and `kcv_engine_prepare()`
+  is now `kcv_cov_prepare()`. `kcv_cov()` returns the data.frame of
+  `fastkcv()` (without coordinates), and `kcv_run(prepared, y = )` runs
+  objects from `kcv_cov_prepare()`, replacing `kcv_engine_run()`. The old
+  names are removed.
+* The memory check of `kcv_cov()` (and of `kcv_run()` with a
+  `kcv_cov_prepare()` object) now counts the user's covariance matrix
+  when forming the folds, so very large folds stop with an error up front
+  instead of exceeding the `fastkcv.max_gb` budget.
+* New `kcv_nugget()` cross-validates a variogram model by
   leave-one-out, k-fold or buffered leave-one-out for many nugget values
   from one eigendecomposition and returns the `kcv_metrics()` of each
   value.

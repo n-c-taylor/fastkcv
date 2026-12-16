@@ -12,9 +12,10 @@ kcv_metrics(
 )
 }
 \arguments{
-\item{x}{Output of \code{\link[=kcv]{kcv()}} or \code{\link[=kcv_run]{kcv_run()}}: a data.frame, an \code{sf} object or
-an \code{sp} \code{SpatialPointsDataFrame}, with columns \code{observed}, \code{residual}
-and \code{var1.var} (and \code{fold} when \code{by_fold = TRUE}).}
+\item{x}{Output of \code{\link[=fastkcv]{fastkcv()}}, \code{\link[=kcv_run]{kcv_run()}} or \code{\link[=kcv_cov]{kcv_cov()}}: a
+data.frame, an \code{sf} object or an \code{sp} \code{SpatialPointsDataFrame}, with
+columns \code{observed}, \code{residual} and \code{var1.var} (and \code{fold} when
+\code{by_fold = TRUE}).}
 
 \item{by_fold}{If \code{TRUE}, one row per fold (in \code{sort(unique(fold))} order)
 instead of one overall row.}
@@ -37,7 +38,7 @@ level, \code{msdr}, \code{crps}, \code{log_score} and \code{cor2}, preceded by \
 \code{chi2_p}.
 }
 \description{
-Summarizes the output of \code{\link[=kcv]{kcv()}} or \code{\link[=kcv_run]{kcv_run()}} (or of
+Summarizes the output of \code{\link[=fastkcv]{fastkcv()}}, \code{\link[=kcv_run]{kcv_run()}} or \code{\link[=kcv_cov]{kcv_cov()}} (or of
 \code{\link[gstat:krige.cv]{gstat::krige.cv()}}, which has the same columns), overall or per fold.
 }
 \details{
@@ -86,7 +87,7 @@ The z-scores are recomputed from the \code{residual} and \code{var1.var} columns
 the predicted values as \code{observed - residual}.
 
 With \code{by_fold = TRUE} and the attribute \code{cv_cov} of \code{return_cov = TRUE}
-(\code{\link[=kcv]{kcv()}}, \code{\link[=kcv_run]{kcv_run()}}), two more columns test each fold as a whole:
+(\code{\link[=fastkcv]{fastkcv()}}, \code{\link[=kcv_run]{kcv_run()}}), two more columns test each fold as a whole:
 \itemize{
 \item \code{chi2}: \eqn{e_I' V_I^{-1} e_I}, with \eqn{e_I} the residuals of fold
 \eqn{I} and \eqn{V_I} their covariance matrix from \code{cv_cov}. Under the
@@ -109,10 +110,10 @@ several responses the columns are given per response, and not when
 \examples{
 data(meuse, package = "sp")
 v <- gstat::vgm(0.59, "Sph", 897, 0.05)
-cv <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
+cv <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
 kcv_metrics(cv)
 
-cv5 <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
+cv5 <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
   folds = fold_blocks(~ x + y, meuse, blocks = 2))
 kcv_metrics(cv5, by_fold = TRUE)
 }
@@ -123,6 +124,6 @@ Statistical Association}, 102(477), 359--378.
 \doi{10.1198/016214506000001437}
 }
 \seealso{
-\code{\link[=kcv]{kcv()}}, \code{\link[=fold_blocks]{fold_blocks()}} and the other fold builders;
+\code{\link[=fastkcv]{fastkcv()}}, \code{\link[=fold_blocks]{fold_blocks()}} and the other fold builders;
 \code{\link[=kcv_rescale]{kcv_rescale()}} to calibrate the sill with \code{msdr}.
 }

@@ -128,9 +128,9 @@ test_that("by_fold gives one row per fold equal to the subset metrics", {
 test_that("kcv_metrics() works on data.frame, sf and sp output", {
   v <- m_nugsph
   folds <- rep(1:5, length.out = 155)
-  a <- kcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = v, folds = folds)
-  b <- kcv(log(zinc) ~ 1, meuse_sf(), model = v, folds = folds)
-  s <- kcv(log(zinc) ~ 1, meuse_sp(), model = v, folds = folds)
+  a <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = v, folds = folds)
+  b <- fastkcv(log(zinc) ~ 1, meuse_sf(), model = v, folds = folds)
+  s <- fastkcv(log(zinc) ~ 1, meuse_sp(), model = v, folds = folds)
   ma <- kcv_metrics(a)
   expect_equal(ma$rmse, sqrt(mean(a$residual^2)), tolerance = tol)
   expect_equal(ma$mean_z, mean(a$zscore), tolerance = tol)
@@ -141,14 +141,14 @@ test_that("kcv_metrics() works on data.frame, sf and sp output", {
     tolerance = tol
   )
   # Buffered output has one fold per point.
-  bu <- kcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = v, buffer = 200)
+  bu <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = v, buffer = 200)
   expect_identical(nrow(kcv_metrics(bu, by_fold = TRUE)), 155L)
 })
 
 test_that("chi2 uses the fold covariance matrices of return_cov", {
   folds <- rep(1:5, length.out = 155)
   f <- cbind(log(zinc), log(copper)) ~ 1
-  a <- kcv(f, ~ x + y, meuse_df(), model = m_nugsph, folds = folds,
+  a <- fastkcv(f, ~ x + y, meuse_df(), model = m_nugsph, folds = folds,
     return_cov = TRUE)
   m <- kcv_metrics(a, by_fold = TRUE)
   V <- attr(a, "cv_cov")
@@ -159,7 +159,7 @@ test_that("chi2 uses the fold covariance matrices of return_cov", {
     expect_equal(m$chi2_p[5 + k], stats::pchisq(chi2, 31, lower.tail = FALSE),
       tolerance = 1e-10)
   }
-  b <- kcv(f, meuse_sf(), model = m_nugsph, folds = folds, return_cov = TRUE)
+  b <- fastkcv(f, meuse_sf(), model = m_nugsph, folds = folds, return_cov = TRUE)
   expect_equal(kcv_metrics(b, by_fold = TRUE), m, tolerance = tol)
   # Absent overall, for pooled responses and without cv_cov.
   expect_false("chi2" %in% names(kcv_metrics(a)))
@@ -175,7 +175,7 @@ test_that("chi2 uses the fold covariance matrices of return_cov", {
 
 test_that("kcv_metrics() rejects invalid input", {
   x <- metrics_example()
-  expect_error(kcv_metrics(as.matrix(x)), "output of kcv")
+  expect_error(kcv_metrics(as.matrix(x)), "output of fastkcv")
   expect_error(kcv_metrics(x[, -4]), "lacks column\\(s\\) `residual`")
   expect_error(kcv_metrics(x[, -6], by_fold = TRUE), "`fold`")
   expect_no_error(kcv_metrics(x[, -6]))

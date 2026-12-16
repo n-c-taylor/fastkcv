@@ -10,7 +10,7 @@
 # triangular solve with all right-hand sides (the covariances with the
 # fold, the trend columns and the responses) at once. About
 # (n - m)^3 / 3 operations per fold of size m, so it beats the single
-# factorization of kcv() when there are only a few large folds.
+# factorization of fastkcv() when there are only a few large folds.
 kcv_refit_chol <- function(C, F, y, folds, beta = NULL) {
   y <- as.matrix(y)
   F <- as.matrix(F)
@@ -47,12 +47,21 @@ kcv_refit_chol <- function(C, F, y, folds, beta = NULL) {
   list(pred = pred, var = var, folds = folds)
 }
 
+# kcv_cov() output in the form of the R oracles below: pred (n x T), var
+# and folds.
+cov_cv <- function(C, F, y, folds, beta = NULL) {
+  out <- kcv_cov(C, F, y, folds = folds, beta = beta)
+  n <- NROW(y)
+  list(pred = matrix(out$var1.pred, n), var = out$var1.var[seq_len(n)],
+    folds = out$fold[seq_len(n)])
+}
+
 # Exact kriging cross-validation in pure R (internal oracle)
 #
-# The same algebra as kcv_engine(), written with base R matrix functions
+# The same algebra as kcv_cov(), written with base R matrix functions
 # and an explicit Q. Used to test the C++ engine.
 #
-# Arguments as in kcv_engine().
+# Arguments as in kcv_cov().
 kcv_engine_r <- function(C, F, y, folds, beta = NULL) {
   args <- check_engine_args(C, F, y, folds, beta)
   y <- args$y
@@ -123,7 +132,7 @@ check_buffer_set_r <- function(F, I, i, radius, simple) {
 # `kcv_engine_r()` does; `kcv_buffer_reference()` refits kriging on the
 # remaining data as `kcv_reference()` does. Used to test the C++ engine.
 #
-# Arguments as in kcv_engine().
+# Arguments as in kcv_cov().
 # `sets`: List of hold-out index sets, e.g. from `buffer_sets_r()`.
 # `radius`: Used only in error messages.
 kcv_buffer_r <- function(C, F, y, sets, beta = NULL, radius = NA) {
@@ -196,9 +205,9 @@ krige_subset_r <- function(C, F, y, r, I, beta) {
 # Naive kriging cross-validation (internal oracle)
 #
 # Refits simple or universal kriging on the data outside each fold with
-# textbook formulas and `solve()`. Slow, used only to test [kcv_engine()].
+# textbook formulas and `solve()`. Slow, used only to test [kcv_cov()].
 #
-# Arguments as in kcv_engine().
+# Arguments as in kcv_cov().
 kcv_reference <- function(C, F, y, folds, beta = NULL) {
   args <- check_engine_args(C, F, y, folds, beta)
   y <- args$y

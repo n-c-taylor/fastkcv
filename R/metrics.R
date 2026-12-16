@@ -1,6 +1,6 @@
 #' Summary statistics of a cross-validation
 #'
-#' Summarizes the output of [kcv()] or [kcv_run()] (or of
+#' Summarizes the output of [fastkcv()], [kcv_run()] or [kcv_cov()] (or of
 #' [gstat::krige.cv()], which has the same columns), overall or per fold.
 #'
 #' With residuals \eqn{e_i} (observed minus predicted), kriging variances
@@ -47,7 +47,7 @@
 #' the predicted values as `observed - residual`.
 #'
 #' With `by_fold = TRUE` and the attribute `cv_cov` of `return_cov = TRUE`
-#' ([kcv()], [kcv_run()]), two more columns test each fold as a whole:
+#' ([fastkcv()], [kcv_run()]), two more columns test each fold as a whole:
 #'
 #' * `chi2`: \eqn{e_I' V_I^{-1} e_I}, with \eqn{e_I} the residuals of fold
 #'   \eqn{I} and \eqn{V_I} their covariance matrix from `cv_cov`. Under the
@@ -71,9 +71,10 @@
 #'   Statistical Association*, 102(477), 359--378.
 #'   \doi{10.1198/016214506000001437}
 #'
-#' @param x Output of [kcv()] or [kcv_run()]: a data.frame, an `sf` object or
-#'   an `sp` `SpatialPointsDataFrame`, with columns `observed`, `residual`
-#'   and `var1.var` (and `fold` when `by_fold = TRUE`).
+#' @param x Output of [fastkcv()], [kcv_run()] or [kcv_cov()]: a
+#'   data.frame, an `sf` object or an `sp` `SpatialPointsDataFrame`, with
+#'   columns `observed`, `residual` and `var1.var` (and `fold` when
+#'   `by_fold = TRUE`).
 #' @param by_fold If `TRUE`, one row per fold (in `sort(unique(fold))` order)
 #'   instead of one overall row.
 #' @param level Nominal coverage levels of the prediction intervals, in
@@ -89,16 +90,16 @@
 #'   `by_fold = TRUE`, and by `response` for several responses. With
 #'   `by_fold = TRUE` and the attribute `cv_cov`, followed by `chi2` and
 #'   `chi2_p`.
-#' @seealso [kcv()], [fold_blocks()] and the other fold builders;
+#' @seealso [fastkcv()], [fold_blocks()] and the other fold builders;
 #'   [kcv_rescale()] to calibrate the sill with `msdr`.
 #' @export
 #' @examples
 #' data(meuse, package = "sp")
 #' v <- gstat::vgm(0.59, "Sph", 897, 0.05)
-#' cv <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
+#' cv <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
 #' kcv_metrics(cv)
 #'
-#' cv5 <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
+#' cv5 <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
 #'   folds = fold_blocks(~ x + y, meuse, blocks = 2))
 #' kcv_metrics(cv5, by_fold = TRUE)
 kcv_metrics <- function(x, by_fold = FALSE,
@@ -115,8 +116,8 @@ kcv_metrics <- function(x, by_fold = FALSE,
     x <- x@data
   }
   if (!is.data.frame(x)) {
-    stop("`x` must be the output of kcv() or kcv_run(): a data.frame, sf or ",
-      "sp object.",
+    stop("`x` must be the output of fastkcv(), kcv_run() or kcv_cov(): a ",
+      "data.frame, sf or sp object.",
       call. = FALSE
     )
   }
@@ -138,7 +139,7 @@ kcv_metrics <- function(x, by_fold = FALSE,
   missing_cols <- setdiff(need, names(x))
   if (length(missing_cols) > 0) {
     stop("`x` lacks column(s) ", paste0("`", missing_cols, "`", collapse = ", "),
-      "; it should be the output of kcv() or kcv_run().",
+      "; it should be the output of fastkcv(), kcv_run() or kcv_cov().",
       call. = FALSE
     )
   }
@@ -154,8 +155,8 @@ kcv_metrics <- function(x, by_fold = FALSE,
   # Pooled responses have T m residuals per fold against one m x m matrix.
   if (!by_fold || (multi && !by_response)) cv_cov <- NULL
   if (!is.null(cv_cov) && !identical(e, attr(cv_cov, "residual"))) {
-    stop("Rows of `x` were reordered or subset since kcv(); compute the ",
-      "metrics on the unmodified output.",
+    stop("Rows of `x` were reordered or subset after cross-validation; ",
+      "compute the metrics on the unmodified output.",
       call. = FALSE
     )
   }

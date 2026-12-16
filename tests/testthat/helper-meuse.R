@@ -74,7 +74,7 @@ expect_oracle <- function(a, b, tolerance = tol, label = "values") {
   expect_close(a, b, tolerance = tolerance, label = label)
 }
 
-# Predictions and variances: `a` is a kcv() output (rows `rows`) or a list
+# Predictions and variances: `a` is a fastkcv() output (rows `rows`) or a list
 # with `pred` and `var`; `b` is a list with `pred` and `var`.
 expect_pred_var <- function(a, b, rows = TRUE, tolerance = tol) {
   if (is.data.frame(a)) {

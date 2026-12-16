@@ -9,7 +9,7 @@
 #' of `model`. Value \eqn{\eta} stands for `model` with a `Nug` component of
 #' partial sill \eqn{\eta \sigma^2}, replacing the nugget of `model` or added
 #' to it; the other components (ranges, anisotropy, nesting) are kept. Its
-#' row equals [kcv_metrics()] of [kcv()] with that model and the same
+#' row equals [kcv_metrics()] of [fastkcv()] with that model and the same
 #' `nfold`, `folds`, `buffer` and `targets`.
 #'
 #' With \eqn{S} the covariance matrix of the non-nugget components, the
@@ -21,9 +21,9 @@
 #' hold-out set of \eqn{m} observations adds \eqn{O(m^2 n)} operations per
 #' value, so for k-fold and buffered leave-one-out the path saves the
 #' factorization of each value but not the work on the hold-out sets. The
-#' eigendecomposition costs several times the factorization of [kcv()]. It
+#' eigendecomposition costs several times the factorization of [fastkcv()]. It
 #' needs three \eqn{n \times n} matrices (\eqn{24 n^2} bytes), checked
-#' against the `fastkcv.max_gb` budget (see [kcv_engine()]); the budget left
+#' against the `fastkcv.max_gb` budget (see [kcv_cov()]); the budget left
 #' after one of them must also hold the hold-out set with the most
 #' observations, about \eqn{8 \max(n m + m^2, 4 m^2)} bytes, and with
 #' `buffer` the hold-out sets (4 bytes per member).
@@ -31,13 +31,13 @@
 #' Column `rcond` is the exact reciprocal condition number of \eqn{C} in
 #' the 2-norm, \eqn{(\lambda_{min} + \eta \sigma^2) / (\lambda_{max} + \eta
 #' \sigma^2)}; below `getOption("fastkcv.rcond_warn", 1e-13)` a warning is
-#' given, as in [kcv()]. A value for which \eqn{C} is not positive definite
+#' given, as in [fastkcv()]. A value for which \eqn{C} is not positive definite
 #' (a negative value, or a very smooth model without a nugget) gets `rcond`
 #' 0 and `NA` metrics, as does a value whose kriging system is numerically
 #' singular, so that one bad value does not stop the path.
 #'
-#' @inheritParams kcv
-#' @param formula As in [kcv()], with a single response.
+#' @inheritParams fastkcv
+#' @param formula As in [fastkcv()], with a single response.
 #' @param model A `gstat` variogram model ([gstat::vgm()]) with at least one
 #'   non-nugget component of positive partial sill and at most one `Nug`
 #'   component, whose partial sill is replaced by the path.
@@ -54,15 +54,15 @@
 #' @examples
 #' data(meuse, package = "sp")
 #' v <- gstat::vgm(0.59, "Sph", 897)
-#' path <- kcv_nugget_path(log(zinc) ~ 1, ~ x + y, meuse, model = v,
+#' path <- kcv_nugget(log(zinc) ~ 1, ~ x + y, meuse, model = v,
 #'   nugget = c(0, 0.05, 0.1, 0.2, 0.5, 1))
 #' path[c("nugget", "rmse", "msdr", "rcond")]
 #' attr(path, "best")
 #'
 #' # Buffered leave-one-out: neighbors within 300 m are held out too.
-#' kcv_nugget_path(log(zinc) ~ 1, ~ x + y, meuse, model = v,
+#' kcv_nugget(log(zinc) ~ 1, ~ x + y, meuse, model = v,
 #'   nugget = c(0.05, 0.2, 0.5), buffer = 300)[c("nugget", "rmse")]
-kcv_nugget_path <- function(formula, locations, data, model, nugget, nfold,
+kcv_nugget <- function(formula, locations, data, model, nugget, nfold,
                             folds = NULL, beta = NULL, buffer = NULL,
                             targets = NULL) {
   inp <- kcv_inputs(formula, locations, data, model, beta)
@@ -75,7 +75,7 @@ kcv_nugget_path <- function(formula, locations, data, model, nugget, nfold,
     )
   }
   if (ncol(inp$y) > 1) {
-    stop("kcv_nugget_path() takes a single response.", call. = FALSE)
+    stop("kcv_nugget() takes a single response.", call. = FALSE)
   }
   is_nug <- model$model == "Nug"
   sill <- sum(model$psill[!is_nug])

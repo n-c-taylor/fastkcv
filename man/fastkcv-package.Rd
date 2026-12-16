@@ -2,7 +2,6 @@
 % Please edit documentation in R/fastkcv-package.R
 \docType{package}
 \name{fastkcv-package}
-\alias{fastkcv}
 \alias{fastkcv-package}
 \title{fastkcv: Fast Exact Cross-Validation for Global Kriging}
 \description{

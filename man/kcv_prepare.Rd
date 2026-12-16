@@ -42,12 +42,13 @@ geometric anisotropy.}
 
 \item{beta}{Optional, for a \code{prepared} object made for simple kriging
 (with \code{beta}): new trend coefficients, a vector of length p or a p x T
-matrix as in \code{\link[=kcv]{kcv()}}. The factorization of simple kriging does not
+matrix as in \code{\link[=fastkcv]{fastkcv()}}. The factorization of simple kriging does not
 depend on them.}
 
-\item{...}{As in \code{\link[=kcv]{kcv()}}.}
+\item{...}{As in \code{\link[=fastkcv]{fastkcv()}}.}
 
-\item{prepared}{A \code{kcv_prepared} object from \code{kcv_prepare()}.}
+\item{prepared}{A \code{kcv_prepared} object from \code{kcv_prepare()} or
+\code{\link[=kcv_cov_prepare]{kcv_cov_prepare()}}.}
 
 \item{nfold}{As in \code{\link[gstat:krige.cv]{gstat::krige.cv()}}: missing or \code{nrow(data)} for
 leave-one-out; a single integer \code{k < n} for random k-fold assignment
@@ -69,8 +70,9 @@ still formed from all observations. Useful to estimate buffered
 leave-one-out statistics from a sample of points when the radius is
 large. By default every observation is predicted.}
 
-\item{y}{Optional new responses, replacing those of the data given to
-\code{kcv_prepare()}: a numeric vector of length n (output as from a single
+\item{y}{New responses, replacing those of the data given to
+\code{kcv_prepare()} (required for an object from \code{\link[=kcv_cov_prepare]{kcv_cov_prepare()}}, which
+holds none): a numeric vector of length n (output as from a single
 response) or an n x T matrix (T responses, output with a \code{response}
 column), with rows in the order of that data. The locations, trend
 covariates and model are those of \code{prepared}. Missing or non-finite
@@ -78,7 +80,7 @@ values are an error.}
 
 \item{return_cov}{If \code{TRUE}, also return the covariance matrix of the
 cross-validation residuals within each fold, \eqn{Q_{II}^{-1}} (see
-\code{\link[=kcv_engine]{kcv_engine()}}), as attribute \code{cv_cov}: a list with one
+\code{\link[=kcv_cov]{kcv_cov()}}), as attribute \code{cv_cov}: a list with one
 \eqn{m \times m} matrix per fold, in the order of the sorted fold
 identifiers and named by them, with rows and columns in increasing row
 order of the fold's observations. Its diagonal is \code{var1.var}. The
@@ -89,14 +91,15 @@ with \code{buffer}.}
 }
 \value{
 \code{kcv_prepare()}: a \code{kcv_prepared} object. \code{kcv_run()}: the same
-output as \code{\link[=kcv]{kcv()}}.
+output as \code{\link[=fastkcv]{fastkcv()}} (as \code{\link[=kcv_cov]{kcv_cov()}}, without coordinates, for an
+object from \code{\link[=kcv_cov_prepare]{kcv_cov_prepare()}}).
 }
 \description{
-\code{kcv_prepare()} does the expensive part of \code{\link[=kcv]{kcv()}} (building and
+\code{kcv_prepare()} does the expensive part of \code{\link[=fastkcv]{fastkcv()}} (building and
 factorizing the covariance matrix, which depends only on the locations,
 the variogram model and the trend) and returns it as an object.
 \code{kcv_run()} then computes the cross-validation for one fold scheme from
-it, at a fraction of the cost. \code{kcv(...)} is equivalent to
+it, at a fraction of the cost. \code{fastkcv(...)} is equivalent to
 \code{kcv_run(kcv_prepare(...), ...)}.
 }
 \details{
@@ -106,7 +109,7 @@ and can be saved with \code{\link[=saveRDS]{saveRDS()}}.
 \code{kcv_run(prepared, y = )} cross-validates new responses at the same
 locations, with the trend matrix and model stored in \code{prepared}, without
 another factorization: for example, many fields simulated at the
-observation locations. See "Several responses" in \code{\link[=kcv]{kcv()}}.
+observation locations. See "Several responses" in \code{\link[=fastkcv]{fastkcv()}}.
 }
 \examples{
 data(meuse, package = "sp")
@@ -128,6 +131,6 @@ cv_perm <- kcv_run(p, nfold = 10, y = perm)
 summary(kcv_metrics(cv_perm)$rmse)
 }
 \seealso{
-\code{\link[=kcv_engine_prepare]{kcv_engine_prepare()}} for a precomputed covariance matrix;
+\code{\link[=kcv_cov_prepare]{kcv_cov_prepare()}} for a precomputed covariance matrix;
 \code{vignette("fastkcv")} for timings.
 }

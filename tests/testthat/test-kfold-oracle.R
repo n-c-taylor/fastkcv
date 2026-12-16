@@ -12,8 +12,8 @@ test_that("k-fold with a fixed fold vector matches krige.cv", {
       f <- oracle_formulas()[[fn]]
       m <- oracle_models()$NugSph
       ref <- krige_cv(f, ~ x + y, meuse, model = m, nfold = fv)
-      expect_cv_equal(kcv(f, ~ x + y, meuse, model = m, nfold = fv), ref)
-      expect_cv_equal(kcv(f, ~ x + y, meuse, model = m, folds = fv), ref)
+      expect_cv_equal(fastkcv(f, ~ x + y, meuse, model = m, nfold = fv), ref)
+      expect_cv_equal(fastkcv(f, ~ x + y, meuse, model = m, folds = fv), ref)
     }
   }
 })
@@ -21,7 +21,7 @@ test_that("k-fold with a fixed fold vector matches krige.cv", {
 test_that("random nfold draws the same folds as krige.cv for a given seed", {
   meuse <- meuse_df()
   m <- oracle_models()$Exp
-  ours <- withr::with_seed(11, kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m, nfold = 5))
+  ours <- withr::with_seed(11, fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m, nfold = 5))
   gs <- withr::with_seed(11, krige_cv(log(zinc) ~ 1, ~ x + y, meuse, model = m, nfold = 5))
   expect_cv_equal(ours, gs)
 })
@@ -37,12 +37,12 @@ test_that("k-fold matches krige.cv for every oracle model and anisotropy", {
   for (m in models) {
     for (f in oracle_formulas()) {
       expect_cv_equal(
-        kcv(f, ~ x + y, meuse, model = m, folds = fv),
+        fastkcv(f, ~ x + y, meuse, model = m, folds = fv),
         krige_cv(f, ~ x + y, meuse, model = m, nfold = fv)
       )
     }
     expect_cv_equal(
-      kcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m,
+      fastkcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m,
         beta = c(6.9, -2.2), folds = fv),
       krige_cv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m,
         beta = c(6.9, -2.2), nfold = fv)

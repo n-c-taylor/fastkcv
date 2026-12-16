@@ -1,6 +1,6 @@
 #' Exact kriging cross-validation from a covariance matrix
 #'
-#' Low-level engine behind [kcv()], implemented in C++. Given the covariance
+#' Low-level engine behind [fastkcv()], implemented in C++. Given the covariance
 #' matrix `C` of the observations, the trend matrix `F` and fold
 #' assignments, it computes cross-validation predictions and variances for
 #' every fold from a single factorization of `C`:
@@ -20,12 +20,12 @@
 #'
 #' @section Memory:
 #' Factorizing `C` needs one \eqn{n \times n} workspace in addition to `C`,
-#' so the peak memory of `kcv_engine()` is about \eqn{16 n^2} bytes. (The
-#' model-based [kcv()] builds the covariance directly in the workspace and
+#' so the peak memory of `kcv_cov()` is about \eqn{16 n^2} bytes. (The
+#' model-based [fastkcv()] builds the covariance directly in the workspace and
 #' needs half of that.) Because operating systems often over-commit memory,
 #' an allocation that is too large may not fail cleanly, so the estimate is
 #' checked up front against a budget of `getOption("fastkcv.max_gb", 6.4)`
-#' GB, which allows \eqn{n} up to about 20,000 here and 28,000 in [kcv()].
+#' GB, which allows \eqn{n} up to about 20,000 here and 28,000 in [fastkcv()].
 #' Raise it with `options(fastkcv.max_gb = )` on machines with enough
 #' memory. A prepared object keeps its \eqn{n \times n} factor (\eqn{8 n^2}
 #' bytes) for as long as it exists.
@@ -34,10 +34,13 @@
 #' the block \eqn{Q_{II}} of one fold at a time: a fold of \eqn{m}
 #' observations whose smallest row number is \eqn{c} needs about
 #' \eqn{8 \max((n - c) m + m^2, 4 m^2)} bytes. For the most demanding fold
-#' this must fit in the budget left after the factor, checked before the
-#' first block is formed. Two random folds need about \eqn{8 n^2} bytes,
-#' as much as the factor, so 2-fold cross-validation in [kcv()] reaches
-#' \eqn{n} of about 20,000; with more, smaller folds the factor dominates.
+#' this must fit in the budget left after the factor and `C` (only the
+#' factor in [fastkcv()]), checked before the first block is formed. The
+#' same holds for [kcv_run()] with an object from `kcv_cov_prepare()`,
+#' since `C` is usually still in memory. Two random folds need about
+#' \eqn{8 n^2} bytes, as much as the factor, so 2-fold cross-validation
+#' reaches \eqn{n} of about 16,000 here and 20,000 in [fastkcv()]; with
+#' more, smaller folds the matrices dominate.
 #'
 #' @section Trend checks:
 #' Ordinary and universal kriging need a trend matrix `F` of full column
@@ -53,19 +56,20 @@
 #' @param C n x n covariance matrix of the observations (symmetric positive
 #'   definite; an asymmetric matrix or a non-finite entry is an error).
 #' @param F n x p trend matrix (a column of ones for ordinary kriging).
-#' @param y Response: a numeric vector or an n x T matrix. Each column is
-#'   cross-validated with the same kriging weights.
-#' @param folds Vector of length n of fold identifiers.
+#' @param y Response: a numeric vector of length n or an n x T matrix (T
+#'   responses, output with a `response` column as in [fastkcv()]). Each
+#'   column is cross-validated with the same kriging weights.
+#' @inheritParams fastkcv
 #' @param beta Optional trend coefficients for simple kriging: a length-p
 #'   vector shared by every column of `y`, or a p x T matrix with one column
-#'   per column of `y`. In `kcv_engine_run()`, replaces the coefficients
-#'   given to `kcv_engine_prepare()`, which must have been made with `beta`
-#'   (the factorization of simple kriging does not depend on `beta`).
-#' @return `kcv_engine()` and `kcv_engine_run()` return a list with `pred`
-#'   (n x T matrix), `var` (length-n vector; the same for every column of
-#'   `y`) and `folds`. `kcv_engine_prepare()` returns a `kcv_prepared` object
-#'   holding the factorization, to be passed to `kcv_engine_run()` any number
-#'   of times with different `y` or `folds`.
+#'   per column of `y`.
+#' @return `kcv_cov()`: the output of [fastkcv()] without coordinate
+#'   columns, a data.frame with `var1.pred`, `var1.var`, `observed`,
+#'   `residual`, `zscore` and `fold` (and `response` for several
+#'   responses), ready for [kcv_metrics()]. `kcv_cov_prepare()`: a
+#'   `kcv_prepared` object holding the factorization, to be passed to
+#'   [kcv_run()] with `y` any number of times with different responses or
+#'   folds (buffered leave-one-out needs coordinates and is not available).
 #' @seealso [kcv_prepare()] and [kcv_run()] for the model-based equivalent.
 #' @export
 #' @examples
@@ -73,49 +77,37 @@
 #' xy <- matrix(runif(100), ncol = 2)
 #' C <- exp(-as.matrix(dist(xy)) / 0.3)
 #' y <- rnorm(50)
-#' res <- kcv_engine(C, matrix(1, 50, 1), y, folds = seq_len(50))
-#' head(res$pred)
+#' res <- kcv_cov(C, matrix(1, 50, 1), y)
+#' head(res)
+#' kcv_metrics(res)
 #'
 #' # Factorize once, then cross-validate several fold schemes.
-#' p <- kcv_engine_prepare(C, matrix(1, 50, 1))
-#' loo <- kcv_engine_run(p, y, seq_len(50))
-#' k5 <- kcv_engine_run(p, y, rep(1:5, 10))
-kcv_engine <- function(C, F, y, folds, beta = NULL) {
-  # Each argument is checked once, the cheap ones (y, folds) before the
-  # factorization.
-  y <- as_response_matrix(y)
-  n <- nrow(y)
+#' p <- kcv_cov_prepare(C, matrix(1, 50, 1))
+#' loo <- kcv_run(p, y = y)
+#' k5 <- kcv_run(p, folds = rep(1:5, 10), y = y)
+kcv_cov <- function(C, F, y, nfold, folds = NULL, beta = NULL,
+                    return_cov = FALSE) {
+  n <- NROW(y)
   if (!is.matrix(C) || nrow(C) != n || ncol(C) != n) {
-    stop("`C` must be an n x n matrix with n = nrow(y).", call. = FALSE)
+    stop("`C` must be an n x n matrix with n = NROW(y).", call. = FALSE)
   }
-  check_engine_y(y, n)
-  check_engine_folds(folds, n)
-  engine_run(engine_prepare(C, F, beta, ncol(y)), y, folds)
+  inp <- cov_inputs(n, y)
+  # As in fastkcv(), the folds are checked before the lazy argument `p`
+  # (the factorization) is first used.
+  run_scheme(engine_prepare(C, F, beta, ncol(inp$y)), inp, nfold, folds,
+    NULL, NULL, return_cov)
 }
 
-#' @rdname kcv_engine
+#' @rdname kcv_cov
 #' @export
-kcv_engine_prepare <- function(C, F, beta = NULL) {
+kcv_cov_prepare <- function(C, F, beta = NULL) {
   if (!is.matrix(C) || nrow(C) != ncol(C)) {
     stop("`C` must be a square n x n matrix.", call. = FALSE)
   }
   engine_prepare(C, F, beta)
 }
 
-#' @rdname kcv_engine
-#' @param prepared A `kcv_prepared` object from `kcv_engine_prepare()` or
-#'   [kcv_prepare()].
-#' @export
-kcv_engine_run <- function(prepared, y, folds, beta = NULL) {
-  check_prepared(prepared)
-  n <- length(prepared$qdiag)
-  y <- as_response_matrix(y)
-  check_engine_y(y, n)
-  check_engine_folds(folds, n)
-  engine_run(prepared, y, folds, beta)
-}
-
-# kcv_engine_prepare() for a square matrix C; `n_resp` (when known) is the
+# kcv_cov_prepare() for a square matrix C; `n_resp` (when known) is the
 # number of responses a p x T `beta` must match.
 engine_prepare <- function(C, F, beta, n_resp = NULL) {
   n <- nrow(C)
@@ -139,33 +131,6 @@ engine_prepare <- function(C, F, beta, n_resp = NULL) {
   U <- trend_basis(F, beta)
   res <- prepare_matrix_cpp(C, if (is.null(beta)) U else F, !is.null(beta))
   new_prepared(res, F, U, beta, inp = NULL, matrices = 2)
-}
-
-# kcv_engine_run() for checked `y` (an n x T matrix) and `folds`.
-engine_run <- function(prepared, y, folds, beta = NULL) {
-  prepared <- use_beta(prepared, beta, ncol(y))
-  # The engine returns only the n x T predictions (and one variance vector).
-  check_run_memory(nrow(y), ncol(y), nrow(y), out_cols = 1,
-    batch_call = "kcv_engine_run(prepared, y = )",
-    workspace = fold_workspace(folds, nrow(y)))
-  run_prepared(prepared, y, folds)
-}
-
-as_response_matrix <- function(y) {
-  if (is.matrix(y)) y else matrix(y, ncol = 1)
-}
-
-check_engine_y <- function(y, n) {
-  if (nrow(y) != n || !is.numeric(y)) {
-    stop("`y` must be a numeric vector of length n or a matrix with n = ", n,
-      " rows.",
-      call. = FALSE
-    )
-  }
-  if (any(!is.finite(y))) {
-    stop("`y` contains missing or non-finite values.", call. = FALSE)
-  }
-  invisible(TRUE)
 }
 
 check_engine_folds <- function(folds, n) {
@@ -233,7 +198,7 @@ new_prepared <- function(res, F, U, beta, inp, matrices) {
   )
 }
 
-# Warns below getOption("fastkcv.rcond_warn"); see ?kcv, "Ill-conditioned
+# Warns below getOption("fastkcv.rcond_warn"); see ?fastkcv, "Ill-conditioned
 # covariance matrices", and inst/bench/bench-conditioning.R.
 check_rcond <- function(rcond) {
   thr <- getOption("fastkcv.rcond_warn", rcond_warn_default)
@@ -296,31 +261,28 @@ use_beta <- function(p, beta, n_resp) {
 }
 
 # Up-front memory check of the run stage. The per-fold `workspace` (from
-# fold_workspace()) must fit in the budget left after the n x n factor and
-# `reserved` bytes (the fold matrices of `return_cov`); the factor itself is
-# checked first, so that its error wins. For several responses, the C++
+# fold_workspace()) must fit in the budget left after `matrices` n x n
+# matrices (the factor, and for kcv_cov() the user's C) and `reserved`
+# bytes (the fold matrices of `return_cov`); those matrices are checked
+# first, so that their error wins. For several responses, the C++
 # work matrices (y, Wt y, Q y, predictions: about 4 n doubles per response)
-# and the output (`out_cols` columns of n_out doubles per response: about
-# 10 for the long kcv() output, 1 for the prediction matrix of
-# kcv_engine_run()) must fit in what is left; one response is not counted.
-# `batch_call` is the call the error message suggests for running batches.
-# Returns the bytes left.
-check_run_memory <- function(n, n_resp, n_out, out_cols = 10,
-                             batch_call = "kcv_run(prepared, y = )",
-                             reserved = 0, workspace = 0) {
-  avail <- budget_after_factor(n) - reserved - workspace
+# and the output (about 10 columns of n_out doubles per response) must fit
+# in what is left; one response is not counted. Returns the bytes left.
+check_run_memory <- function(n, n_resp, n_out, reserved = 0,
+                             workspace = 0, matrices = 1) {
+  avail <- budget_after_factor(n, matrices) - reserved - workspace
   if (workspace > 0) {
-    check_memory(n, matrices = 1)
+    check_memory(n, matrices)
     if (avail < 0) err_run_memory("more, smaller folds")
   }
   if (n_resp <= 1) {
     return(invisible(avail))
   }
   max_gb <- memory_budget_gb()
-  per_col <- 8 * (4 * as.double(n) + out_cols * as.double(n_out))
+  per_col <- 8 * (4 * as.double(n) + 10 * as.double(n_out))
   if (per_col * n_resp > avail) {
     err_responses_memory(n, n_resp, per_col * n_resp / 1e9, max_gb,
-      max(0, floor(avail / per_col)), batch_call)
+      max(0, floor(avail / per_col)))
   }
   invisible(avail - per_col * n_resp)
 }
@@ -340,15 +302,15 @@ fold_workspace <- function(folds, n) {
   8 * max((n - first + 1) * m + m^2, 4 * m^2)
 }
 
-err_responses_memory <- function(n, n_resp, gb, max_gb, batch, batch_call) {
+err_responses_memory <- function(n, n_resp, gb, max_gb, batch) {
   stop(
     n_resp, " responses at n = ", n, " need about ",
     format(signif(gb, 2)), " GB for the cross-validation work matrices ",
     "and output, more than the memory budget of ", format(max_gb),
-    " GB leaves after the n x n factor. ",
+    " GB leaves after the n x n matrices. ",
     if (batch >= 1) {
       paste0("Run the responses in batches of at most ", batch,
-        " columns (", batch_call, "), or raise ")
+        " columns (kcv_run(prepared, y = )), or raise ")
     } else {
       "Raise "
     },
@@ -475,7 +437,7 @@ raise_status <- function(status, f, n, matrices) {
 check_prepared <- function(x) {
   if (!inherits(x, "kcv_prepared")) {
     stop("`prepared` must be a kcv_prepared object from kcv_prepare() or ",
-      "kcv_engine_prepare().",
+      "kcv_cov_prepare().",
       call. = FALSE
     )
   }
@@ -554,7 +516,7 @@ check_trend_rank <- function(F, uses_coords = FALSE) {
 
 # Guard against inputs whose dense n x n matrices cannot reasonably be held
 # in memory: `matrices` n x n double matrices must fit in the budget
-# getOption("fastkcv.max_gb"). See the "Memory" section of ?kcv_engine.
+# getOption("fastkcv.max_gb"). See the "Memory" section of ?kcv_cov.
 check_memory <- function(n, matrices) {
   # Armadillo's 32-bit indices (arma::uword) cap a matrix at 2^32 - 1
   # elements.
@@ -570,10 +532,11 @@ check_memory <- function(n, matrices) {
   invisible(TRUE)
 }
 
-# The memory budget in GB, and the bytes of it left after one n x n factor.
+# The memory budget in GB, and the bytes of it left after `matrices` n x n
+# matrices (the factor, plus the user's C for kcv_cov()).
 memory_budget_gb <- function() getOption("fastkcv.max_gb", 6.4)
-budget_after_factor <- function(n) {
-  memory_budget_gb() * 1e9 - 8 * as.double(n)^2
+budget_after_factor <- function(n, matrices = 1) {
+  memory_budget_gb() * 1e9 - matrices * 8 * as.double(n)^2
 }
 
 # Error conditions shared by the C++ and R engines.

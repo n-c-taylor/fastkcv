@@ -10,7 +10,7 @@ test_that("Gaussian model without nugget matches krige.cv", {
       # scales gstat's residual error (7e-10 against kcv_engine_r(), fastkcv
       # 1e-12) up to 4e-8.
       expect_cv_equal(
-        kcv(f, ~ x + y, meuse, model = g),
+        fastkcv(f, ~ x + y, meuse, model = g),
         krige_cv(f, ~ x + y, meuse, model = g),
         zscore_tol = 1e-7
       )
@@ -28,7 +28,7 @@ test_that("a close pair without nugget still matches krige.cv", {
   d$y[2] <- d$y[1]
   g <- gstat::vgm(0.6, "Gau", 300)
   expect_cv_equal(
-    kcv(log(zinc) ~ 1, ~ x + y, d, model = g),
+    fastkcv(log(zinc) ~ 1, ~ x + y, d, model = g),
     krige_cv(log(zinc) ~ 1, ~ x + y, d, model = g)
   )
 })
@@ -56,7 +56,7 @@ test_that("UTM-scale coordinates with a quadratic trend match the centered fit",
 
   # Leave-one-out against gstat and the refit oracle on the centered trend
   # (measured: about 5e-12).
-  loo <- kcv(f_raw, ~ x + y, d, model = v)
+  loo <- fastkcv(f_raw, ~ x + y, d, model = v)
   g <- krige_cv(f_cen, ~ x + y, d, model = v)
   expect_close(loo$var1.pred, g$var1.pred, 1e-8, "LOO predictions")
   expect_close(loo$var1.var, g$var1.var, 1e-8, "LOO variances")
@@ -79,7 +79,7 @@ test_that("UTM-scale coordinates with a quadratic trend match the centered fit",
   expect_close(buf$var1.var, refb$var, 1e-8, "buffered variances")
 
   # The matrix engine takes the same path.
-  eng <- kcv_engine(C, F_raw, d$z, seq_len(n))
+  eng <- cov_cv(C, F_raw, d$z, seq_len(n))
   expect_close(eng$pred, ref$pred, 1e-8, "engine predictions")
   expect_close(eng$var, ref$var, 1e-8, "engine variances")
 
@@ -92,7 +92,7 @@ test_that("UTM-scale coordinates with a quadratic trend match the centered fit",
 
   # Simple kriging keeps the raw F (beta is in its parametrization).
   beta <- c(2, rep(0, 5))
-  sk <- kcv(f_raw, ~ x + y, d, model = v, beta = beta)
+  sk <- fastkcv(f_raw, ~ x + y, d, model = v, beta = beta)
   refsk <- kcv_reference(C, F_raw, d$z, seq_len(n), beta = beta)
   expect_close(sk$var1.pred, refsk$pred, 1e-8, "SK predictions")
   expect_close(sk$var1.var, refsk$var, 1e-8, "SK variances")
@@ -105,21 +105,21 @@ test_that("an ill-conditioned covariance matrix gives a warning", {
   F <- matrix(1, 3, 1)
   above <- diag(c(1, 1, 10 * thr))
   below <- diag(c(1, 1, thr / 10))
-  expect_no_warning(p <- kcv_engine_prepare(above, F))
+  expect_no_warning(p <- kcv_cov_prepare(above, F))
   expect_equal(p$rcond, 10 * thr)
-  expect_warning(p <- kcv_engine_prepare(below, F), "ill-conditioned")
+  expect_warning(p <- kcv_cov_prepare(below, F), "ill-conditioned")
   expect_equal(p$rcond, thr / 10)
   expect_output(print(p), "reciprocal condition number of C: 1e-1")
   # The threshold is an option.
   withr::with_options(list(fastkcv.rcond_warn = thr / 100), {
-    expect_no_warning(kcv_engine_prepare(below, F))
+    expect_no_warning(kcv_cov_prepare(below, F))
   })
-  # kcv() warns too, and its result is still returned.
+  # fastkcv() warns too, and its result is still returned.
   d <- meuse_df()[1:30, ]
   d$x[2] <- d$x[1] + 1e-4 # rcond about 1e-15
   d$y[2] <- d$y[1]
   g <- gstat::vgm(0.6, "Gau", 300)
-  expect_warning(out <- kcv(log(zinc) ~ 1, ~ x + y, d, model = g),
+  expect_warning(out <- fastkcv(log(zinc) ~ 1, ~ x + y, d, model = g),
     "ill-conditioned")
   expect_identical(nrow(out), 30L)
 })

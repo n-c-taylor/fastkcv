@@ -2,7 +2,7 @@
 #'
 #' A drop-in companion to [gstat::krige.cv()] for global kriging (every
 #' observation in the kriging neighborhood). Instead of refitting the kriging
-#' system once per fold, `kcv()` factorizes the covariance matrix once and
+#' system once per fold, `fastkcv()` factorizes the covariance matrix once and
 #' obtains every fold's predictions and variances from it. Results match
 #' `krige.cv()` to numerical precision; when the covariance matrix is so
 #' ill-conditioned that this precision is lost (in both packages), a
@@ -51,7 +51,7 @@
 #'   large. By default every observation is predicted.
 #' @param return_cov If `TRUE`, also return the covariance matrix of the
 #'   cross-validation residuals within each fold, \eqn{Q_{II}^{-1}} (see
-#'   [kcv_engine()]), as attribute `cv_cov`: a list with one
+#'   [kcv_cov()]), as attribute `cv_cov`: a list with one
 #'   \eqn{m \times m} matrix per fold, in the order of the sorted fold
 #'   identifiers and named by them, with rows and columns in increasing row
 #'   order of the fold's observations. Its diagonal is `var1.var`. The
@@ -99,7 +99,7 @@
 #' columns the BLAS uses matrix-matrix products). [kcv_metrics()]
 #' summarizes each response separately. The output holds about
 #' \eqn{10 n} numbers per response; several responses are checked against
-#' the `fastkcv.max_gb` budget (see [kcv_engine()]) left after the
+#' the `fastkcv.max_gb` budget (see [kcv_cov()]) left after the
 #' factorization, and the error message gives a batch size that fits.
 #'
 #' @section Buffered leave-one-out:
@@ -113,7 +113,7 @@
 #'
 #' Each point is a separate kriging problem with a hold-out set of size
 #' \eqn{m}, solved from the same factorization: its block of the matrix
-#' \eqn{Q} (see [kcv_engine()]) is formed either per point (about
+#' \eqn{Q} (see [kcv_cov()]) is formed either per point (about
 #' \eqn{m^2 n} operations and \eqn{8 m n} bytes) or from a cache of the
 #' entries for all pairs of points within \eqn{2r} (12 bytes per pair, used
 #' only if it fits in the `fastkcv.max_gb` budget), whichever needs fewer
@@ -135,11 +135,11 @@
 #' @section Performance:
 #' Almost all of the time goes into one dense Cholesky factorization and
 #' triangular inverse, done by R's BLAS and LAPACK libraries, so an optimized
-#' BLAS (OpenBLAS, Intel MKL, Apple's Accelerate) makes `kcv()` many times
+#' BLAS (OpenBLAS, Intel MKL, Apple's Accelerate) makes `fastkcv()` many times
 #' faster than the reference BLAS. Timings, how to switch the BLAS, thread
 #' settings, the cost of few large folds, and comparisons with other
 #' packages are in `vignette("fastkcv")`; memory requirements are in
-#' [kcv_engine()]. To cross-validate several fold schemes or radii from one
+#' [kcv_cov()]. To cross-validate several fold schemes or radii from one
 #' factorization, use [kcv_prepare()] and [kcv_run()].
 #'
 #' @section Ill-conditioned covariance matrices:
@@ -155,38 +155,32 @@
 #' \eqn{10^{-3}} just below it. Such matrices typically come from a
 #' Gaussian (or another very smooth) model without a nugget, or from nearly
 #' coincident locations; a small nugget usually restores the accuracy.
-#'
-#' @section Name clash with spmodel:
-#' spmodel also exports a function `kcv()`, for its fitted models. When
-#' both packages are attached, the one attached last masks the other; call
-#' `fastkcv::kcv()` explicitly. Given a fitted spmodel model, this `kcv()`
-#' stops with a pointer to `spmodel::kcv()`.
 #' @export
 #' @examples
 #' library(sp)
 #' data(meuse, package = "sp")
 #' v <- gstat::vgm(0.59, "Sph", 897, 0.05)
-#' cv <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
+#' cv <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
 #' head(cv)
 #' sqrt(mean(cv$residual^2))
 #'
 #' # Buffered leave-one-out: neighbors within 300 m are held out too.
-#' cv_buf <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v, buffer = 300)
+#' cv_buf <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v, buffer = 300)
 #' summary(cv_buf$n_heldout)
 #' kcv_metrics(cv_buf)
 #'
 #' # The same statistics from a sample of 50 points.
 #' set.seed(1)
-#' kcv_metrics(kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v, buffer = 300,
+#' kcv_metrics(fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v, buffer = 300,
 #'   targets = sample(nrow(meuse), 50)))
 #'
 #' # Several responses with the same model, trend and folds.
-#' cv3 <- kcv(cbind(log(zinc), log(copper), log(lead)) ~ 1, ~ x + y, meuse,
+#' cv3 <- fastkcv(cbind(log(zinc), log(copper), log(lead)) ~ 1, ~ x + y, meuse,
 #'   model = v, nfold = 5)
 #' kcv_metrics(cv3)
-kcv <- function(formula, locations, data, model, nfold, folds = NULL,
-                beta = NULL, buffer = NULL, targets = NULL,
-                return_cov = FALSE, ...) {
+fastkcv <- function(formula, locations, data, model, nfold, folds = NULL,
+                    beta = NULL, buffer = NULL, targets = NULL,
+                    return_cov = FALSE, ...) {
   inp <- kcv_inputs(formula, locations, data, model, beta, ...)
   # run_scheme() checks the fold and buffer arguments before it first uses
   # its argument `p`. R evaluates arguments lazily, so kcv_factor() (the
@@ -198,11 +192,11 @@ kcv <- function(formula, locations, data, model, nfold, folds = NULL,
 
 #' Factorize once, cross-validate many times
 #'
-#' `kcv_prepare()` does the expensive part of [kcv()] (building and
+#' `kcv_prepare()` does the expensive part of [fastkcv()] (building and
 #' factorizing the covariance matrix, which depends only on the locations,
 #' the variogram model and the trend) and returns it as an object.
 #' `kcv_run()` then computes the cross-validation for one fold scheme from
-#' it, at a fraction of the cost. `kcv(...)` is equivalent to
+#' it, at a fraction of the cost. `fastkcv(...)` is equivalent to
 #' `kcv_run(kcv_prepare(...), ...)`.
 #'
 #' The prepared object holds an \eqn{n \times n} matrix (\eqn{8 n^2} bytes)
@@ -211,13 +205,14 @@ kcv <- function(formula, locations, data, model, nfold, folds = NULL,
 #' `kcv_run(prepared, y = )` cross-validates new responses at the same
 #' locations, with the trend matrix and model stored in `prepared`, without
 #' another factorization: for example, many fields simulated at the
-#' observation locations. See "Several responses" in [kcv()].
+#' observation locations. See "Several responses" in [fastkcv()].
 #'
-#' @inheritParams kcv
-#' @param ... As in [kcv()].
+#' @inheritParams fastkcv
+#' @param ... As in [fastkcv()].
 #' @return `kcv_prepare()`: a `kcv_prepared` object. `kcv_run()`: the same
-#'   output as [kcv()].
-#' @seealso [kcv_engine_prepare()] for a precomputed covariance matrix;
+#'   output as [fastkcv()] (as [kcv_cov()], without coordinates, for an
+#'   object from [kcv_cov_prepare()]).
+#' @seealso [kcv_cov_prepare()] for a precomputed covariance matrix;
 #'   `vignette("fastkcv")` for timings.
 #' @export
 #' @examples
@@ -244,32 +239,41 @@ kcv_prepare <- function(formula, locations, data, model, beta = NULL, ...) {
 }
 
 #' @rdname kcv_prepare
-#' @param prepared A `kcv_prepared` object from `kcv_prepare()`.
-#' @param y Optional new responses, replacing those of the data given to
-#'   `kcv_prepare()`: a numeric vector of length n (output as from a single
+#' @param prepared A `kcv_prepared` object from `kcv_prepare()` or
+#'   [kcv_cov_prepare()].
+#' @param y New responses, replacing those of the data given to
+#'   `kcv_prepare()` (required for an object from [kcv_cov_prepare()], which
+#'   holds none): a numeric vector of length n (output as from a single
 #'   response) or an n x T matrix (T responses, output with a `response`
 #'   column), with rows in the order of that data. The locations, trend
 #'   covariates and model are those of `prepared`. Missing or non-finite
 #'   values are an error.
 #' @param beta Optional, for a `prepared` object made for simple kriging
 #'   (with `beta`): new trend coefficients, a vector of length p or a p x T
-#'   matrix as in [kcv()]. The factorization of simple kriging does not
+#'   matrix as in [fastkcv()]. The factorization of simple kriging does not
 #'   depend on them.
 #' @export
 kcv_run <- function(prepared, nfold, folds = NULL, buffer = NULL,
                     targets = NULL, y = NULL, beta = NULL,
                     return_cov = FALSE) {
   check_prepared(prepared)
-  if (is.null(prepared$inp)) {
-    stop(
-      "`prepared` was made by kcv_engine_prepare() from a covariance matrix; ",
-      "use kcv_engine_run() with it.",
-      call. = FALSE
-    )
-  }
-  inp <- prepared$inp
-  if (!is.null(y)) {
-    inp <- new_responses(inp, y)
+  if (!is.null(prepared$inp)) {
+    inp <- prepared$inp
+    if (!is.null(y)) inp <- new_responses(inp, y)
+  } else {
+    if (is.null(y)) {
+      stop("`prepared` was made by kcv_cov_prepare() and holds no ",
+        "responses; pass them as `y`.",
+        call. = FALSE
+      )
+    }
+    if (!is.null(buffer) || !is.null(targets)) {
+      stop("`buffer` and `targets` need coordinates, which a prepared ",
+        "object from kcv_cov_prepare() does not have.",
+        call. = FALSE
+      )
+    }
+    inp <- cov_inputs(length(prepared$qdiag), y)
   }
   prepared <- use_beta(prepared, beta, ncol(inp$y))
   run_scheme(prepared, inp, nfold, folds, buffer, targets, return_cov)
@@ -300,9 +304,14 @@ new_responses <- function(inp, y) {
   inp
 }
 
+# Parsed inputs for responses `y` without locations (kcv_cov()).
+cov_inputs <- function(n, y) {
+  new_responses(list(y = matrix(0, n, 0), kind = "none"), y)
+}
+
 # One fold scheme (or buffered leave-one-out) from a prepared factorization
 # `p`, which is first used after the arguments are checked. `nfold` may be
-# missing, as in kcv().
+# missing, as in fastkcv().
 run_scheme <- function(p, inp, nfold, folds, buffer, targets, return_cov) {
   n <- nrow(inp$y)
   if (!isTRUE(return_cov) && !isFALSE(return_cov)) {
@@ -323,9 +332,11 @@ run_scheme <- function(p, inp, nfold, folds, buffer, targets, return_cov) {
   }
   # A missing `nfold` stays missing inside resolve_folds().
   fold <- resolve_folds(nfold, folds, n)
-  cov_bytes <- if (return_cov) check_cov_memory(fold, n) else 0
+  # kcv_cov() input: the user's C is in memory next to the factor.
+  matrices <- if (inp$kind == "none") 2 else 1
+  cov_bytes <- if (return_cov) check_cov_memory(fold, n, matrices) else 0
   check_run_memory(n, ncol(inp$y), n, reserved = cov_bytes,
-    workspace = fold_workspace(fold, n))
+    workspace = fold_workspace(fold, n), matrices = matrices)
   res <- run_prepared(p, inp$y, fold, return_cov)
   out <- build_output(inp, res)
   # The residuals let kcv_metrics() detect reordered or subset rows.
@@ -336,17 +347,17 @@ run_scheme <- function(p, inp, nfold, folds, buffer, targets, return_cov) {
 }
 
 # The m x m matrices of `return_cov` (8 m^2 bytes per fold) must fit in the
-# budget left after the n x n factor. Returns their size in bytes.
-check_cov_memory <- function(fold, n) {
+# budget left after `matrices` n x n matrices. Returns their size in bytes.
+check_cov_memory <- function(fold, n, matrices) {
   # shortcut: R's per-matrix overhead is not counted (about 15 MB for
   # leave-one-out at n = 65535); count it if budgets that tight matter.
   bytes <- 8 * sum(as.double(tabulate(match(fold, unique(fold))))^2)
-  if (bytes > budget_after_factor(n)) {
+  if (bytes > budget_after_factor(n, matrices)) {
     stop(
       "`return_cov = TRUE` needs about ", format(signif(bytes / 1e9, 2)),
       " GB for the fold covariance matrices, more than the memory budget ",
       "of ", format(memory_budget_gb()), " GB leaves after the n x n ",
-      "factor. Use more, smaller folds, or raise the budget with ",
+      "matrices. Use more, smaller folds, or raise the budget with ",
       "options(fastkcv.max_gb = ).",
       call. = FALSE
     )
@@ -372,17 +383,8 @@ check_buffer_args <- function(buffer, nfold_missing, folds, targets, n) {
   resolve_targets(targets, n)
 }
 
-# Argument checks and input parsing shared by kcv() and kcv_prepare().
+# Argument checks and input parsing shared by fastkcv() and kcv_prepare().
 kcv_inputs <- function(formula, locations, data, model, beta, ...) {
-  # spmodel also exports kcv(), for its fitted models; whichever package is
-  # attached last masks the other.
-  if (inherits(formula, c("splm", "spautor", "spglm", "spgautor"))) {
-    stop(
-      "`formula` is a fitted spmodel model. This is fastkcv::kcv(); use ",
-      "spmodel::kcv() for spmodel models.",
-      call. = FALSE
-    )
-  }
   check_dots(...)
 
   # krige.cv(formula, <sf/sp>, model) passes the model in third position;
@@ -423,7 +425,7 @@ kcv_factor <- function(inp, model, beta) {
   new_prepared(res, F, U, beta, inp = inp, matrices = 1)
 }
 
-# Fold vector from kcv()'s `nfold` / `folds` arguments.
+# Fold vector from fastkcv()'s `nfold` / `folds` arguments.
 resolve_folds <- function(nfold, folds, n) {
   if (!is.null(folds) && !missing(nfold)) {
     stop("Give either `nfold` or `folds`, not both.", call. = FALSE)
@@ -459,7 +461,7 @@ resolve_nfold <- function(nfold, n) {
 
 # Random fold assignment exactly as krige.cv(nfold = k) draws it:
 # sample(k, n, replace = TRUE) for k < n (fold sizes vary and a fold may be
-# empty), leave-one-out for k >= n. Shared by kcv() and fold_random(), so
+# empty), leave-one-out for k >= n. Shared by fastkcv() and fold_random(), so
 # that the same seed gives the same folds in fastkcv and gstat.
 draw_folds <- function(k, n) {
   if (k < n) sample(k, n, replace = TRUE) else seq_len(n)
@@ -524,9 +526,13 @@ build_output <- function(inp, res) {
 }
 
 # Appends the locations of input rows `idx` (all rows, unchanged, when
-# `idx` is NULL) to `out`. Only the coordinates, the geometry (sf) or the
-# CRS (sp) are used, so the input's attribute table is never subset.
+# `idx` is NULL) to `out`; kcv_cov() output has none. Only the
+# coordinates, the geometry (sf) or the CRS (sp) are used, so the input's
+# attribute table is never subset.
 attach_locations <- function(out, inp, idx = NULL) {
+  if (inp$kind == "none") {
+    return(out)
+  }
   coords <- inp$coords
   if (!is.null(idx)) coords <- coords[idx, , drop = FALSE]
   # Named as in the input, so that sp output has the coordinate names that

@@ -3,16 +3,16 @@ test_that("permuting rows permutes the output", {
   m <- oracle_models()$Mat15
   f <- oracle_formulas()$UK
   folds <- rep(1:5, length.out = nrow(meuse))
-  base <- kcv(f, ~ x + y, meuse, model = m, folds = folds)
+  base <- fastkcv(f, ~ x + y, meuse, model = m, folds = folds)
   p <- withr::with_seed(5, sample(nrow(meuse)))
-  perm <- kcv(f, ~ x + y, meuse[p, ], model = m, folds = folds[p])
+  perm <- fastkcv(f, ~ x + y, meuse[p, ], model = m, folds = folds[p])
   for (col in c(cv_cols, "fold", "x", "y")) {
     expect_equal(perm[[col]], base[[col]][p], tolerance = tol, label = col)
   }
 })
 
 test_that("residual and zscore identities hold", {
-  cv <- kcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = oracle_models()$Sph)
+  cv <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = oracle_models()$Sph)
   expect_equal(cv$residual, cv$observed - cv$var1.pred)
   expect_equal(cv$zscore, cv$residual / sqrt(cv$var1.var))
 })
@@ -20,10 +20,10 @@ test_that("residual and zscore identities hold", {
 test_that("data.frame, sf and sp inputs agree and keep their class", {
   m <- oracle_models()$NugSph
   f <- oracle_formulas()$UK
-  a <- kcv(f, ~ x + y, meuse_df(), model = m)
-  b <- kcv(f, meuse_sf(), model = m)
-  c <- kcv(f, meuse_sp(), model = m)
-  d <- kcv(f, meuse_sp(), m) # model in third position, as krige.cv allows
+  a <- fastkcv(f, ~ x + y, meuse_df(), model = m)
+  b <- fastkcv(f, meuse_sf(), model = m)
+  c <- fastkcv(f, meuse_sp(), model = m)
+  d <- fastkcv(f, meuse_sp(), m) # model in third position, as krige.cv allows
   expect_s3_class(a, "data.frame")
   expect_false(inherits(a, "sf"))
   expect_identical(names(a), c(cv_cols, "fold", "x", "y"))
@@ -41,10 +41,10 @@ test_that("sp output has the coordinate names of krige.cv()", {
   sp_in <- meuse_sp()
   g <- krige_cv(log(zinc) ~ 1, sp_in, model = m, nfold = 5)
   outs <- list(
-    loo = kcv(log(zinc) ~ 1, sp_in, model = m),
-    buffer = kcv(log(zinc) ~ 1, sp_in, model = m, buffer = 200,
+    loo = fastkcv(log(zinc) ~ 1, sp_in, model = m),
+    buffer = fastkcv(log(zinc) ~ 1, sp_in, model = m, buffer = 200,
       targets = c(4, 90)),
-    multi = kcv(cbind(log(zinc), log(lead)) ~ 1, sp_in, model = m, nfold = 5)
+    multi = fastkcv(cbind(log(zinc), log(lead)) ~ 1, sp_in, model = m, nfold = 5)
   )
   for (nm in names(outs)) {
     expect_identical(sp::coordnames(outs[[nm]]), sp::coordnames(g), label = nm)
@@ -57,7 +57,7 @@ test_that("sp output has the coordinate names of krige.cv()", {
 
 test_that("verbose and debug.level are accepted and ignored", {
   expect_no_error(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = oracle_models()$Exp,
+    fastkcv(log(zinc) ~ 1, ~ x + y, meuse_df(), model = oracle_models()$Exp,
       verbose = FALSE, debug.level = 0)
   )
 })
@@ -81,7 +81,7 @@ test_that("CV weights are zero on the hold-out set, keep the trend, give var", {
     for (sk in c(FALSE, TRUE)) {
       beta <- if (sk) rep(0, ncol(F))
       for (fo in folds) {
-        res <- kcv_engine(C, F, diag(n), fo, beta = beta)
+        res <- cov_cv(C, F, diag(n), fo, beta = beta)
         check(res$pred, res$var, F, outer(fo, fo, "=="), sk)
       }
       p <- kcv_prepare(f, ~ x + y, d, model = m, beta = beta)

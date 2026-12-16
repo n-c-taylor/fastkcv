@@ -1,4 +1,4 @@
-#' Parse kcv() inputs into the engine's matrix form
+#' Parse fastkcv() inputs into the engine's matrix form
 #'
 #' Accepts the same shapes as [gstat::krige.cv()]: a `data.frame` with
 #' `locations = ~x + y`, an `sf` object, or an `sp` `Spatial*DataFrame`.

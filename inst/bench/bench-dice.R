@@ -1,4 +1,4 @@
-# fastkcv's kcv_engine() vs DiceKriging, which implements the same
+# fastkcv's kcv_cov() vs DiceKriging, which implements the same
 # closed-form formulas: leaveOneOut.km() for leave-one-out (Dubrule 1983)
 # and cv() for multiple folds (Ginsbourger and Schärer, DiceKriging >=
 # 1.6.0). Both handle a homogeneous nugget (km(nugget = )); DiceKriging
@@ -11,16 +11,16 @@
 # Both start from the same covariance: a DiceKriging km() object with all
 # parameters fixed (covtype "exp" and "matern5_2"; DiceKriging's kernels are
 # tensor products over the coordinates, so the matrix is taken from
-# DiceKriging itself and passed to kcv_engine()). Two settings:
+# DiceKriging itself and passed to kcv_cov()). Two settings:
 #   SK: known mean, type = "SK", trend.reestim = FALSE
-#       vs kcv_engine(beta = mean);
+#       vs kcv_cov(beta = mean);
 #   OK: mean re-estimated by GLS in every fold,
-#       type = "UK", trend.reestim = TRUE vs kcv_engine().
+#       type = "UK", trend.reestim = TRUE vs kcv_cov().
 # (The two mixed combinations of `type` and `trend.reestim` pair the mean of
 # one setting with the variance of the other, so they match neither.)
 #
 # Timed: dice_s = leaveOneOut.km() or cv() on a fitted km object;
-# fastkcv_s = kcv_engine() from the covariance matrix; plus km_s (building
+# fastkcv_s = kcv_cov() from the covariance matrix; plus km_s (building
 # the km object, which factorizes the covariance) and cov_s (DiceKriging's
 # covariance matrix alone), so the end-to-end totals are km_s + dice_s and
 # cov_s + fastkcv_s.
@@ -66,7 +66,7 @@ for (n in ns) {
             covtype, sname, setting))
           key <- paste(nugget, covtype, sname, setting)
           pred <- predict_time(hist[[key]], n, 3)
-          tf <- time_expr(e <- kcv_engine(C, F, d$z, folds,
+          tf <- time_expr(e <- kcv_cov(C, F, d$z, folds,
             beta = if (setting == "SK") mu))
           type <- if (setting == "SK") "SK" else "UK"
           if (!is.na(pred) && pred > cap) {
@@ -89,8 +89,8 @@ for (n in ns) {
               dv[idx] <- unlist(lapply(l$cvcov.list, diag))
             }
             hist[[key]] <- c(hist[[key]], list(list(n = n, time = td$time)))
-            diff_pred <- max(abs(dp - e$pred))
-            diff_var <- max(abs(dv - e$var))
+            diff_pred <- max(abs(dp - e$var1.pred))
+            diff_var <- max(abs(dv - e$var1.var))
           }
           rows[[length(rows) + 1]] <- data.frame(
             n = n, nugget = nugget, covtype = covtype, scheme = sname,

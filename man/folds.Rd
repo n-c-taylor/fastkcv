@@ -41,7 +41,7 @@ An integer vector of fold identifiers, one per observation.
 \description{
 Assign observations to cross-validation folds. Each function returns a
 plain integer vector with one fold identifier per observation, to be passed
-as \code{folds} to \code{\link[=kcv]{kcv()}} or \code{\link[=kcv_run]{kcv_run()}} (or as \code{nfold} to
+as \code{folds} to \code{\link[=fastkcv]{fastkcv()}} or \code{\link[=kcv_run]{kcv_run()}} (or as \code{nfold} to
 \code{\link[gstat:krige.cv]{gstat::krige.cv()}}).
 }
 \details{
@@ -69,7 +69,7 @@ is not shown unless \code{algorithm} is given explicitly.
 }
 
 Coordinates are used as given and must be projected; all three functions
-reject \code{sf} and \code{sp} objects with a geographic CRS, as \code{\link[=kcv]{kcv()}} does.
+reject \code{sf} and \code{sp} objects with a geographic CRS, as \code{\link[=fastkcv]{fastkcv()}} does.
 }
 \examples{
 data(meuse, package = "sp")
@@ -88,6 +88,6 @@ rbind(
 )
 }
 \seealso{
-\code{\link[=kcv]{kcv()}}, \code{\link[=kcv_run]{kcv_run()}}, \code{\link[=kcv_metrics]{kcv_metrics()}}; for buffered
-leave-one-out, the \code{buffer} argument of \code{\link[=kcv]{kcv()}}.
+\code{\link[=fastkcv]{fastkcv()}}, \code{\link[=kcv_run]{kcv_run()}}, \code{\link[=kcv_metrics]{kcv_metrics()}}; for buffered
+leave-one-out, the \code{buffer} argument of \code{\link[=fastkcv]{fastkcv()}}.
 }

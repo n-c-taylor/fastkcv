@@ -91,9 +91,9 @@ if (!is.null(dk)) {
     dk[[col]] <- formatC(dk[[col]], format = "e", digits = 1)
   }
   emit("DiceKriging leaveOneOut.km() (LOO) and cv() (k-fold)", dk,
-    paste("speedup = DiceKriging / kcv_engine (both from a ready",
+    paste("speedup = DiceKriging / kcv_cov (both from a ready",
       "covariance; km() has already factorized it for DiceKriging);",
-        "speedup_total = (km + DiceKriging CV) / (covariance + kcv_engine)."))
+        "speedup_total = (km + DiceKriging CV) / (covariance + kcv_cov)."))
 }
 
 # 3. Peak memory.
@@ -165,7 +165,7 @@ if (!is.null(sm)) {
     sm[, c("blas", "n", "scheme", "status", "fastkcv_s", "spmodel_s",
       "spmodel_pred_s", "speedup", "speedup_pred", "max_abs_diff_pred",
       "max_abs_diff_var")],
-    paste("speedup = spmodel (splm + CV, with standard errors) / kcv();",
+    paste("speedup = spmodel (splm + CV, with standard errors) / fastkcv();",
       "speedup_pred = the same with predictions only."))
 }
 

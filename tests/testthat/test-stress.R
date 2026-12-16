@@ -19,9 +19,9 @@ v_stress <- gstat::vgm(1, "Exp", 0.3, 0.1)
 expect_matches_gstat <- function(formula, d, model, folds = NULL,
                                  tolerance = tol) {
   fk <- if (is.null(folds)) {
-    kcv(formula, ~ x + y, d, model = model)
+    fastkcv(formula, ~ x + y, d, model = model)
   } else {
-    kcv(formula, ~ x + y, d, model = model, folds = folds)
+    fastkcv(formula, ~ x + y, d, model = model, folds = folds)
   }
   gs <- krige_cv(formula, ~ x + y, d, model = model,
     nfold = if (is.null(folds)) nrow(d) else folds)
@@ -69,13 +69,13 @@ test_that("results scale with the response and the sill", {
   for (s in c(1e-6, 1e6)) {
     d <- stress_field(xy, 107, mult = s)
     v <- gstat::vgm(s^2, "Exp", 0.3, 0.1 * s^2)
-    fk <- kcv(z ~ xs + ys, ~ x + y, d, model = v)
+    fk <- fastkcv(z ~ xs + ys, ~ x + y, d, model = v)
     gs <- krige_cv(z ~ xs + ys, ~ x + y, d, model = v)
     for (col in c("var1.pred", "var1.var", "residual")) {
       expect_close(fk[[col]] / max(abs(gs[[col]])),
         gs[[col]] / max(abs(gs[[col]])), label = paste(col, s))
     }
-    base <- kcv(z ~ xs + ys, ~ x + y, stress_field(xy, 107), model = v_stress)
+    base <- fastkcv(z ~ xs + ys, ~ x + y, stress_field(xy, 107), model = v_stress)
     expect_close(fk$var1.pred / s, base$var1.pred, label = paste("scaled", s))
     expect_close(fk$var1.var / s^2, base$var1.var, label = paste("var", s))
   }
@@ -112,14 +112,14 @@ test_that("unbalanced, factor and character fold vectors match krige.cv", {
   # the same sorted order; the fold column keeps the labels as given.
   blk <- withr::with_seed(42, unname(stats::kmeans(d[, c("x", "y")],
     centers = 5)$cluster))
-  ref <- kcv(z ~ xs + ys, ~ x + y, d, model = v_stress, folds = blk)
+  ref <- fastkcv(z ~ xs + ys, ~ x + y, d, model = v_stress, folds = blk)
   f_unused <- factor(blk, levels = c(1:5, 99))
-  out_f <- kcv(z ~ xs + ys, ~ x + y, d, model = v_stress, folds = f_unused)
+  out_f <- fastkcv(z ~ xs + ys, ~ x + y, d, model = v_stress, folds = f_unused)
   expect_identical(out_f$var1.pred, ref$var1.pred)
   expect_identical(out_f$var1.var, ref$var1.var)
   expect_identical(out_f$fold, f_unused)
   f_chr <- letters[blk]
-  out_c <- kcv(z ~ xs + ys, ~ x + y, d, model = v_stress, folds = f_chr)
+  out_c <- fastkcv(z ~ xs + ys, ~ x + y, d, model = v_stress, folds = f_chr)
   expect_identical(out_c$var1.pred, ref$var1.pred)
   expect_identical(out_c$fold, f_chr)
 })

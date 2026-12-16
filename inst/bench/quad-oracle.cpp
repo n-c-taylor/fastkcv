@@ -2,7 +2,7 @@
 // in quadruple precision (__float128, a 113-bit significand, machine
 // epsilon about 1.9e-34), for small n. It takes the double-precision
 // covariance matrix C as exact input and computes, with the algebra of
-// kcv_engine(),
+// kcv_cov(),
 //   Q = C^-1 - C^-1 F (F'C^-1 F)^-1 F'C^-1   (ordinary/universal kriging)
 // and, for each fold I, residual Q[I, I]^-1 (Q y)[I] and variance
 // diag(Q[I, I]^-1). The rounding error is about cond(C) * 1e-34, far

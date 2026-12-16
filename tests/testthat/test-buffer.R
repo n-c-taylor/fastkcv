@@ -13,7 +13,7 @@ test_that("buffered LOO matches gstat::krige on the remaining data (meuse)", {
   for (radius in c(150, 400)) {
     sets <- buffer_sets_r(meuse_xy(), radius)
     for (cs in buffer_cases()) {
-      out <- kcv(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta,
+      out <- fastkcv(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta,
         buffer = radius
       )
       ref <- krige_buffer(cs$f, meuse, m_nugsph, sets, targets, cs$beta)
@@ -29,16 +29,16 @@ test_that("buffer = 0 is exactly leave-one-out", {
   meuse <- meuse_df()
   cols <- c(cv_cols, "fold", "x", "y")
   for (cs in buffer_cases()) {
-    loo <- kcv(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta)
-    b0 <- kcv(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta, buffer = 0)
+    loo <- fastkcv(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta)
+    b0 <- fastkcv(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta, buffer = 0)
     expect_identical(b0[cols], loo[cols])
     expect_identical(b0$n_heldout, rep(1L, nrow(meuse)))
     p <- kcv_prepare(cs$f, ~ x + y, meuse, model = m_nugsph, beta = cs$beta)
     expect_identical(kcv_run(p, buffer = 0)[cols], kcv_run(p)[cols])
   }
   # Also for sf output.
-  a <- kcv(log(zinc) ~ 1, meuse_sf(), model = m_nugsph, buffer = 0)
-  b <- kcv(log(zinc) ~ 1, meuse_sf(), model = m_nugsph)
+  a <- fastkcv(log(zinc) ~ 1, meuse_sf(), model = m_nugsph, buffer = 0)
+  b <- fastkcv(log(zinc) ~ 1, meuse_sf(), model = m_nugsph)
   expect_identical(a$var1.pred, b$var1.pred)
   expect_identical(a$var1.var, b$var1.var)
 })
@@ -55,7 +55,7 @@ test_that("both strategies of the C++ buffer engine match both R oracles", {
     for (nm in c("OK", "UK", "SK")) {
       F <- if (nm == "SK") Fs$UK else Fs[[nm]]
       beta <- if (nm == "SK") c(0.1, 0.05, -0.2)
-      p <- kcv_engine_prepare(C, F, beta)
+      p <- kcv_cov_prepare(C, F, beta)
       p$inp <- list(coords = xy)
       r1 <- kcv_buffer_r(C, F, Y, sets, beta)
       r2 <- kcv_buffer_reference(C, F, Y, sets, beta)
@@ -84,14 +84,14 @@ test_that("one prepared object serves several radii and input types", {
   p <- kcv_prepare(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m_nugsph)
   for (radius in c(100, 300)) {
     a <- kcv_run(p, buffer = radius)
-    b <- kcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m_nugsph,
+    b <- fastkcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m_nugsph,
       buffer = radius
     )
     expect_identical(a, b)
-    s_f <- kcv(log(zinc) ~ sqrt(dist), meuse_sf(), model = m_nugsph,
+    s_f <- fastkcv(log(zinc) ~ sqrt(dist), meuse_sf(), model = m_nugsph,
       buffer = radius
     )
-    s_p <- kcv(log(zinc) ~ sqrt(dist), meuse_sp(), model = m_nugsph,
+    s_p <- fastkcv(log(zinc) ~ sqrt(dist), meuse_sp(), model = m_nugsph,
       buffer = radius
     )
     expect_s3_class(s_f, "sf")
@@ -110,18 +110,18 @@ test_that("buffer arguments are validated", {
   meuse <- meuse_df()
   for (bad in list(-1, NA_real_, c(1, 2), "a", Inf)) {
     expect_error(
-      kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, buffer = bad),
+      fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, buffer = bad),
       "`buffer` must be a single non-negative number"
     )
   }
   expect_error(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, buffer = 100,
+    fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, buffer = 100,
       folds = rep(1:5, 31)
     ),
     "cannot be combined"
   )
   expect_error(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, buffer = 100, nfold = 5),
+    fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, buffer = 100, nfold = 5),
     "cannot be combined"
   )
   p <- kcv_prepare(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph)
@@ -136,7 +136,7 @@ test_that("a buffer holding out every observation names the point", {
     "observations\\): every observation is held out"
   )
   expect_error(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, buffer = 1e5),
+    fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, buffer = 1e5),
     msg
   )
   xy <- meuse_xy()
@@ -149,7 +149,7 @@ test_that("a buffer holding out every observation names the point", {
   )
   # SK too: no observation is left.
   expect_error(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, beta = 6, buffer = 1e5),
+    fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, beta = 6, buffer = 1e5),
     msg
   )
 })
@@ -163,14 +163,14 @@ test_that("a buffer that leaves the trend unidentifiable names the point", {
   r <- max(d1[meuse$near == 1])
   m <- sum(d1 <= r)
   # Plain LOO is fine; a buffer around point 1 removes all three points.
-  expect_no_error(kcv(log(zinc) ~ near, ~ x + y, meuse, model = m_nugsph))
+  expect_no_error(fastkcv(log(zinc) ~ near, ~ x + y, meuse, model = m_nugsph))
   msg <- paste0(
     "Point 1 \\(the buffer of radius ", format(r), " holds out ", m,
     " of 155 observations\\): the trend is not identifiable from the data ",
     "outside the buffer.*smaller radius"
   )
   expect_error(
-    kcv(log(zinc) ~ near, ~ x + y, meuse, model = m_nugsph, buffer = r),
+    fastkcv(log(zinc) ~ near, ~ x + y, meuse, model = m_nugsph, buffer = r),
     msg
   )
   C <- covariance_matrix(m_nugsph, xy)
@@ -182,7 +182,7 @@ test_that("a buffer that leaves the trend unidentifiable names the point", {
     )
   }
   # With a known trend (SK) nothing needs identifying.
-  expect_no_error(kcv(log(zinc) ~ near, ~ x + y, meuse,
+  expect_no_error(fastkcv(log(zinc) ~ near, ~ x + y, meuse,
     model = m_nugsph,
     beta = c(6, 0.5), buffer = r
   ))
@@ -252,10 +252,10 @@ test_that("buffered leave-one-out keeps its blocks within the memory budget", {
 test_that("targets returns the target rows of the full run", {
   meuse <- meuse_df()
   tg <- c(3L, 40L, 41L, 150L)
-  full <- kcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m_nugsph,
+  full <- fastkcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m_nugsph,
     buffer = 300
   )
-  a <- kcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m_nugsph,
+  a <- fastkcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m_nugsph,
     buffer = 300, targets = rev(tg)
   )
   expect_identical(nrow(a), length(tg))
@@ -265,10 +265,10 @@ test_that("targets returns the target rows of the full run", {
   p <- kcv_prepare(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = m_nugsph)
   expect_equal(kcv_run(p, buffer = 300, targets = lg), a, tolerance = tol)
   # Spatial outputs keep the target geometries.
-  s_f <- kcv(log(zinc) ~ sqrt(dist), meuse_sf(), model = m_nugsph, buffer = 300,
+  s_f <- fastkcv(log(zinc) ~ sqrt(dist), meuse_sf(), model = m_nugsph, buffer = 300,
     targets = tg
   )
-  s_p <- kcv(log(zinc) ~ sqrt(dist), meuse_sp(), model = m_nugsph, buffer = 300,
+  s_p <- fastkcv(log(zinc) ~ sqrt(dist), meuse_sp(), model = m_nugsph, buffer = 300,
     targets = tg
   )
   expect_cv_equal(s_f, a)
@@ -279,8 +279,8 @@ test_that("targets returns the target rows of the full run", {
     unname(as.matrix(meuse[tg, c("x", "y")])))
   expect_identical(kcv_metrics(a)$n, 4L)
   # buffer = 0 with targets is plain LOO at those rows.
-  loo <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph)
-  b0 <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, buffer = 0,
+  loo <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph)
+  b0 <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, buffer = 0,
     targets = tg
   )
   expect_identical(b0$var1.pred, loo$var1.pred[tg])
@@ -299,15 +299,15 @@ test_that("targets errors name the original row and invalid targets fail", {
   far <- which(d100 > 3 * r)[1:5]
   expect_lt(far[1], 100)
   expect_error(
-    kcv(log(zinc) ~ near, ~ x + y, meuse, model = m_nugsph, buffer = r,
+    fastkcv(log(zinc) ~ near, ~ x + y, meuse, model = m_nugsph, buffer = r,
       targets = c(100, far[1])
     ),
     "^Point 100 \\("
   )
-  expect_no_error(kcv(log(zinc) ~ near, ~ x + y, meuse, model = m_nugsph,
+  expect_no_error(fastkcv(log(zinc) ~ near, ~ x + y, meuse, model = m_nugsph,
     buffer = r, targets = far
   ))
-  m <- function(...) kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, ...)
+  m <- function(...) fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m_nugsph, ...)
   expect_error(m(targets = 1:3), "only be used with `buffer`")
   expect_error(m(buffer = 10, targets = c(1, 1)), "duplicate")
   expect_error(m(buffer = 10, targets = c(0, 2)), "row numbers between 1")
@@ -333,7 +333,7 @@ test_that("a point at distance about r is held out from both sides", {
     z = c(1, 2, 3, 2, 1, 4)
   )
   v <- gstat::vgm(1, "Exp", 100, 0.1)
-  out <- kcv(z ~ 1, ~ x + y, d, model = v, buffer = r)
+  out <- fastkcv(z ~ 1, ~ x + y, d, model = v, buffer = r)
   sets <- buffer_sets_r(as.matrix(d[, c("x", "y")]), r)
   expect_identical(out$n_heldout, lengths(sets))
   expect_identical(out$n_heldout[1:2], c(2L, 2L))
@@ -349,7 +349,7 @@ test_that("buffered LOO with a nested anisotropic model matches gstat::krige", {
   targets <- seq(2, nrow(meuse), by = 7)
   sets <- buffer_sets_r(meuse_xy(), 250)
   for (cs in buffer_cases()) {
-    out <- kcv(cs$f, ~ x + y, meuse, model = v, beta = cs$beta,
+    out <- fastkcv(cs$f, ~ x + y, meuse, model = v, beta = cs$beta,
       buffer = 250, targets = targets
     )
     ref <- krige_buffer(cs$f, meuse, v, sets, targets, cs$beta)

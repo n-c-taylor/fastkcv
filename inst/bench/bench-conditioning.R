@@ -1,5 +1,5 @@
 # Accuracy against a high-precision oracle as the covariance matrix becomes
-# ill-conditioned: kcv(), gstat::krige.cv() and kcv_reference() (the
+# ill-conditioned: fastkcv(), gstat::krige.cv() and kcv_reference() (the
 # per-fold refit with solve()) against the same cross-validation computed
 # in quadruple precision (quad-oracle.cpp, compiled with Rcpp::sourceCpp()).
 #
@@ -14,11 +14,11 @@
 # leave-one-out and random 5-fold.
 #
 # Recorded: the reciprocal condition number estimated by fastkcv (dpocon),
-# whether kcv() warned, the largest absolute errors in var1.pred and
+# whether fastkcv() warned, the largest absolute errors in var1.pred and
 # var1.var, and the error in var1.pred relative to the leave-one-out RMSE
 # of the exact predictions (the error a user would compare with). The rcond
 # warning threshold (getOption("fastkcv.rcond_warn")) is the largest rcond
-# at which kcv()'s relative error exceeded 1e-3, rounded up to a power of
+# at which fastkcv()'s relative error exceeded 1e-3, rounded up to a power of
 # ten, the larger over the two BLAS runs (1e-14 with OpenBLAS, 1e-13 with
 # the reference BLAS, so 1e-13); the script prints its own.
 #
@@ -93,7 +93,7 @@ for (n in ns) {
         loo_truth <- if (s == "LOO") truth else
           quad_kcv(C, F, d$z, as.list(seq_len(n)), FALSE, numeric(0))
         rmse <- sqrt(mean((d$z - loo_truth$pred)^2))
-        fk <- attempt(kcv(formulas[[fn]], ~ x + y, d, model = cs$model,
+        fk <- attempt(fastkcv(formulas[[fn]], ~ x + y, d, model = cs$model,
           folds = f))
         gs <- attempt(krige.cv(formulas[[fn]], ~ x + y, d, model = cs$model,
           nfold = f, verbose = FALSE))
@@ -121,7 +121,7 @@ write_results(res, "conditioning")
 bad <- res[!res$kcv_failed & res$kcv_rel_err > 1e-3, ]
 if (nrow(bad)) {
   message(sprintf(
-    "Largest rcond with kcv() error above 1e-3 of the LOO RMSE: %.3g; ",
+    "Largest rcond with fastkcv() error above 1e-3 of the LOO RMSE: %.3g; ",
     max(bad$rcond)
   ), sprintf("threshold 10^%d", ceiling(log10(max(bad$rcond)))))
 }

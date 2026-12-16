@@ -1,4 +1,4 @@
-# fastkcv's kcv() vs spmodel's loocv() and kcv(), ordinary kriging with
+# fastkcv() vs spmodel's loocv() and kcv(), ordinary kriging with
 # fixed covariance parameters on sim_data().
 #
 # spmodel's "exponential" covariance with de = 1, ie = 0.1, range = 200 is
@@ -14,8 +14,8 @@
 # approximations by default; the sizes here stay at or below that.
 #
 # Timed end to end: spmodel_s = splm() + loocv()/kcv() with predictions and
-# standard errors (the output kcv() always gives); spmodel_pred_s = the same
-# with predictions only; fastkcv_s = one kcv() call. Schemes:
+# standard errors (the output fastkcv() always gives); spmodel_pred_s = the same
+# with predictions only; fastkcv_s = one fastkcv() call. Schemes:
 # leave-one-out and random 10- and 5-fold (fold_random(), passed to
 # spmodel as `folds_index`).
 #
@@ -54,7 +54,7 @@ for (n in ns) {
   for (s in names(schemes)) {
     f <- schemes[[s]]
     message(sprintf("n = %d, %s", n, s))
-    tf <- time_expr(cv <- kcv(z ~ 1, ~ x + y, d, model = sim_model(),
+    tf <- time_expr(cv <- fastkcv(z ~ 1, ~ x + y, d, model = sim_model(),
       folds = f))
     pred <- predict_time(hist[[s]], n, 3)
     if (!is.na(pred) && pred > cap) {

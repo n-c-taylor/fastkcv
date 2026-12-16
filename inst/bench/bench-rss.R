@@ -1,14 +1,14 @@
 # Peak resident memory (measured with /usr/bin/time -v in a fresh R process
-# per configuration; see rss-worker.R) of kcv(), kcv_prepare(),
-# kcv_engine() and two competitors, against the n x n matrices each holds.
+# per configuration; see rss-worker.R) of fastkcv(), kcv_prepare(),
+# kcv_cov() and two competitors, against the n x n matrices each holds.
 #
 # extra_mb = peak - baseline, the baseline being a process that has loaded
-# the packages and the data set (and, for kcv_engine, built the user's
-# covariance matrix C). matrices = extra_mb / (8 n^2 bytes): kcv() and
-# kcv_prepare() build the covariance in place, so about 1; kcv_engine()
+# the packages and the data set (and, for kcv_cov, built the user's
+# covariance matrix C). matrices = extra_mb / (8 n^2 bytes): fastkcv() and
+# kcv_prepare() build the covariance in place, so about 1; kcv_cov()
 # copies C before factorizing it, so about 1 on top of the user's C.
 #
-# kcv_engine() is measured up to n = 10,000: at n = 20,000 the user's C and
+# kcv_cov() is measured up to n = 10,000: at n = 20,000 the user's C and
 # the engine's copy (2 x 3.2 GB) reach the default 6.4 GB budget, and on a
 # 15 GB machine the run pushed the system into swap. Under the reference
 # BLAS the n = 20,000 runs are skipped (each would take about 45 minutes);

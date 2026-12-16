@@ -43,7 +43,7 @@ v <- vgm(0.59, "Sph", 897, 0.05)
 ```{r dropin}
 cv_gstat <- krige.cv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
   verbose = FALSE)
-cv_fast <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
+cv_fast <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
 head(cv_fast)
 all.equal(cv_gstat, cv_fast, tolerance = 1e-10)
 max(abs(cv_fast$var1.pred - cv_gstat$var1.pred))
@@ -60,10 +60,10 @@ simple kriging with a known trend:
 f10 <- fold_random(~ x + y, meuse, k = 10)
 uk_gstat <- krige.cv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = v,
   nfold = f10, verbose = FALSE)
-uk_fast <- kcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = v,
+uk_fast <- fastkcv(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = v,
   folds = f10)
 max(abs(uk_fast$var1.var - uk_gstat$var1.var))
-sk_fast <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v, beta = 5.9)
+sk_fast <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v, beta = 5.9)
 ```
 
 A scalar `nfold = k` draws folds with the same call that `krige.cv()` uses,
@@ -79,8 +79,8 @@ reasonably conditioned. A very smooth model without a nugget (a Gaussian
 model with a long range, say) can make it nearly singular, and then both
 packages lose accuracy. The factorization estimates the reciprocal
 condition number of the matrix (shown when a `kcv_prepare()` object is
-printed, below) and `kcv()` warns when it is below 1e-13
-(`options(fastkcv.rcond_warn = )`); `?kcv` gives the accuracy measured
+printed, below) and `fastkcv()` warns when it is below 1e-13
+(`options(fastkcv.rcond_warn = )`); `?fastkcv` gives the accuracy measured
 on either side of that threshold. A small nugget restores the accuracy.
 
 ## Factorize once, cross-validate many times
@@ -88,7 +88,7 @@ on either side of that threshold. A small nugget restores the accuracy.
 The expensive part does not depend on the folds. `kcv_prepare()` does it
 once and returns a prepared object (an n x n matrix, 8 n^2 bytes, that can
 be saved with `saveRDS()`); `kcv_run()` then cross-validates any fold
-scheme from it. `kcv(...)` is the same as `kcv_run(kcv_prepare(...), ...)`.
+scheme from it. `fastkcv(...)` is the same as `kcv_run(kcv_prepare(...), ...)`.
 
 ```{r prepare}
 p <- kcv_prepare(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = v)
@@ -227,7 +227,7 @@ adds a `response` column. `kcv_metrics()` then gives one row per
 response:
 
 ```{r multi}
-cv_metals <- kcv(cbind(log(zinc), log(copper), log(lead)) ~ 1, ~ x + y,
+cv_metals <- fastkcv(cbind(log(zinc), log(copper), log(lead)) ~ 1, ~ x + y,
   meuse, model = v, folds = f10)
 table(cv_metals$response)
 kcv_metrics(cv_metals)[c("response", "rmse", "var_z", "coverage_90")]
@@ -256,18 +256,19 @@ column is an error, because a response cannot drop its own rows.
 
 ## A precomputed covariance matrix
 
-`kcv_engine()` takes the covariance matrix of the observations, the trend
+`kcv_cov()` takes the covariance matrix of the observations, the trend
 matrix and the folds directly. Any positive definite covariance can be
-used, for example one gstat cannot express. Here, with the covariance
-from `gstat::variogramLine()`, it reproduces `kcv()`:
+used, for example one gstat cannot express. It returns the columns of
+`fastkcv()` without coordinates. Here, with the covariance from
+`gstat::variogramLine()`, it reproduces `fastkcv()`:
 
 ```{r engine}
 D <- as.matrix(dist(meuse[, c("x", "y")]))
 C <- variogramLine(v, covariance = TRUE, dist_vector = D)
 y <- log(meuse$zinc)
 F <- matrix(1, nrow(meuse), 1)
-e <- kcv_engine(C, F, y, folds = seq_len(nrow(meuse)))
-max(abs(e$pred - cv_fast$var1.pred))
+e <- kcv_cov(C, F, y, folds = seq_len(nrow(meuse)))
+max(abs(e$var1.pred - cv_fast$var1.pred))
 ```
 
 The response can be a matrix: each column is cross-validated with the same
@@ -277,13 +278,13 @@ site-specific measurement-error variances add them to the diagonal:
 
 ```{r engine-hetero}
 tau2 <- ifelse(meuse$soil == 1, 0.01, 0.1)
-e2 <- kcv_engine(C + diag(tau2), F, cbind(y, log(meuse$copper)),
+e2 <- kcv_cov(C + diag(tau2), F, cbind(y, log(meuse$copper)),
   folds = designs$blocks)
-str(e2)
+kcv_metrics(e2)[c("response", "rmse", "var_z")]
 ```
 
-`kcv_engine_prepare()` and `kcv_engine_run()` split it into the two stages,
-as `kcv_prepare()` and `kcv_run()` do.
+`kcv_cov_prepare()` does the factorization alone, and `kcv_run(p, y = )`
+then cross-validates from it, as for `kcv_prepare()`.
 
 ## Performance, BLAS and memory
 
@@ -341,12 +342,12 @@ compared in the section "Related packages".
 With the reference BLAS every method is slower. fastkcv's gain over
 `krige.cv()` is still about 580x for leave-one-out at n = 1,000 and 2.3x
 to 6x for 5 to 10 folds at n = 1,000 to 5,000, but for 2 folds
-`krige.cv()` is faster from n = 500. At n = 20,000, `kcv()` takes about
+`krige.cv()` is faster from n = 500. At n = 20,000, `fastkcv()` takes about
 105 seconds (OpenBLAS).
 
 Several responses share the factorization. At n = 5,000 (OpenBLAS), 100
 responses take 2.7 s (leave-one-out) to 3.6 s (buffered, radius 50) in one
-`kcv()` call, 3.7 to 5.2 ms per additional response. One `kcv()` call per
+`fastkcv()` call, 3.7 to 5.2 ms per additional response. One `fastkcv()` call per
 response takes 233 to 317 s.
 
 The reference BLAS that ships with many R builds is single-threaded and
@@ -368,13 +369,13 @@ environment variable `OPENBLAS_NUM_THREADS`). OpenBLAS starts one thread
 per logical CPU; on
 CPUs with simultaneous multithreading, one thread per physical core can be
 much faster (`OPENBLAS_NUM_THREADS=4` on the 4-core, 8-thread laptop above:
-1.4 to 1.8 times faster for 10-fold `kcv()` at n = 1,000 to 4,000, script
+1.4 to 1.8 times faster for 10-fold `fastkcv()` at n = 1,000 to 4,000, script
 `inst/bench/bench-local.R`). The table above used the default 8 threads.
 
-`kcv()` builds the covariance matrix in place and needs one n x n matrix
+`fastkcv()` builds the covariance matrix in place and needs one n x n matrix
 (8 n^2 bytes: 0.8 GB at n = 10,000, 3.2 GB at n = 20,000); its measured
 peak memory use above R's own baseline is within 2% of that at
-n = 20,000. `kcv_engine()`
+n = 20,000. `kcv_cov()`
 copies the user's matrix and needs two. The requirement is checked before
 anything is allocated, against `getOption("fastkcv.max_gb", 6.4)` GB; raise
 the option on machines with more memory.
@@ -403,14 +404,12 @@ factorization that `km()` has already done.
 
 spmodel fits spatial linear models with its own covariance families and
 computes exact leave-one-out (`loocv()`) and k-fold cross-validation
-(`kcv()`) from one inverse of the covariance matrix, with the trend
+(`fastkcv()`) from one inverse of the covariance matrix, with the trend
 re-estimated by generalized least squares (local approximations above
 n = 5,000 by default). With fixed covariance parameters it agrees with
 fastkcv to 3e-11, and with standard errors takes 17 to 54 times as long
 for 5- and 10-fold and 310 to 380 times as long for leave-one-out
 (OpenBLAS, n = 250 to 5,000; 12 to 90 times with predictions only).
-spmodel also exports a function `kcv()`: with both packages attached, call
-`fastkcv::kcv()` explicitly.
 
 For computer experiments, hetGP (`LOO_preds()`, for homoscedastic and
 heteroscedastic Gaussian process models) and RobustGaSP
@@ -430,7 +429,7 @@ partition; fastkcv's own `buffer` argument covers buffered leave-one-out.
 | fastkcv                                  | yes             | yes    | yes                            | builders, any fold vector   | gstat models, nugget, anisotropy           | data.frame, `sf`, `sp`   | yes                          | yes                 |
 | gstat `krige.cv()`                       | yes             | yes    | no                             | any fold vector             | gstat models, nugget, anisotropy           | data.frame, `sf`, `sp`   | no (refits each fold)        | no                  |
 | DiceKriging `leaveOneOut.km()`, `cv()`   | yes             | yes    | overlapping folds, no builder  | any index list              | tensor-product kernels, homogeneous nugget | design matrix            | yes                          | yes                 |
-| spmodel `loocv()`, `kcv()`               | yes             | yes    | no                             | any fold vector             | own families, nugget, anisotropy           | data.frame, `sf`         | yes (local above n = 5,000)  | no                  |
+| spmodel `loocv()`, `kcv()`                   | yes             | yes    | no                             | any fold vector             | own families, nugget, anisotropy           | data.frame, `sf`         | yes (local above n = 5,000)  | no                  |
 | blockCV                                  | NNDM, kNNDM     | yes    | yes                            | yes, and leave-group-out    | (folds only)                               | `sf`, `sp` points        | (folds only)                 | (folds only)        |
 | spatialsample                            | yes (`v = Inf`) | yes    | yes                            | yes                         | (folds only)                               | `sf`                     | (folds only)                 | (folds only)        |
 

@@ -15,21 +15,22 @@
 #' \eqn{\sqrt{s} R}, so every stored factor is divided by \eqn{\sqrt{s}} and
 #' the diagonal of \eqn{Q} by \eqn{s}, in \eqn{O(n^2)} operations. The
 #' estimated reciprocal condition number does not change. `scale_vgm()`
-#' returns the scaled gstat model, to krige with or to pass to [kcv()]; the
+#' returns the scaled gstat model, to krige with or to pass to [fastkcv()]; the
 #' two give the same results up to rounding.
 #'
 #' The result of `kcv_rescale()` is a new object with its own
 #' \eqn{n \times n} factor, so holding it next to `prepared` takes
 #' \eqn{16 n^2} bytes; this is checked against the `fastkcv.max_gb` budget
-#' (see [kcv_engine()]).
+#' (see [kcv_cov()]).
 #'
-#' @inheritParams kcv_engine
+#' @param prepared A `kcv_prepared` object from [kcv_prepare()] or
+#'   [kcv_cov_prepare()].
 #' @param s The factor that multiplies every partial sill: a single finite
 #'   number greater than 0.
 #' @param model A `gstat` variogram model ([gstat::vgm()]).
 #' @return `kcv_rescale()`: a `kcv_prepared` object for the scaled model,
-#'   for [kcv_run()] or [kcv_engine_run()]. `scale_vgm()`: `model` with
-#'   every `psill` multiplied by `s`.
+#'   for [kcv_run()]. `scale_vgm()`: `model` with every `psill` multiplied
+#'   by `s`.
 #' @seealso [kcv_metrics()] for `msdr`.
 #' @export
 #' @examples

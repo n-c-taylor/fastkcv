@@ -3,7 +3,7 @@ test_that("LOO matches krige.cv on meuse (universal kriging)", {
   m <- oracle_models()$NugSph
   f <- oracle_formulas()$UK
   expect_cv_equal(
-    kcv(f, ~ x + y, meuse, model = m),
+    fastkcv(f, ~ x + y, meuse, model = m),
     krige_cv(f, ~ x + y, meuse, model = m)
   )
 })
@@ -15,7 +15,7 @@ test_that("LOO matches krige.cv on meuse for each model, OK and UK", {
     for (fn in names(oracle_formulas())) {
       m <- oracle_models()[[mn]]
       f <- oracle_formulas()[[fn]]
-      ours <- kcv(f, ~ x + y, meuse, model = m)
+      ours <- fastkcv(f, ~ x + y, meuse, model = m)
       gs <- krige_cv(f, ~ x + y, meuse, model = m)
       expect_cv_equal(ours, gs)
       expect_identical(names(ours), names(gs))
@@ -29,7 +29,7 @@ test_that("LOO matches krige.cv for Cir, Pen, Bes, Wav and Hol", {
   for (m in oracle_models_extra()) {
     for (f in oracle_formulas()) {
       expect_cv_equal(
-        kcv(f, ~ x + y, meuse, model = m),
+        fastkcv(f, ~ x + y, meuse, model = m),
         krige_cv(f, ~ x + y, meuse, model = m)
       )
     }
@@ -40,8 +40,8 @@ test_that("LOO matches krige.cv for sp and sf inputs", {
   skip_on_cran()
   m <- oracle_models()$NugSph
   f <- oracle_formulas()$UK
-  expect_cv_equal(kcv(f, meuse_sp(), model = m), krige_cv(f, meuse_sp(), model = m))
-  expect_cv_equal(kcv(f, meuse_sf(), model = m), krige_cv(f, meuse_sf(), model = m))
+  expect_cv_equal(fastkcv(f, meuse_sp(), model = m), krige_cv(f, meuse_sp(), model = m))
+  expect_cv_equal(fastkcv(f, meuse_sf(), model = m), krige_cv(f, meuse_sf(), model = m))
 })
 
 test_that("LOO matches krige.cv with anisotropy and a Gaussian model", {
@@ -49,12 +49,12 @@ test_that("LOO matches krige.cv with anisotropy and a Gaussian model", {
   meuse <- meuse_df()
   m <- gstat::vgm(0.5, "Sph", 900, 0.1, anis = c(40, 0.5))
   expect_cv_equal(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = m),
+    fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = m),
     krige_cv(log(zinc) ~ 1, ~ x + y, meuse, model = m)
   )
   g <- gstat::vgm(0.5, "Gau", 300, 0.1)
   expect_cv_equal(
-    kcv(log(zinc) ~ 1, ~ x + y, meuse, model = g),
+    fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = g),
     krige_cv(log(zinc) ~ 1, ~ x + y, meuse, model = g)
   )
 })

@@ -10,8 +10,8 @@ kcv_rescale(prepared, s)
 scale_vgm(model, s)
 }
 \arguments{
-\item{prepared}{A \code{kcv_prepared} object from \code{kcv_engine_prepare()} or
-\code{\link[=kcv_prepare]{kcv_prepare()}}.}
+\item{prepared}{A \code{kcv_prepared} object from \code{\link[=kcv_prepare]{kcv_prepare()}} or
+\code{\link[=kcv_cov_prepare]{kcv_cov_prepare()}}.}
 
 \item{s}{The factor that multiplies every partial sill: a single finite
 number greater than 0.}
@@ -20,8 +20,8 @@ number greater than 0.}
 }
 \value{
 \code{kcv_rescale()}: a \code{kcv_prepared} object for the scaled model,
-for \code{\link[=kcv_run]{kcv_run()}} or \code{\link[=kcv_engine_run]{kcv_engine_run()}}. \code{scale_vgm()}: \code{model} with
-every \code{psill} multiplied by \code{s}.
+for \code{\link[=kcv_run]{kcv_run()}}. \code{scale_vgm()}: \code{model} with every \code{psill} multiplied
+by \code{s}.
 }
 \description{
 Multiplying every partial sill of the variogram model by \eqn{s > 0}
@@ -40,13 +40,13 @@ new factorization: with \eqn{C = R'R}, the Cholesky factor of \eqn{sC} is
 \eqn{\sqrt{s} R}, so every stored factor is divided by \eqn{\sqrt{s}} and
 the diagonal of \eqn{Q} by \eqn{s}, in \eqn{O(n^2)} operations. The
 estimated reciprocal condition number does not change. \code{scale_vgm()}
-returns the scaled gstat model, to krige with or to pass to \code{\link[=kcv]{kcv()}}; the
+returns the scaled gstat model, to krige with or to pass to \code{\link[=fastkcv]{fastkcv()}}; the
 two give the same results up to rounding.
 
 The result of \code{kcv_rescale()} is a new object with its own
 \eqn{n \times n} factor, so holding it next to \code{prepared} takes
 \eqn{16 n^2} bytes; this is checked against the \code{fastkcv.max_gb} budget
-(see \code{\link[=kcv_engine]{kcv_engine()}}).
+(see \code{\link[=kcv_cov]{kcv_cov()}}).
 }
 \examples{
 data(meuse, package = "sp")

@@ -8,7 +8,7 @@
 # grows as n^3, so the two cross over at some n that depends on the BLAS.
 #
 # Schemes: random 10-fold (fold_random(k = 10)) and leave-one-out. fastkcv
-# is timed end to end (one kcv() call). Under OpenBLAS each case runs with
+# is timed end to end (one fastkcv() call). Under OpenBLAS each case runs with
 # 4 BLAS threads (one per physical core of the 4-core benchmark laptop) and
 # with OpenBLAS's default (one per logical CPU); the reference BLAS is
 # single-threaded. Local gstat does not use the BLAS for its small systems
@@ -53,7 +53,7 @@ for (n in ns) {
     }
     for (th in threads) {
       RhpcBLASctl::blas_set_num_threads(th)
-      tf <- time_expr(cv <- kcv(z ~ 1, ~ x + y, d, model = sim_model(),
+      tf <- time_expr(cv <- fastkcv(z ~ 1, ~ x + y, d, model = sim_model(),
         folds = f))
       rows[[length(rows) + 1]] <- data.frame(
         n = n, scheme = s, threads = th, status = status,
