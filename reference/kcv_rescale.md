@@ -25,9 +25,9 @@ scale_vgm(model, s)
 - prepared:
 
   A `kcv_prepared` object from
-  [`kcv_engine_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
+  [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   or
-  [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md).
+  [`kcv_cov_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md).
 
 - s:
 
@@ -42,9 +42,7 @@ scale_vgm(model, s)
 ## Value
 
 `kcv_rescale()`: a `kcv_prepared` object for the scaled model, for
-[`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-or
-[`kcv_engine_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md).
+[`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md).
 `scale_vgm()`: `model` with every `psill` multiplied by `s`.
 
 ## Details
@@ -55,13 +53,13 @@ a new factorization: with \\C = R'R\\, the Cholesky factor of \\sC\\ is
 the diagonal of \\Q\\ by \\s\\, in \\O(n^2)\\ operations. The estimated
 reciprocal condition number does not change. `scale_vgm()` returns the
 scaled gstat model, to krige with or to pass to
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md); the
-two give the same results up to rounding.
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md);
+the two give the same results up to rounding.
 
 The result of `kcv_rescale()` is a new object with its own \\n \times
 n\\ factor, so holding it next to `prepared` takes \\16 n^2\\ bytes;
 this is checked against the `fastkcv.max_gb` budget (see
-[`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)).
+[`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)).
 
 ## See also
 

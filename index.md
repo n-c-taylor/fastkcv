@@ -2,8 +2,8 @@
 
 Fast, exact cross-validation for global kriging, as a companion to
 [gstat](https://CRAN.R-project.org/package=gstat).
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) takes
-the same inputs as
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
+takes the same inputs as
 [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
 and returns the same output. It factorizes the covariance matrix of the
 observations once, instead of refitting the kriging system for every
@@ -33,7 +33,7 @@ to numerical precision. A covariance matrix too ill-conditioned for that
   factorizes once and returns a prepared object;
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   runs any number of fold schemes on it.
-  [`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
+  [`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
   does the same from a precomputed covariance matrix.
 - Several responses at the same locations, cross-validated from one
   factorization: a matrix left-hand side (`cbind(z1, z2) ~ 1`), or new
@@ -71,7 +71,7 @@ data(meuse, package = "sp")
 v <- vgm(0.59, "Sph", 897, 0.05)
 
 # Leave-one-out, as krige.cv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
-cv <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
+cv <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
 kcv_metrics(cv)
 
 # One factorization, several fold designs

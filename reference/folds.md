@@ -3,7 +3,8 @@
 Assign observations to cross-validation folds. Each function returns a
 plain integer vector with one fold identifier per observation, to be
 passed as `folds` to
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) or
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
+or
 [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
 (or as `nfold` to
 [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)).
@@ -90,15 +91,16 @@ An integer vector of fold identifiers, one per observation.
 
 Coordinates are used as given and must be projected; all three functions
 reject `sf` and `sp` objects with a geographic CRS, as
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) does.
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
+does.
 
 ## See also
 
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md),
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md),
 [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md),
 [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md);
 for buffered leave-one-out, the `buffer` argument of
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md).
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md).
 
 ## Examples
 

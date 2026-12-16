@@ -40,7 +40,7 @@
     <div class="section level2">
       <h2 id="cross-validation">Cross-validation<a class="anchor" aria-label="anchor" href="#cross-validation"></a></h2>
 
-      <div class="section-desc"><p><code><a href="../reference/kcv.html">kcv()</a></code> is <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> from one factorization; <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> reuse that factorization for any number of fold designs and responses; <code><a href="../reference/kcv_repeat.html">kcv_repeat()</a></code> averages the metrics over repeated random fold draws.</p></div>
+      <div class="section-desc"><p><code><a href="../reference/fastkcv.html">fastkcv()</a></code> is <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> from one factorization; <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> reuse that factorization for any number of fold designs and responses; <code><a href="../reference/kcv_repeat.html">kcv_repeat()</a></code> averages the metrics over repeated random fold draws.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -49,7 +49,7 @@
 
       <dl><dt>
 
-          <code><a href="kcv.html">kcv()</a></code>
+          <code><a href="fastkcv.html">fastkcv()</a></code>
 
         </dt>
         <dd>Fast exact cross-validation for global kriging</dd>
@@ -127,7 +127,7 @@
 
       <dl><dt>
 
-          <code><a href="kcv_nugget_path.html">kcv_nugget_path()</a></code>
+          <code><a href="kcv_nugget.html">kcv_nugget()</a></code>
 
         </dt>
         <dd>Cross-validation along a path of nugget values</dd>
@@ -143,7 +143,7 @@
 
       <dl><dt>
 
-          <code><a href="kcv_engine.html">kcv_engine()</a></code> <code><a href="kcv_engine.html">kcv_engine_prepare()</a></code> <code><a href="kcv_engine.html">kcv_engine_run()</a></code>
+          <code><a href="kcv_cov.html">kcv_cov()</a></code> <code><a href="kcv_cov.html">kcv_cov_prepare()</a></code>
 
         </dt>
         <dd>Exact kriging cross-validation from a covariance matrix</dd>

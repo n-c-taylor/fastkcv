@@ -2,8 +2,29 @@
 
 ## fastkcv (development version)
 
+- Clearer names: `kcv()` is now
+  [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
+  (spmodel also exports a `kcv()`), `kcv_engine()` is now
+  [`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
+  and `kcv_engine_prepare()` is now
+  [`kcv_cov_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md).
+  [`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
+  returns the data.frame of
+  [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
+  (without coordinates), and `kcv_run(prepared, y = )` runs objects from
+  [`kcv_cov_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md),
+  replacing `kcv_engine_run()`. The old names are removed.
+- The memory check of
+  [`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
+  (and of
+  [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
+  with a
+  [`kcv_cov_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
+  object) now counts the user’s covariance matrix when forming the
+  folds, so very large folds stop with an error up front instead of
+  exceeding the `fastkcv.max_gb` budget.
 - New
-  [`kcv_nugget_path()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget_path.md)
+  [`kcv_nugget()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget.md)
   cross-validates a variogram model by leave-one-out, k-fold or buffered
   leave-one-out for many nugget values from one eigendecomposition and
   returns the
@@ -29,13 +50,12 @@
   gains columns `interval_score_*`, the mean interval score of the
   prediction interval at each level, and `cor2`, the squared correlation
   of observed and predicted values. It now requires the `observed`
-  column, which
-  [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md),
+  column, which `kcv()`,
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   and
   [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
   always return.
-- [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) and
+- `kcv()` and
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   gain `return_cov`: with `TRUE`, the output carries the covariance
   matrix of the cross-validation residuals within each fold as attribute
@@ -89,13 +109,9 @@
   They were named `coords.x1` and `coords.x2`, so `as.data.frame(cv)$x`
   was `NULL`.
 - When several responses exceed the memory budget, the error from
-  [`kcv_engine_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  suggests batches with
-  [`kcv_engine_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md).
-  It named
+  `kcv_engine_run()` suggests batches with `kcv_engine_run()`. It named
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md),
-  which does not accept objects from
-  [`kcv_engine_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md).
+  which does not accept objects from `kcv_engine_prepare()`.
 - The error for a numerically singular `F'C^-1 F` no longer suggests a
   simpler trend. It means the covariance matrix is too ill-conditioned,
   and it suggests a nugget.
@@ -116,17 +132,14 @@
   [`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
   too.
 - Giving both `nfold` and `folds` is an error.
-- [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) given
-  a fitted spmodel model stops with a pointer to
+- `kcv()` given a fitted spmodel model stops with a pointer to
   [`spmodel::kcv()`](https://usepa.github.io/spmodel/reference/kcv.html),
   which has the same name.
 - The per-fold trend identifiability criterion (smallest singular value
   of the remaining rows of an orthonormal trend basis at least 1e-6) is
-  documented in
-  [`?kcv_engine`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md).
+  documented in `?kcv_engine`.
 - `kcv_run(y = )` reports missing and infinite values with separate
-  messages, as
-  [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) does.
+  messages, as `kcv()` does.
 - Vignette: corrected comparisons with DiceKriging (which handles a
   nugget, and has `cv()` for k-fold), a new comparison with spmodel, and
   benchmark results rerun on the current code.
@@ -156,23 +169,21 @@
 - An infinite response or a non-finite trend covariate (for example
   `log(0)`) is an error. They gave NaN predictions or a raw Armadillo
   error.
-- [`kcv_engine_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  rejects a covariance matrix with missing or infinite entries.
+- `kcv_engine_prepare()` rejects a covariance matrix with missing or
+  infinite entries.
 - Missing column names of a matrix response are treated like empty ones.
 - Several responses with `sf` or `sp` input: the output takes only the
   geometry or the CRS from the input, which is faster and uses less
   memory.
-- [`kcv_engine_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  counts one output column per response in its memory check, so it
-  accepts more responses within the same budget.
+- `kcv_engine_run()` counts one output column per response in its memory
+  check, so it accepts more responses within the same budget.
 - Tests and vignette use one BLAS thread when run on CRAN.
 - `README.md`: installation with `pak` and with the vignette built.
 
 ## fastkcv 0.4.0
 
 - Several responses from one factorization: a matrix left-hand side
-  (`cbind(z1, z2) ~ 1`, or a matrix column) in
-  [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) and
+  (`cbind(z1, z2) ~ 1`, or a matrix column) in `kcv()` and
   [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md),
   and new responses for a prepared object with
   `kcv_run(prepared, y = )`, for every fold scheme and buffered
@@ -189,9 +200,8 @@
 
 - Vignette and `README.md`.
 - Buffered leave-one-out is faster for large hold-out sets.
-- [`kcv_engine_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  copies the covariance matrix once instead of twice, and leave-one-out
-  builds its fold indices in linear time.
+- `kcv_engine_prepare()` copies the covariance matrix once instead of
+  twice, and leave-one-out builds its fold indices in linear time.
 - A Mat or Ste component with `kappa <= 0`, or a non-finite model
   parameter, is an error. `kappa = 0` gave a pure nugget model silently.
 - A trend without terms (`z ~ 0`) is an error, as in gstat.
@@ -199,11 +209,8 @@
   the radius through rounding.
 - [`fold_blocks()`](https://n-c-taylor.github.io/fastkcv/reference/folds.md)
   with very small cells no longer gives missing fold ids.
-- [`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  and
-  [`kcv_engine_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  reject missing or non-finite `y`, `F` and `beta`, and an asymmetric
-  covariance matrix.
+- `kcv_engine()` and `kcv_engine_prepare()` reject missing or non-finite
+  `y`, `F` and `beta`, and an asymmetric covariance matrix.
 - Clear errors for more than 65,535 observations and for running out of
   memory after the factorization.
 - [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
@@ -238,13 +245,11 @@
   and
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md):
   factorize once, cross-validate any number of fold schemes.
-  [`kcv_engine_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  and
-  [`kcv_engine_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  do the same from a precomputed covariance matrix. Prepared objects can
-  be saved with [`saveRDS()`](https://rdrr.io/r/base/readRDS.html).
-- [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md)
-  builds the covariance matrix in place and needs one n x n matrix.
+  `kcv_engine_prepare()` and `kcv_engine_run()` do the same from a
+  precomputed covariance matrix. Prepared objects can be saved with
+  [`saveRDS()`](https://rdrr.io/r/base/readRDS.html).
+- `kcv()` builds the covariance matrix in place and needs one n x n
+  matrix.
 - Memory requirements are checked up front against
   `getOption("fastkcv.max_gb", 6.4)`.
 
@@ -252,9 +257,8 @@
 
 First version.
 
-- [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md):
-  exact leave-one-out and k-fold cross-validation for global simple,
-  ordinary and universal kriging from one factorization of the
+- `kcv()`: exact leave-one-out and k-fold cross-validation for global
+  simple, ordinary and universal kriging from one factorization of the
   covariance matrix. Same inputs (`formula`, `locations`, `data`,
   `model`, `nfold`, `beta`) and output as
   [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html),
@@ -264,9 +268,8 @@ First version.
   under the same seed.
 - Variogram models `Nug`, `Exp`, `Sph`, `Gau`, `Mat` and `Ste`, nested
   sums and 2D geometric anisotropy.
-- [`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md):
-  the same computation from a precomputed covariance matrix, also for a
-  matrix-valued response.
+- `kcv_engine()`: the same computation from a precomputed covariance
+  matrix, also for a matrix-valued response.
 - Errors for local neighborhoods, block kriging, unbounded variogram
   models, geographic coordinates, missing responses and duplicate
   locations.

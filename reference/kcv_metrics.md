@@ -1,8 +1,10 @@
 # Summary statistics of a cross-validation
 
 Summarizes the output of
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) or
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md),
 [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
+or
+[`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
 (or of
 [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html),
 which has the same columns), overall or per fold.
@@ -23,8 +25,10 @@ kcv_metrics(
 - x:
 
   Output of
-  [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) or
-  [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md):
+  [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md),
+  [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
+  or
+  [`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md):
   a data.frame, an `sf` object or an `sp` `SpatialPointsDataFrame`, with
   columns `observed`, `residual` and `var1.var` (and `fold` when
   `by_fold = TRUE`).
@@ -111,7 +115,7 @@ The z-scores are recomputed from the `residual` and `var1.var` columns,
 the predicted values as `observed - residual`.
 
 With `by_fold = TRUE` and the attribute `cv_cov` of `return_cov = TRUE`
-([`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md),
+([`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md),
 [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)),
 two more columns test each fold as a whole:
 
@@ -143,7 +147,7 @@ Association*, 102(477), 359–378.
 
 ## See also
 
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md),
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md),
 [`fold_blocks()`](https://n-c-taylor.github.io/fastkcv/reference/folds.md)
 and the other fold builders;
 [`kcv_rescale()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_rescale.md)
@@ -154,7 +158,7 @@ to calibrate the sill with `msdr`.
 ``` r
 data(meuse, package = "sp")
 v <- gstat::vgm(0.59, "Sph", 897, 0.05)
-cv <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
+cv <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
 kcv_metrics(cv)
 #>     n      rmse       mae          bias       mean_z     var_z coverage_50
 #> 1 155 0.3917495 0.2921011 -1.256051e-05 0.0001815253 0.8281059   0.6064516
@@ -163,7 +167,7 @@ kcv_metrics(cv)
 #>   interval_score_90 interval_score_95      msdr      crps log_score      cor2
 #> 1           1.71744          2.022796 0.8227633 0.2157751 0.4764394 0.7045684
 
-cv5 <- kcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
+cv5 <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v,
   folds = fold_blocks(~ x + y, meuse, blocks = 2))
 kcv_metrics(cv5, by_fold = TRUE)
 #>   fold  n      rmse       mae          bias     mean_z     var_z coverage_50

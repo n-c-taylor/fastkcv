@@ -1,12 +1,12 @@
 # Factorize once, cross-validate many times
 
 `kcv_prepare()` does the expensive part of
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md)
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
 (building and factorizing the covariance matrix, which depends only on
 the locations, the variogram model and the trend) and returns it as an
 object. `kcv_run()` then computes the cross-validation for one fold
-scheme from it, at a fraction of the cost. `kcv(...)` is equivalent to
-`kcv_run(kcv_prepare(...), ...)`.
+scheme from it, at a fraction of the cost. `fastkcv(...)` is equivalent
+to `kcv_run(kcv_prepare(...), ...)`.
 
 ## Usage
 
@@ -63,17 +63,18 @@ kcv_run(
   Optional, for a `prepared` object made for simple kriging (with
   `beta`): new trend coefficients, a vector of length p or a p x T
   matrix as in
-  [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md). The
-  factorization of simple kriging does not depend on them.
+  [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md).
+  The factorization of simple kriging does not depend on them.
 
 - ...:
 
   As in
-  [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md).
+  [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md).
 
 - prepared:
 
-  A `kcv_prepared` object from `kcv_prepare()`.
+  A `kcv_prepared` object from `kcv_prepare()` or
+  [`kcv_cov_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md).
 
 - nfold:
 
@@ -107,18 +108,20 @@ kcv_run(
 
 - y:
 
-  Optional new responses, replacing those of the data given to
-  `kcv_prepare()`: a numeric vector of length n (output as from a single
-  response) or an n x T matrix (T responses, output with a `response`
-  column), with rows in the order of that data. The locations, trend
-  covariates and model are those of `prepared`. Missing or non-finite
-  values are an error.
+  New responses, replacing those of the data given to `kcv_prepare()`
+  (required for an object from
+  [`kcv_cov_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md),
+  which holds none): a numeric vector of length n (output as from a
+  single response) or an n x T matrix (T responses, output with a
+  `response` column), with rows in the order of that data. The
+  locations, trend covariates and model are those of `prepared`. Missing
+  or non-finite values are an error.
 
 - return_cov:
 
   If `TRUE`, also return the covariance matrix of the cross-validation
   residuals within each fold, \\Q\_{II}^{-1}\\ (see
-  [`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)),
+  [`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)),
   as attribute `cv_cov`: a list with one \\m \times m\\ matrix per fold,
   in the order of the sorted fold identifiers and named by them, with
   rows and columns in increasing row order of the fold's observations.
@@ -130,7 +133,12 @@ kcv_run(
 ## Value
 
 `kcv_prepare()`: a `kcv_prepared` object. `kcv_run()`: the same output
-as [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md).
+as
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
+(as
+[`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md),
+without coordinates, for an object from
+[`kcv_cov_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)).
 
 ## Details
 
@@ -141,11 +149,11 @@ can be saved with [`saveRDS()`](https://rdrr.io/r/base/readRDS.html).
 locations, with the trend matrix and model stored in `prepared`, without
 another factorization: for example, many fields simulated at the
 observation locations. See "Several responses" in
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md).
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md).
 
 ## See also
 
-[`kcv_engine_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
+[`kcv_cov_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
 for a precomputed covariance matrix;
 [`vignette("fastkcv")`](https://n-c-taylor.github.io/fastkcv/articles/fastkcv.md)
 for timings.

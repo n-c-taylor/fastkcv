@@ -2,7 +2,8 @@
 
 ## Cross-validation
 
-[`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) is
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
+is
 [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
 from one factorization;
 [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
@@ -12,8 +13,8 @@ reuse that factorization for any number of fold designs and responses;
 [`kcv_repeat()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_repeat.md)
 averages the metrics over repeated random fold draws.
 
-- [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) :
-  Fast exact cross-validation for global kriging
+- [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
+  : Fast exact cross-validation for global kriging
 - [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   : Factorize once, cross-validate many times
@@ -49,14 +50,13 @@ without a new factorization.
 Cross-validate a model for many nugget values from one
 eigendecomposition.
 
-- [`kcv_nugget_path()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget_path.md)
+- [`kcv_nugget()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget.md)
   : Cross-validation along a path of nugget values
 
 ## Precomputed covariance matrix
 
 The same computation from any covariance matrix.
 
-- [`kcv_engine()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  [`kcv_engine_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
-  [`kcv_engine_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_engine.md)
+- [`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
+  [`kcv_cov_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
   : Exact kriging cross-validation from a covariance matrix
