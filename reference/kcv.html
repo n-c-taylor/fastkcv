@@ -19,7 +19,7 @@ warning says so (see &quot;Ill-conditioned covariance matrices&quot;)."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">fastkcv</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -231,9 +231,9 @@ the spacing of the sample, which is what ordinary leave-one-out measures.
 entries for all pairs of points within \(2r\) (12 bytes per pair, used
 only if it fits in the <code>fastkcv.max_gb</code> budget), whichever needs fewer
 operations, and then Cholesky factorized (\(m^3 / 3\) operations).
-The hold-out sets take 4 bytes per member; if they and neither way of
-forming the blocks fit in the budget left after the factorization, the
-run stops with an error.
+The hold-out sets take 4 bytes per member. If the budget left after the
+factorization cannot hold the hold-out sets with either way of forming
+the blocks, the run stops with an error.
 Since \(m\) grows with the area of the buffer, large radii are
 expensive at large \(n\); <code>targets</code> restricts the predictions to a
 sample of points, at a proportional saving. These many small matrix

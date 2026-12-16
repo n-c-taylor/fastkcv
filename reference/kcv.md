@@ -195,13 +195,13 @@ is formed either per point (about \\m^2 n\\ operations and \\8 m n\\
 bytes) or from a cache of the entries for all pairs of points within
 \\2r\\ (12 bytes per pair, used only if it fits in the `fastkcv.max_gb`
 budget), whichever needs fewer operations, and then Cholesky factorized
-(\\m^3 / 3\\ operations). The hold-out sets take 4 bytes per member; if
-they and neither way of forming the blocks fit in the budget left after
-the factorization, the run stops with an error. Since \\m\\ grows with
-the area of the buffer, large radii are expensive at large \\n\\;
-`targets` restricts the predictions to a sample of points, at a
-proportional saving. These many small matrix operations do not gain from
-a multithreaded BLAS; with OpenBLAS, one thread
+(\\m^3 / 3\\ operations). The hold-out sets take 4 bytes per member. If
+the budget left after the factorization cannot hold the hold-out sets
+with either way of forming the blocks, the run stops with an error.
+Since \\m\\ grows with the area of the buffer, large radii are expensive
+at large \\n\\; `targets` restricts the predictions to a sample of
+points, at a proportional saving. These many small matrix operations do
+not gain from a multithreaded BLAS; with OpenBLAS, one thread
 (`OPENBLAS_NUM_THREADS=1`, set before starting R) can be faster.
 
 An error names the first point that cannot be predicted: a buffer that

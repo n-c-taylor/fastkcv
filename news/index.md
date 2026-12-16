@@ -1,6 +1,6 @@
 # Changelog
 
-## fastkcv (development version)
+## fastkcv 0.8.1
 
 - `kcv_metrics(by_fold = TRUE)` now errors when the rows of an output
   with `cv_cov` were reordered or subset, instead of giving a wrong
