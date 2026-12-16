@@ -99,7 +99,10 @@ object from \code{\link[=kcv_cov_prepare]{kcv_cov_prepare()}}).
 factorizing the covariance matrix, which depends only on the locations,
 the variogram model and the trend) and returns it as an object.
 \code{kcv_run()} then computes the cross-validation for one fold scheme from
-it, at a fraction of the cost. \code{fastkcv(...)} is equivalent to
+it, at a fraction of the cost. Use them whenever the same data and model
+are cross-validated more than once: several fold designs, buffer radii,
+random fold draws (\code{\link[=kcv_repeat]{kcv_repeat()}}) or new responses at the same
+locations. \code{fastkcv(...)} is equivalent to
 \code{kcv_run(kcv_prepare(...), ...)}.
 }
 \details{

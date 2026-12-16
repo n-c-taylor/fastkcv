@@ -3,7 +3,10 @@
 #' Assign observations to cross-validation folds. Each function returns a
 #' plain integer vector with one fold identifier per observation, to be passed
 #' as `folds` to [fastkcv()] or [kcv_run()] (or as `nfold` to
-#' [gstat::krige.cv()]).
+#' [gstat::krige.cv()]). Random folds measure prediction at the spacing of
+#' the sample; spatial blocks and k-means clusters hold out whole regions,
+#' for scores of prediction away from the data. `vignette("fastkcv")`
+#' compares the designs.
 #'
 #' * `fold_random()` draws folds exactly as [gstat::krige.cv()] does for a
 #'   scalar `nfold`: `sample(k, n, replace = TRUE)` when `k < n`, so the same

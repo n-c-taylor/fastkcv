@@ -5,31 +5,12 @@
 <!-- badges: end -->
 
 Fast, exact cross-validation for global kriging, as a companion to
-[gstat](https://CRAN.R-project.org/package=gstat). `fastkcv()` takes the same
-inputs as `gstat::krige.cv()` and returns the same output. It factorizes the
-covariance matrix of the observations once, instead of refitting the
-kriging system for every fold, and the results agree with `krige.cv()` to
-numerical precision. A covariance matrix too ill-conditioned for that
-(typically a Gaussian model without a nugget) gives a warning.
-
-* Leave-one-out, k-fold and buffered (spatial) leave-one-out
-  cross-validation for simple, ordinary and universal kriging.
-* gstat variogram models `Nug`, `Exp`, `Sph`, `Gau`, `Mat`, `Ste`, `Cir`,
-  `Pen`, `Bes`, `Wav` and `Hol`, nested sums of them and 2D geometric
-  anisotropy. data.frame, `sf` and `sp` data.
-* Random, spatial block and k-means fold builders, and `kcv_metrics()` to
-  compare fold designs (RMSE, bias, z-scores, interval coverage, MSDR);
-  `kcv_rescale()` calibrates the sill from the MSDR.
-* Proper scores of the predictive distribution (CRPS, log score, interval
-  scores), a per-fold chi-square test from the within-fold residual
-  covariances, and `kcv_repeat()` for repeated random fold draws; the
-  vignette section "Scoring and repeated fold draws" shows them.
-* `kcv_prepare()` factorizes once and returns a prepared object;
-  `kcv_run()` runs any number of fold schemes on it. `kcv_cov()` does
-  the same from a precomputed covariance matrix.
-* Several responses at the same locations, cross-validated from one
-  factorization: a matrix left-hand side (`cbind(z1, z2) ~ 1`), or new
-  responses for a prepared object (`kcv_run(prepared, y = )`).
+[gstat](https://CRAN.R-project.org/package=gstat). `gstat::krige.cv()`
+refits the kriging system for every fold, which is slow when there are
+many folds. `fastkcv()` takes the same inputs and returns the same output,
+in agreement with `krige.cv()` to numerical precision, but factorizes the
+covariance matrix of the observations only once. It is much faster, most
+of all for leave-one-out and many folds.
 
 ## Installation
 
@@ -56,17 +37,50 @@ library(gstat)
 data(meuse, package = "sp")
 v <- vgm(0.59, "Sph", 897, 0.05)
 
-# Leave-one-out, as krige.cv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
+# Leave-one-out: the same output as krige.cv(), much faster
 cv <- fastkcv(log(zinc) ~ 1, ~ x + y, meuse, model = v)
+all.equal(cv, krige.cv(log(zinc) ~ 1, ~ x + y, meuse, model = v)) # TRUE
 kcv_metrics(cv)
 
-# One factorization, several fold designs
+# Factorize once, then try several fold designs
 p <- kcv_prepare(log(zinc) ~ sqrt(dist), ~ x + y, meuse, model = v)
-set.seed(1)
-kcv_metrics(kcv_run(p, folds = fold_random(~ x + y, meuse, k = 10)))
 kcv_metrics(kcv_run(p, folds = fold_blocks(~ x + y, meuse, blocks = 3)))
+# Buffered leave-one-out: also hold out the neighbors within 300 m
 kcv_metrics(kcv_run(p, buffer = 300))
 ```
+
+## Functions
+
+**Cross-validation**
+
+* `fastkcv()`: cross-validation with the inputs and output of `krige.cv()`.
+* `kcv_prepare()`, `kcv_run()`: factorize once, then cross-validate any
+  number of fold designs or responses from it.
+* `kcv_repeat()`: average the metrics over repeated random fold draws.
+
+**Fold designs**
+
+* `fold_random()`, `fold_blocks()`, `fold_kmeans()`: random folds (as in
+  `krige.cv()`), spatial blocks, or k-means clusters of the locations.
+
+**Scores and summaries**
+
+* `kcv_metrics()`: RMSE, bias, z-scores, interval coverage and proper
+  scores of a cross-validation, overall or per fold.
+
+**Sill calibration**
+
+* `kcv_rescale()`, `scale_vgm()`: rescale the sill of a prepared model or
+  of a gstat model, for example so that the mean squared z-score is 1.
+
+**Variogram tuning**
+
+* `kcv_nugget()`: cross-validate a model for many nugget values at once.
+
+**Precomputed covariance matrix**
+
+* `kcv_cov()`, `kcv_cov_prepare()`: the same computation from any
+  covariance matrix, not only a gstat variogram model.
 
 ## Performance
 
@@ -77,7 +91,10 @@ the fold designs and buffered leave-one-out.
 
 ## Scope
 
-Global kriging only: every observation is in the kriging neighborhood.
+The common gstat variogram models (the list is in `?fastkcv`), nested
+sums of them and 2D geometric anisotropy, with simple, ordinary and
+universal kriging. Global kriging only: each prediction uses all
+observations that are not held out, not a local neighborhood.
 Local neighborhoods (`nmax`, `nmin`, `maxdist`), block kriging and unbounded
 variograms are not supported and give an error. Coordinates must be
 projected (planar, in the units of the variogram range): `sf` and `sp`
@@ -94,8 +111,8 @@ DiceKriging, spmodel, blockCV and spatialsample.
 
 ## Use of AI tools
 
-This package was developed with the help of an AI coding assistant
-(Anthropic's Claude Opus 5.5), used for writing and reviewing code, tests and
-documentation. The author directed the work and is responsible for the
-package; its results are checked against `gstat::krige.cv()` and
-independent R implementations by the test suite.
+This package was developed with the help of AI coding assistants, used
+for writing and reviewing code, tests and documentation. The author
+directed the work and is responsible for the package; its results are
+checked against `gstat::krige.cv()` and independent R implementations by
+the test suite.

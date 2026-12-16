@@ -196,7 +196,10 @@ fastkcv <- function(formula, locations, data, model, nfold, folds = NULL,
 #' factorizing the covariance matrix, which depends only on the locations,
 #' the variogram model and the trend) and returns it as an object.
 #' `kcv_run()` then computes the cross-validation for one fold scheme from
-#' it, at a fraction of the cost. `fastkcv(...)` is equivalent to
+#' it, at a fraction of the cost. Use them whenever the same data and model
+#' are cross-validated more than once: several fold designs, buffer radii,
+#' random fold draws ([kcv_repeat()]) or new responses at the same
+#' locations. `fastkcv(...)` is equivalent to
 #' `kcv_run(kcv_prepare(...), ...)`.
 #'
 #' The prepared object holds an \eqn{n \times n} matrix (\eqn{8 n^2} bytes)

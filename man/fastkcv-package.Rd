@@ -7,7 +7,7 @@
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
-Fast, exact leave-one-out, k-fold and buffered leave-one-out cross-validation for global (unique neighborhood) simple, ordinary and universal kriging, computed from a single factorization of the covariance matrix (Dubrule (1983) \doi{10.1007/BF01033232}; Ginsbourger and Schärer (2024) \doi{10.1080/10618600.2024.2353633}). Takes the same inputs as 'gstat' krige.cv() and reproduces its output to numerical precision, with nugget effects, nested and anisotropic variogram models. Includes random, spatial block and k-means fold builders and summary statistics for comparing fold designs.
+The same results as 'gstat' krige.cv() to numerical precision, much faster. Leave-one-out, k-fold and buffered leave-one-out cross-validation for simple, ordinary and universal kriging with every observation in the neighborhood (global kriging), computed from one factorization of the covariance matrix instead of one kriging fit per fold (Dubrule (1983) \doi{10.1007/BF01033232}; Ginsbourger and Schärer (2024) \doi{10.1080/10618600.2024.2353633}). Works with nugget effects, nested and anisotropic variogram models. Includes random, spatial block and k-means fold builders, scores for comparing models and fold designs, and cross-validation for many nugget values at once.
 }
 \seealso{
 Useful links:

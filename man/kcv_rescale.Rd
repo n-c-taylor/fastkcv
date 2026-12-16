@@ -24,6 +24,15 @@ for \code{\link[=kcv_run]{kcv_run()}}. \code{scale_vgm()}: \code{model} with eve
 by \code{s}.
 }
 \description{
+\code{kcv_rescale()} multiplies the sill of a prepared model (the variance of
+the process, the sum of all partial sills including the nugget) by a
+factor, without a new factorization; \code{scale_vgm()} does the same to a
+gstat model. Use them when cross-validation shows that the kriging variances
+are too large or too small overall: a mean squared z-score (\code{msdr} in
+\code{\link[=kcv_metrics]{kcv_metrics()}}) above 1 means they are too small. Rescaling by \code{msdr}
+makes it exactly 1 and leaves the predictions unchanged.
+}
+\details{
 Multiplying every partial sill of the variogram model by \eqn{s > 0}
 (every nested component and the nugget) multiplies the covariance matrix
 by \eqn{s}. The cross-validation residuals do not change: the kriging
@@ -32,9 +41,8 @@ universal kriging, are invariant to the scale of the covariance. The
 kriging variances are multiplied by \eqn{s} and the z-scores divided by
 \eqn{\sqrt{s}}, for every fold design and for buffered leave-one-out.
 The mean squared z-score (\code{msdr} in \code{\link[=kcv_metrics]{kcv_metrics()}}) is therefore divided
-by \eqn{s}, and rescaling by \eqn{s} = \code{msdr} makes it exactly 1.
-}
-\details{
+by \eqn{s}.
+
 \code{kcv_rescale()} returns the prepared object of the scaled model without a
 new factorization: with \eqn{C = R'R}, the Cholesky factor of \eqn{sC} is
 \eqn{\sqrt{s} R}, so every stored factor is divided by \eqn{\sqrt{s}} and

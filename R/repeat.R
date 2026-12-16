@@ -1,6 +1,7 @@
-#' Repeated fold draws from one factorization
+#' Average metrics over repeated random folds
 #'
-#' Random folds give metrics that change from one draw to the next.
+#' Random folds give metrics that change from one draw to the next, so a
+#' difference between two models or designs on one draw may be chance.
 #' `kcv_repeat()` draws the folds `R` times, cross-validates each draw with
 #' [kcv_run()] from the same prepared factorization, and summarizes each
 #' draw with [kcv_metrics()]. The mean of a metric over the draws is a more

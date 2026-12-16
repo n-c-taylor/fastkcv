@@ -1,7 +1,14 @@
 #' Summary statistics of a cross-validation
 #'
 #' Summarizes the output of [fastkcv()], [kcv_run()] or [kcv_cov()] (or of
-#' [gstat::krige.cv()], which has the same columns), overall or per fold.
+#' [gstat::krige.cv()], which has the same columns), overall or per fold,
+#' to compare variogram models or fold designs on the same data. The
+#' columns say how close the predictions are (`rmse`, `mae`, `bias`,
+#' `cor2`), whether the kriging variances match the errors (z-scores,
+#' `msdr`, interval coverage), and how good the predictive distribution
+#' is as a whole (`crps`, `log_score`, interval scores: proper scores,
+#' whose expected value is best for the true distribution; lower is
+#' better).
 #'
 #' With residuals \eqn{e_i} (observed minus predicted), kriging variances
 #' \eqn{\sigma_i^2} and z-scores \eqn{z_i = e_i / \sigma_i}:

@@ -1,9 +1,18 @@
-#' Exact kriging cross-validation from a covariance matrix
+#' Cross-validation from your own covariance matrix
 #'
-#' Low-level engine behind [fastkcv()], implemented in C++. Given the covariance
-#' matrix `C` of the observations, the trend matrix `F` and fold
-#' assignments, it computes cross-validation predictions and variances for
-#' every fold from a single factorization of `C`:
+#' Cross-validates kriging from a covariance matrix that you supply instead
+#' of a gstat variogram model: a kernel from another package, a covariance
+#' estimated some other way, or one built by hand. Give the covariance
+#' matrix `C` of the observations, the trend matrix `F` (the covariates of
+#' the mean, a column of ones for ordinary kriging) and the response; the
+#' result is the table of [fastkcv()] without coordinates.
+#' `kcv_cov_prepare()` factorizes `C` once, for [kcv_run()] to
+#' cross-validate several fold designs or responses from it.
+#'
+#' This is also the engine behind [fastkcv()] and [kcv_run()], implemented
+#' in C++; the rest of this page describes how it works and the memory it
+#' needs. It computes the predictions and variances of every fold from a
+#' single factorization of `C`:
 #'
 #' * ordinary/universal kriging (`beta = NULL`, trend re-estimated by GLS in
 #'   each fold): \eqn{Q = C^{-1} - C^{-1}F(F'C^{-1}F)^{-1}F'C^{-1}};

@@ -39,7 +39,14 @@ level, \code{msdr}, \code{crps}, \code{log_score} and \code{cor2}, preceded by \
 }
 \description{
 Summarizes the output of \code{\link[=fastkcv]{fastkcv()}}, \code{\link[=kcv_run]{kcv_run()}} or \code{\link[=kcv_cov]{kcv_cov()}} (or of
-\code{\link[gstat:krige.cv]{gstat::krige.cv()}}, which has the same columns), overall or per fold.
+\code{\link[gstat:krige.cv]{gstat::krige.cv()}}, which has the same columns), overall or per fold,
+to compare variogram models or fold designs on the same data. The
+columns say how close the predictions are (\code{rmse}, \code{mae}, \code{bias},
+\code{cor2}), whether the kriging variances match the errors (z-scores,
+\code{msdr}, interval coverage), and how good the predictive distribution
+is as a whole (\code{crps}, \code{log_score}, interval scores: proper scores,
+whose expected value is best for the true distribution; lower is
+better).
 }
 \details{
 With residuals \eqn{e_i} (observed minus predicted), kriging variances

@@ -42,7 +42,10 @@ An integer vector of fold identifiers, one per observation.
 Assign observations to cross-validation folds. Each function returns a
 plain integer vector with one fold identifier per observation, to be passed
 as \code{folds} to \code{\link[=fastkcv]{fastkcv()}} or \code{\link[=kcv_run]{kcv_run()}} (or as \code{nfold} to
-\code{\link[gstat:krige.cv]{gstat::krige.cv()}}).
+\code{\link[gstat:krige.cv]{gstat::krige.cv()}}). Random folds measure prediction at the spacing of
+the sample; spatial blocks and k-means clusters hold out whole regions,
+for scores of prediction away from the data. \code{vignette("fastkcv")}
+compares the designs.
 }
 \details{
 \itemize{

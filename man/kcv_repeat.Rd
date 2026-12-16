@@ -2,7 +2,7 @@
 % Please edit documentation in R/repeat.R
 \name{kcv_repeat}
 \alias{kcv_repeat}
-\title{Repeated fold draws from one factorization}
+\title{Average metrics over repeated random folds}
 \usage{
 kcv_repeat(prepared, folds, R = 20, ...)
 }
@@ -31,7 +31,8 @@ several responses.
 }
 }
 \description{
-Random folds give metrics that change from one draw to the next.
+Random folds give metrics that change from one draw to the next, so a
+difference between two models or designs on one draw may be chance.
 \code{kcv_repeat()} draws the folds \code{R} times, cross-validates each draw with
 \code{\link[=kcv_run]{kcv_run()}} from the same prepared factorization, and summarizes each
 draw with \code{\link[=kcv_metrics]{kcv_metrics()}}. The mean of a metric over the draws is a more

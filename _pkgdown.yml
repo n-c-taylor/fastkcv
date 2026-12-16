@@ -11,34 +11,47 @@ template:
 reference:
   - title: Cross-validation
     desc: >
-      `fastkcv()` is `gstat::krige.cv()` from one factorization;
-      `kcv_prepare()` and `kcv_run()` reuse that factorization for any
-      number of fold designs and responses; `kcv_repeat()` averages the
-      metrics over repeated random fold draws.
+      Start here. `fastkcv()` replaces a call to `gstat::krige.cv()`. To
+      compare several fold designs, buffer radii or responses on the same
+      data and model, factorize once with `kcv_prepare()` and run each with
+      `kcv_run()`; `kcv_repeat()` averages the metrics over repeated random
+      fold draws, since one draw is noisy.
     contents:
       - fastkcv
       - kcv_prepare
       - kcv_repeat
   - title: Fold designs
-    desc: Random, spatial block and k-means folds for `nfold` or `folds`.
+    desc: >
+      Build the folds to pass as `folds`: random folds as in `krige.cv()`,
+      or spatial blocks and k-means clusters when nearby observations should
+      be held out together, so that the scores reflect prediction away from
+      the data.
     contents:
       - folds
-  - title: Summaries
+  - title: Scores and summaries
+    desc: >
+      Turn a cross-validation into numbers to compare models or fold designs:
+      prediction error, calibration of the kriging variances and proper
+      scores, overall or per fold.
     contents:
       - kcv_metrics
   - title: Sill calibration
     desc: >
-      Rescale every partial sill, for example by the `msdr` of
+      When the z-scores show that the kriging variances are too large or too
+      small, rescale the sill of the model, for example by the `msdr` of
       `kcv_metrics()`, without a new factorization.
     contents:
       - kcv_rescale
   - title: Variogram tuning
     desc: >
-      Cross-validate a model for many nugget values from one
-      eigendecomposition.
+      Choose the nugget by cross-validation: score a model for many nugget
+      values in one call.
     contents:
       - kcv_nugget
   - title: Precomputed covariance matrix
-    desc: The same computation from any covariance matrix.
+    desc: >
+      For a covariance matrix that does not come from a gstat variogram model
+      (another package's kernel, or one built by hand): the same
+      cross-validation from the matrix itself.
     contents:
       - kcv_cov
