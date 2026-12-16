@@ -37,7 +37,7 @@ gstat::krige.cv(), which has the same columns), overall or per fold."><meta prop
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Summary statistics of a cross-validation</h1>
-      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/v0.8.0/R/metrics.R" class="external-link"><code>R/metrics.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/main/R/metrics.R" class="external-link"><code>R/metrics.R</code></a></small>
       <div class="d-none name"><code>kcv_metrics.Rd</code></div>
     </div>
 
@@ -141,7 +141,9 @@ model it follows a chi-square distribution with \(m = |I|\) degrees of
 freedom, so <code>chi2 / n</code> is ideally close to 1. Unlike <code>msdr</code>, it accounts
 for the correlation of the residuals within the fold;</p></li>
 <li><p><code>chi2_p</code>: the upper-tail p-value <code>pchisq(chi2, n, lower.tail = FALSE)</code>.</p></li>
-</ul><p>The folds are not independent of each other (each fold's residuals
+</ul><p>The matrices are matched to the rows by position, so rows reordered or
+subset after the cross-validation give an error.</p>
+<p>The folds are not independent of each other (each fold's residuals
 depend on the observations of the other folds), so the p-values of
 different folds are not independent tests: a combined test over the folds
 (such as summing <code>chi2</code>) does not follow a chi-square distribution. With

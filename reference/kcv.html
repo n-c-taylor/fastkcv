@@ -47,7 +47,7 @@ warning says so (see &quot;Ill-conditioned covariance matrices&quot;)."><meta pr
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Fast exact cross-validation for global kriging</h1>
-      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/v0.8.0/R/kcv.R" class="external-link"><code>R/kcv.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/main/R/kcv.R" class="external-link"><code>R/kcv.R</code></a></small>
       <div class="d-none name"><code>kcv.Rd</code></div>
     </div>
 
@@ -94,7 +94,10 @@ supported: subtract the offset from the response instead.</p></dd>
 <dt id="arg-locations">locations<a class="anchor" aria-label="anchor" href="#arg-locations"></a></dt>
 <dd><p>A formula giving the coordinates (e.g. <code>~x + y</code>) when
 <code>data</code> is a data.frame, or an <code>sf</code> object or <code>sp</code> <code>Spatial*DataFrame</code>
-holding both the locations and the variables (then <code>data</code> is not used).</p></dd>
+holding both the locations and the variables (then <code>data</code> is not used).
+Coordinates must be projected (planar, in the units of the variogram
+range): <code>sf</code> and <code>sp</code> objects with a geographic CRS are refused, while
+data.frame coordinates and objects without a CRS are used as given.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -228,6 +231,9 @@ the spacing of the sample, which is what ordinary leave-one-out measures.
 entries for all pairs of points within \(2r\) (12 bytes per pair, used
 only if it fits in the <code>fastkcv.max_gb</code> budget), whichever needs fewer
 operations, and then Cholesky factorized (\(m^3 / 3\) operations).
+The hold-out sets take 4 bytes per member; if they and neither way of
+forming the blocks fit in the budget left after the factorization, the
+run stops with an error.
 Since \(m\) grows with the area of the buffer, large radii are
 expensive at large \(n\); <code>targets</code> restricts the predictions to a
 sample of points, at a proportional saving. These many small matrix

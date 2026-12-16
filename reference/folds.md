@@ -88,8 +88,8 @@ An integer vector of fold identifiers, one per observation.
   a valid set of folds, possibly not a locally optimal one, so this
   warning is not shown unless `algorithm` is given explicitly.
 
-Coordinates are used as given (projected units); all three functions
-reject geographic (longitude/latitude) coordinates, as
+Coordinates are used as given and must be projected; all three functions
+reject `sf` and `sp` objects with a geographic CRS, as
 [`kcv()`](https://n-c-taylor.github.io/fastkcv/reference/kcv.md) does.
 
 ## See also

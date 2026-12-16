@@ -124,6 +124,9 @@ two more columns test each fold as a whole:
 - `chi2_p`: the upper-tail p-value
   `pchisq(chi2, n, lower.tail = FALSE)`.
 
+The matrices are matched to the rows by position, so rows reordered or
+subset after the cross-validation give an error.
+
 The folds are not independent of each other (each fold's residuals
 depend on the observations of the other folds), so the p-values of
 different folds are not independent tests: a combined test over the

@@ -94,11 +94,13 @@ which also covers the fold designs and buffered leave-one-out.
 ## Scope
 
 Global kriging only: every observation is in the kriging neighborhood.
-Local neighborhoods (`nmax`, `nmin`, `maxdist`), block kriging,
-unbounded variograms and geographic coordinates are not supported and
-give an error. The variogram is not refitted in each fold. Memory is one
-n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before
-anything is allocated.
+Local neighborhoods (`nmax`, `nmin`, `maxdist`), block kriging and
+unbounded variograms are not supported and give an error. Coordinates
+must be projected (planar, in the units of the variogram range): `sf`
+and `sp` objects with a geographic CRS give an error, while data.frame
+coordinates and objects without a CRS are used as given. The variogram
+is not refitted in each fold. Memory is one n x n matrix (8 n^2 bytes,
+3.2 GB at n = 20,000), checked before anything is allocated.
 
 ## Related packages
 

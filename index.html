@@ -119,7 +119,7 @@
 <div class="section level2">
 <h2 id="scope">Scope<a class="anchor" aria-label="anchor" href="#scope"></a>
 </h2>
-<p>Global kriging only: every observation is in the kriging neighborhood. Local neighborhoods (<code>nmax</code>, <code>nmin</code>, <code>maxdist</code>), block kriging, unbounded variograms and geographic coordinates are not supported and give an error. The variogram is not refitted in each fold. Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before anything is allocated.</p>
+<p>Global kriging only: every observation is in the kriging neighborhood. Local neighborhoods (<code>nmax</code>, <code>nmin</code>, <code>maxdist</code>), block kriging and unbounded variograms are not supported and give an error. Coordinates must be projected (planar, in the units of the variogram range): <code>sf</code> and <code>sp</code> objects with a geographic CRS give an error, while data.frame coordinates and objects without a CRS are used as given. The variogram is not refitted in each fold. Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before anything is allocated.</p>
 </div>
 <div class="section level2">
 <h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>

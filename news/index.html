@@ -35,9 +35,15 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/v0.8.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="fastkcv-development-version">fastkcv (development version)<a class="anchor" aria-label="anchor" href="#fastkcv-development-version"></a></h2>
+<ul><li>
+<code>kcv_metrics(by_fold = TRUE)</code> now errors when the rows of an output with <code>cv_cov</code> were reordered or subset, instead of giving a wrong <code>chi2</code>.</li>
+<li>The <code>fastkcv.max_gb</code> memory check now counts the work memory of each fold and of each buffered hold-out set, so a run with large folds or a large <code>buffer</code> errors up front instead of exhausting memory.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.8.0" id="fastkcv-080">fastkcv 0.8.0<a class="anchor" aria-label="anchor" href="#fastkcv-080"></a></h2>
 <ul><li>

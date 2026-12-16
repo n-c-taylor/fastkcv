@@ -45,7 +45,7 @@ kcv_run(kcv_prepare(...), ...)."><meta property="og:image" content="https://n-c-
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Factorize once, cross-validate many times</h1>
-      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/v0.8.0/R/kcv.R" class="external-link"><code>R/kcv.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/n-c-taylor/fastkcv/blob/main/R/kcv.R" class="external-link"><code>R/kcv.R</code></a></small>
       <div class="d-none name"><code>kcv_prepare.Rd</code></div>
     </div>
 
@@ -90,7 +90,10 @@ supported: subtract the offset from the response instead.</p></dd>
 <dt id="arg-locations">locations<a class="anchor" aria-label="anchor" href="#arg-locations"></a></dt>
 <dd><p>A formula giving the coordinates (e.g. <code>~x + y</code>) when
 <code>data</code> is a data.frame, or an <code>sf</code> object or <code>sp</code> <code>Spatial*DataFrame</code>
-holding both the locations and the variables (then <code>data</code> is not used).</p></dd>
+holding both the locations and the variables (then <code>data</code> is not used).
+Coordinates must be projected (planar, in the units of the variogram
+range): <code>sf</code> and <code>sp</code> objects with a geographic CRS are refused, while
+data.frame coordinates and objects without a CRS are used as given.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>

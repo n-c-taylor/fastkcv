@@ -1,5 +1,14 @@
 # Changelog
 
+## fastkcv (development version)
+
+- `kcv_metrics(by_fold = TRUE)` now errors when the rows of an output
+  with `cv_cov` were reordered or subset, instead of giving a wrong
+  `chi2`.
+- The `fastkcv.max_gb` memory check now counts the work memory of each
+  fold and of each buffered hold-out set, so a run with large folds or a
+  large `buffer` errors up front instead of exhausting memory.
+
 ## fastkcv 0.8.0
 
 - [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
