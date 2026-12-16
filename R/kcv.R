@@ -320,7 +320,10 @@ run_scheme <- function(p, inp, nfold, folds, buffer, targets, return_cov) {
   check_run_memory(n, ncol(inp$y), n, reserved = cov_bytes)
   res <- run_prepared(p, inp$y, fold, return_cov)
   out <- build_output(inp, res)
-  if (return_cov) attr(out, "cv_cov") <- res$cov
+  # The residuals let kcv_metrics() detect reordered or subset rows.
+  if (return_cov) {
+    attr(out, "cv_cov") <- structure(res$cov, residual = out$residual)
+  }
   out
 }
 

@@ -1,3 +1,8 @@
+# fastkcv (development version)
+
+* `kcv_metrics(by_fold = TRUE)` now errors when the rows of an output with
+  `cv_cov` were reordered or subset, instead of giving a wrong `chi2`.
+
 # fastkcv 0.8.0
 
 * `kcv_metrics()` gains columns `crps` and `log_score`: the mean

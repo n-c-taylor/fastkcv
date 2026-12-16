@@ -164,6 +164,11 @@ test_that("chi2 uses the fold covariance matrices of return_cov", {
   # Absent overall, for pooled responses and without cv_cov.
   expect_false("chi2" %in% names(kcv_metrics(a)))
   expect_false("chi2" %in% names(kcv_metrics(a, TRUE, by_response = FALSE)))
+  # Rows swapped within a fold (1 and 6) or a dropped fold no longer match.
+  expect_error(kcv_metrics(a[c(6, 2:5, 1, 7:310), ], by_fold = TRUE),
+    "reordered or subset")
+  expect_error(kcv_metrics(a[a$fold != 2, ], by_fold = TRUE),
+    "reordered or subset")
   attr(a, "cv_cov") <- NULL
   expect_false("chi2" %in% names(kcv_metrics(a, by_fold = TRUE)))
 })
