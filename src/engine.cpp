@@ -27,6 +27,7 @@
 //   2 F'C^{-1}F numerically singular 5 Q[I, I] numerically singular
 //   3 fold contains every observation 6 out of memory
 //   7 C not symmetric                 8 C has a non-finite entry
+//   9 eigendecomposition failed (nugget path)
 
 #include <RcppArmadillo.h>
 
@@ -679,6 +680,96 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
   } catch (std::bad_alloc&) {
     return fail(6, 0);
   }
+}
+
+// Leave-one-out along a nugget path: C = S + g I for several nugget values
+// g, from one eigendecomposition S = V diag(l) V' of the structured
+// covariance (the model without its nugget). With d = 1 / (l + g),
+// C^{-1} = V diag(d) V', so
+//   diag(C^{-1})_i = sum_k V_ik^2 d_k,   C^{-1} y = V (d % V'y),
+// and for ordinary/universal kriging, with P = V'U (U the orthonormal trend
+// basis), A = U'C^{-1}U = P' diag(d) P and C^{-1}U = V diag(d) P; diag(Q)
+// and Q y then follow as in factor_inplace() and compute_Qy(). Each value
+// costs O(n^2 p) instead of a new factorization.
+//
+// prepare_eigen_cpp() fills S in place (one n x n buffer, which dsyevd
+// overwrites with V) and precomputes P and z = V'y (y - F beta for simple
+// kriging). The leave-one-out statuses that do not depend on g (3, 4) come
+// first, before the fill.
+// [[Rcpp::export]]
+Rcpp::List prepare_eigen_cpp(const Rcpp::NumericMatrix& coords,
+                             const Rcpp::IntegerVector& type,
+                             const Rcpp::NumericVector& psill,
+                             const Rcpp::NumericVector& range,
+                             const Rcpp::NumericVector& kappa,
+                             const Rcpp::NumericVector& ang1,
+                             const Rcpp::NumericVector& anis1,
+                             const arma::mat& U, const arma::vec& y,
+                             bool simple) {
+  try {
+    const int n = coords.nrow();
+    if (n == 1) return fail(3, 1);
+    if (!simple) {
+      const arma::vec lev = arma::sum(arma::square(U), 1);
+      for (int i = 0; i < n; ++i) {
+        if (1.0 - lev[i] < ident_tol) return fail(4, i + 1);
+      }
+    }
+    std::vector<fastkcv::Component> comp =
+        fastkcv::make_components(type, psill, range, kappa, ang1, anis1);
+    Rcpp::NumericMatrix V(Rcpp::no_init(n, n));
+    fastkcv::fill_cov(V.begin(), coords, comp);
+    Rcpp::NumericVector l(n);
+    if (sym_eigen_inplace(V.begin(), l.begin(), n) != 0) return fail(9, 0);
+    const arma::mat Vm(V.begin(), n, n, false, true);
+    arma::mat P;
+    if (!simple) P = Vm.t() * U;
+    const arma::vec z = Vm.t() * y;
+    return Rcpp::List::create(
+        Rcpp::Named("status") = 0, Rcpp::Named("V") = V,
+        Rcpp::Named("values") = l, Rcpp::Named("P") = P,
+        Rcpp::Named("z") = Rcpp::NumericVector(z.begin(), z.end()));
+  } catch (std::bad_alloc&) {
+    return fail(6, 0);
+  }
+}
+
+// Leave-one-out residuals and variances for one nugget value g, with
+// l_min + g > 0 (checked in R). Status 2 or 5 (at the 1-based point `fold`)
+// as in factor_inplace() and run_cpp().
+// [[Rcpp::export]]
+Rcpp::List nugget_loo_cpp(const Rcpp::NumericMatrix& Vr, const arma::vec& l,
+                          const arma::mat& P, const arma::vec& z, double g,
+                          bool simple) {
+  const arma::uword n = Vr.nrow();
+  const arma::mat V(const_cast<double*>(Vr.begin()), n, n, false, true);
+  const arma::vec d = 1.0 / (l + g);
+  arma::vec qdiag(n, arma::fill::zeros);
+  for (arma::uword k = 0; k < n; ++k) {
+    const double* col = V.colptr(k);
+    for (arma::uword i = 0; i < n; ++i) qdiag[i] += d[k] * col[i] * col[i];
+  }
+  arma::vec Qy = V * (d % z);
+  if (!simple) {
+    const arma::mat DP = P.each_col() % d;
+    arma::mat S, G, x;
+    if (!arma::chol(S, arma::symmatu(P.t() * DP))) return fail(2, 0);
+    if (!(arma::rcond(arma::mat(S.t())) >= DBL_EPSILON)) return fail(2, 0);
+    if (!solve_tri(G, S.t(), (V * DP).t(), false)) return fail(2, 0);
+    if (!solve_tri(x, S.t(), DP.t() * z, false)) return fail(2, 0);
+    qdiag -= arma::sum(arma::square(G), 0).t();
+    Qy -= G.t() * x;
+  }
+  for (arma::uword i = 0; i < n; ++i) {
+    if (!(qdiag[i] > 0.0) || !std::isfinite(qdiag[i])) {
+      return fail(5, int(i + 1));
+    }
+  }
+  const arma::vec e = Qy / qdiag, var = 1.0 / qdiag;
+  return Rcpp::List::create(
+      Rcpp::Named("status") = 0,
+      Rcpp::Named("residual") = Rcpp::NumericVector(e.begin(), e.end()),
+      Rcpp::Named("var") = Rcpp::NumericVector(var.begin(), var.end()));
 }
 
 // Test-only hook for the numerically singular Q[I, I] branch of

@@ -107,6 +107,42 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// prepare_eigen_cpp
+Rcpp::List prepare_eigen_cpp(const Rcpp::NumericMatrix& coords, const Rcpp::IntegerVector& type, const Rcpp::NumericVector& psill, const Rcpp::NumericVector& range, const Rcpp::NumericVector& kappa, const Rcpp::NumericVector& ang1, const Rcpp::NumericVector& anis1, const arma::mat& U, const arma::vec& y, bool simple);
+RcppExport SEXP _fastkcv_prepare_eigen_cpp(SEXP coordsSEXP, SEXP typeSEXP, SEXP psillSEXP, SEXP rangeSEXP, SEXP kappaSEXP, SEXP ang1SEXP, SEXP anis1SEXP, SEXP USEXP, SEXP ySEXP, SEXP simpleSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type coords(coordsSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type type(typeSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type psill(psillSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type range(rangeSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type kappa(kappaSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type ang1(ang1SEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type anis1(anis1SEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type U(USEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< bool >::type simple(simpleSEXP);
+    rcpp_result_gen = Rcpp::wrap(prepare_eigen_cpp(coords, type, psill, range, kappa, ang1, anis1, U, y, simple));
+    return rcpp_result_gen;
+END_RCPP
+}
+// nugget_loo_cpp
+Rcpp::List nugget_loo_cpp(const Rcpp::NumericMatrix& Vr, const arma::vec& l, const arma::mat& P, const arma::vec& z, double g, bool simple);
+RcppExport SEXP _fastkcv_nugget_loo_cpp(SEXP VrSEXP, SEXP lSEXP, SEXP PSEXP, SEXP zSEXP, SEXP gSEXP, SEXP simpleSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type Vr(VrSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type l(lSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type P(PSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type z(zSEXP);
+    Rcpp::traits::input_parameter< double >::type g(gSEXP);
+    Rcpp::traits::input_parameter< bool >::type simple(simpleSEXP);
+    rcpp_result_gen = Rcpp::wrap(nugget_loo_cpp(Vr, l, P, z, g, simple));
+    return rcpp_result_gen;
+END_RCPP
+}
 // buffer_solve_cpp
 SEXP buffer_solve_cpp(const arma::mat& Qii, int pos);
 RcppExport SEXP _fastkcv_buffer_solve_cpp(SEXP QiiSEXP, SEXP posSEXP) {
@@ -137,6 +173,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_fastkcv_prepare_matrix_cpp", (DL_FUNC) &_fastkcv_prepare_matrix_cpp, 3},
     {"_fastkcv_run_cpp", (DL_FUNC) &_fastkcv_run_cpp, 12},
     {"_fastkcv_run_buffer_cpp", (DL_FUNC) &_fastkcv_run_buffer_cpp, 15},
+    {"_fastkcv_prepare_eigen_cpp", (DL_FUNC) &_fastkcv_prepare_eigen_cpp, 10},
+    {"_fastkcv_nugget_loo_cpp", (DL_FUNC) &_fastkcv_nugget_loo_cpp, 6},
     {"_fastkcv_buffer_solve_cpp", (DL_FUNC) &_fastkcv_buffer_solve_cpp, 2},
     {"_fastkcv_fold_inverse_cpp", (DL_FUNC) &_fastkcv_fold_inverse_cpp, 1},
     {NULL, NULL, 0}

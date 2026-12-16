@@ -464,7 +464,11 @@ raise_status <- function(status, f, n, matrices) {
       err_memory(n, matrices)
     },
     err_not_symmetric(),
-    err_not_finite_c()
+    err_not_finite_c(),
+    stop("The eigendecomposition of the covariance matrix failed (LAPACK ",
+      "dsyevd, whose workspace limits n to 32,766).",
+      call. = FALSE
+    )
   )
 }
 

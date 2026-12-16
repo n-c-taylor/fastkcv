@@ -21,6 +21,14 @@ run_buffer_cpp <- function(Wr, B, S, G, U, qdiag, F, Y, coords, radius, targets,
     .Call(`_fastkcv_run_buffer_cpp`, Wr, B, S, G, U, qdiag, F, Y, coords, radius, targets, simple, beta, method, max_bytes)
 }
 
+prepare_eigen_cpp <- function(coords, type, psill, range, kappa, ang1, anis1, U, y, simple) {
+    .Call(`_fastkcv_prepare_eigen_cpp`, coords, type, psill, range, kappa, ang1, anis1, U, y, simple)
+}
+
+nugget_loo_cpp <- function(Vr, l, P, z, g, simple) {
+    .Call(`_fastkcv_nugget_loo_cpp`, Vr, l, P, z, g, simple)
+}
+
 buffer_solve_cpp <- function(Qii, pos) {
     .Call(`_fastkcv_buffer_solve_cpp`, Qii, pos)
 }

@@ -32,6 +32,12 @@ reference:
       `kcv_metrics()`, without a new factorization.
     contents:
       - kcv_rescale
+  - title: Variogram tuning
+    desc: >
+      Cross-validate a model for many nugget values from one
+      eigendecomposition.
+    contents:
+      - kcv_nugget_path
   - title: Precomputed covariance matrix
     desc: The same computation from any covariance matrix.
     contents:
