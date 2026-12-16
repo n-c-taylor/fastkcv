@@ -21,6 +21,9 @@
 #' @param locations A formula giving the coordinates (e.g. `~x + y`) when
 #'   `data` is a data.frame, or an `sf` object or `sp` `Spatial*DataFrame`
 #'   holding both the locations and the variables (then `data` is not used).
+#'   Coordinates must be projected (planar, in the units of the variogram
+#'   range): `sf` and `sp` objects with a geographic CRS are refused, while
+#'   data.frame coordinates and objects without a CRS are used as given.
 #' @param data A data.frame, when `locations` is a formula.
 #' @param model A `gstat` variogram model ([gstat::vgm()]) with fixed
 #'   parameters. Supported: `Nug`, `Exp`, `Sph`, `Gau`, `Mat`, `Ste`, `Cir`,

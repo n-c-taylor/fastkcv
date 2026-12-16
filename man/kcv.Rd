@@ -28,7 +28,10 @@ supported: subtract the offset from the response instead.}
 
 \item{locations}{A formula giving the coordinates (e.g. \code{~x + y}) when
 \code{data} is a data.frame, or an \code{sf} object or \code{sp} \code{Spatial*DataFrame}
-holding both the locations and the variables (then \code{data} is not used).}
+holding both the locations and the variables (then \code{data} is not used).
+Coordinates must be projected (planar, in the units of the variogram
+range): \code{sf} and \code{sp} objects with a geographic CRS are refused, while
+data.frame coordinates and objects without a CRS are used as given.}
 
 \item{data}{A data.frame, when \code{locations} is a formula.}
 

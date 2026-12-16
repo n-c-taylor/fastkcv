@@ -26,8 +26,8 @@
 #'   valid set of folds, possibly not a locally optimal one, so this warning
 #'   is not shown unless `algorithm` is given explicitly.
 #'
-#' Coordinates are used as given (projected units); all three functions reject
-#' geographic (longitude/latitude) coordinates, as [kcv()] does.
+#' Coordinates are used as given and must be projected; all three functions
+#' reject `sf` and `sp` objects with a geographic CRS, as [kcv()] does.
 #'
 #' @param locations A numeric two-column coordinate matrix, a formula giving
 #'   the coordinates (e.g. `~x + y`) with a data.frame in `data`, an `sf`

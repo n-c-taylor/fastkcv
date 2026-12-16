@@ -68,8 +68,8 @@ valid set of folds, possibly not a locally optimal one, so this warning
 is not shown unless \code{algorithm} is given explicitly.
 }
 
-Coordinates are used as given (projected units); all three functions reject
-geographic (longitude/latitude) coordinates, as \code{\link[=kcv]{kcv()}} does.
+Coordinates are used as given and must be projected; all three functions
+reject \code{sf} and \code{sp} objects with a geographic CRS, as \code{\link[=kcv]{kcv()}} does.
 }
 \examples{
 data(meuse, package = "sp")
