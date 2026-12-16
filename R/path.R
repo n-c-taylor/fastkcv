@@ -1,25 +1,32 @@
-#' Leave-one-out cross-validation along a path of nugget values
+#' Cross-validation along a path of nugget values
 #'
-#' Cross-validates a variogram model by leave-one-out for each of several
-#' nugget values, from one eigendecomposition instead of one factorization
-#' per value.
+#' Cross-validates a variogram model for each of several nugget values, from
+#' one eigendecomposition instead of one factorization per value, by
+#' leave-one-out, k-fold or buffered leave-one-out.
 #'
 #' The nugget values are ratios \eqn{\eta} to the structured sill
 #' \eqn{\sigma^2}, the sum of the partial sills of the non-nugget components
 #' of `model`. Value \eqn{\eta} stands for `model` with a `Nug` component of
 #' partial sill \eqn{\eta \sigma^2}, replacing the nugget of `model` or added
 #' to it; the other components (ranges, anisotropy, nesting) are kept. Its
-#' row equals [kcv_metrics()] of the leave-one-out [kcv()] with that model.
+#' row equals [kcv_metrics()] of [kcv()] with that model and the same
+#' `nfold`, `folds`, `buffer` and `targets`.
 #'
 #' With \eqn{S} the covariance matrix of the non-nugget components, the
 #' covariance matrix of value \eqn{\eta} is \eqn{C = S + \eta \sigma^2 I}.
 #' One eigendecomposition \eqn{S = V \Lambda V'} (LAPACK `dsyevd`) gives
 #' \eqn{C^{-1} = V (\Lambda + \eta \sigma^2 I)^{-1} V'} for every value, and
 #' with it the leave-one-out residuals and variances in \eqn{O(n^2 p)}
-#' operations per value (\eqn{p} trend coefficients). The eigendecomposition
-#' costs several times the factorization of [kcv()]. It needs three \eqn{n \times n} matrices
-#' (\eqn{24 n^2} bytes), checked against the `fastkcv.max_gb` budget (see
-#' [kcv_engine()]).
+#' operations per value (\eqn{p} trend coefficients). A fold or buffered
+#' hold-out set of \eqn{m} observations adds \eqn{O(m^2 n)} operations per
+#' value, so for k-fold and buffered leave-one-out the path saves the
+#' factorization of each value but not the work on the hold-out sets. The
+#' eigendecomposition costs several times the factorization of [kcv()]. It
+#' needs three \eqn{n \times n} matrices (\eqn{24 n^2} bytes), checked
+#' against the `fastkcv.max_gb` budget (see [kcv_engine()]); the budget left
+#' after one of them must also hold the hold-out set with the most
+#' observations, about \eqn{8 \max(n m + m^2, 4 m^2)} bytes, and with
+#' `buffer` the hold-out sets (4 bytes per member).
 #'
 #' Column `rcond` is the exact reciprocal condition number of \eqn{C} in
 #' the 2-norm, \eqn{(\lambda_{min} + \eta \sigma^2) / (\lambda_{max} + \eta
@@ -39,8 +46,9 @@
 #' @return A data.frame with one row per value of `nugget`: column `nugget`,
 #'   the columns of [kcv_metrics()], `sill_scale` and `rcond`. `sill_scale`
 #'   is the `msdr`: multiplying every partial sill by it ([scale_vgm()])
-#'   makes the `msdr` 1 without changing the residuals. Attribute `"best"`
-#'   is the value of `nugget` with the lowest `rmse`.
+#'   makes the `msdr` 1 without changing the residuals. With `targets`, the
+#'   metrics are over the targets. Attribute `"best"` is the value of
+#'   `nugget` with the lowest `rmse`.
 #' @seealso [kcv_metrics()] for the columns; [kcv_rescale()] for the sill.
 #' @export
 #' @examples
@@ -50,8 +58,13 @@
 #'   nugget = c(0, 0.05, 0.1, 0.2, 0.5, 1))
 #' path[c("nugget", "rmse", "msdr", "rcond")]
 #' attr(path, "best")
-kcv_nugget_path <- function(formula, locations, data, model, nugget,
-                            beta = NULL) {
+#'
+#' # Buffered leave-one-out: neighbors within 300 m are held out too.
+#' kcv_nugget_path(log(zinc) ~ 1, ~ x + y, meuse, model = v,
+#'   nugget = c(0.05, 0.2, 0.5), buffer = 300)[c("nugget", "rmse")]
+kcv_nugget_path <- function(formula, locations, data, model, nugget, nfold,
+                            folds = NULL, beta = NULL, buffer = NULL,
+                            targets = NULL) {
   inp <- kcv_inputs(formula, locations, data, model, beta)
   model <- inp$model
   inp <- inp$inp
@@ -75,25 +88,53 @@ kcv_nugget_path <- function(formula, locations, data, model, nugget,
   }
   y <- drop(inp$y)
   n <- length(y)
+  buffered <- !is.null(buffer) || !is.null(targets)
+  if (buffered) {
+    rows <- check_buffer_args(buffer, missing(nfold), folds, targets, n)
+    labels <- if (is.null(rows)) seq_len(n) else rows
+    advice <- "`targets` or a smaller `buffer`"
+  } else {
+    fold <- resolve_folds(nfold, folds, n)
+    labels <- sort(unique(fold))
+    advice <- "more, smaller folds"
+  }
   check_memory(n, matrices = 3)
+  sets <- if (buffered) {
+    buffer_sets_cpp(inp$coords, as.double(buffer), labels - 1L)
+  } else {
+    unname(split(seq_len(n) - 1L, match(fold, labels)))
+  }
+  # Beside V: the sets, and for the largest set (m points) its rows of V,
+  # Q[I, I], and the factor, inverse factor and inverse of Q[I, I].
+  size <- lengths(sets)
+  mx <- as.double(max(size))
+  if (4 * sum(size) + (mx > 1) * 8 * max(n * mx + mx^2, 4 * mx^2) >
+    budget_after_factor(n)) {
+    err_run_memory(advice)
+  }
   simple <- !is.null(beta)
   r <- if (simple) y - drop(inp$F %*% as.matrix(beta)) else y
   e <- do.call(prepare_eigen_cpp, c(
     list(inp$coords), model_cpp_args(model[!is_nug, ]),
-    list(U = trend_basis(inp$F, beta), y = r, simple = simple)
+    list(U = trend_basis(inp$F, beta), y = r, simple = simple, sets = sets)
   ))
-  if (e$status != 0) raise_status(e$status, e$fold, n, matrices = 3)
+  if (buffered && e$status %in% 3:4) {
+    raise_buffer_status(e$status, labels[e$fold], size[e$fold], buffer, n)
+  }
+  if (e$status != 0) raise_status(e$status, labels[e$fold], n, matrices = 3)
   l <- e$values # ascending
+  obs <- if (buffered) y[labels] else y
+  scored <- if (buffered) labels - 1L else integer(0)
   out <- do.call(rbind, lapply(nugget, function(eta) {
     g <- eta * sill
     res <- list(residual = NA_real_, var = NA_real_)
     rcond <- 0
     if (l[1] + g > 0) {
       rcond <- (l[1] + g) / (l[n] + g)
-      fit <- nugget_loo_cpp(e$V, l, e$P, e$z, g, simple)
+      fit <- nugget_cv_cpp(e$V, l, e$P, e$z, g, simple, sets, scored)
       if (fit$status == 0) res <- fit
     }
-    m <- kcv_metrics(data.frame(observed = y, residual = res$residual,
+    m <- kcv_metrics(data.frame(observed = obs, residual = res$residual,
       var1.var = res$var))
     cbind(nugget = eta, m, sill_scale = m$msdr, rcond = rcond)
   }))

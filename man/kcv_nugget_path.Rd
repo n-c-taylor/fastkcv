@@ -2,9 +2,20 @@
 % Please edit documentation in R/path.R
 \name{kcv_nugget_path}
 \alias{kcv_nugget_path}
-\title{Leave-one-out cross-validation along a path of nugget values}
+\title{Cross-validation along a path of nugget values}
 \usage{
-kcv_nugget_path(formula, locations, data, model, nugget, beta = NULL)
+kcv_nugget_path(
+  formula,
+  locations,
+  data,
+  model,
+  nugget,
+  nfold,
+  folds = NULL,
+  beta = NULL,
+  buffer = NULL,
+  targets = NULL
+)
 }
 \arguments{
 \item{formula}{As in \code{\link[=kcv]{kcv()}}, with a single response.}
@@ -25,22 +36,43 @@ component, whose partial sill is replaced by the path.}
 \item{nugget}{The nugget values, as ratios to the structured sill: a
 numeric vector of finite values.}
 
+\item{nfold}{As in \code{\link[gstat:krige.cv]{gstat::krige.cv()}}: missing or \code{nrow(data)} for
+leave-one-out; a single integer \code{k < n} for random k-fold assignment
+(drawn exactly as \code{krige.cv()} does, so the same seed gives the same
+folds); or a vector of length \code{n} of fold identifiers.}
+
+\item{folds}{Optional vector of length \code{n} of fold identifiers, as an
+alternative to a vector \code{nfold}. Giving both \code{nfold} and \code{folds} is an
+error.}
+
 \item{beta}{Optional trend coefficients; if given, simple kriging with this
 known trend is used. A vector of length p (the number of trend
 coefficients) is shared by all responses; with several responses, a
 p x T matrix gives one column of coefficients per response.}
+
+\item{buffer}{Optional radius for buffered leave-one-out, in coordinate
+units (\eqn{\ge 0}). Each observation is predicted from the observations
+farther than \code{buffer} from it; see "Buffered leave-one-out" below.
+Cannot be combined with \code{nfold} or \code{folds}.}
+
+\item{targets}{Optional, with \code{buffer}: the observations to predict, as
+row numbers or a logical vector of length \code{n}. The hold-out sets are
+still formed from all observations. Useful to estimate buffered
+leave-one-out statistics from a sample of points when the radius is
+large. By default every observation is predicted.}
 }
 \value{
 A data.frame with one row per value of \code{nugget}: column \code{nugget},
 the columns of \code{\link[=kcv_metrics]{kcv_metrics()}}, \code{sill_scale} and \code{rcond}. \code{sill_scale}
 is the \code{msdr}: multiplying every partial sill by it (\code{\link[=scale_vgm]{scale_vgm()}})
-makes the \code{msdr} 1 without changing the residuals. Attribute \code{"best"}
-is the value of \code{nugget} with the lowest \code{rmse}.
+makes the \code{msdr} 1 without changing the residuals. With \code{targets}, the
+metrics are over the targets. Attribute \code{"best"} is the value of
+\code{nugget} with the lowest \code{rmse}.
 }
 \description{
-Cross-validates a variogram model by leave-one-out for each of several
-nugget values, from one eigendecomposition instead of one factorization
-per value.
+Cross-validates a variogram model for each of several nugget values, from
+one eigendecomposition instead of one factorization per value, by
+leave-one-out, k-fold or buffered leave-one-out.
 }
 \details{
 The nugget values are ratios \eqn{\eta} to the structured sill
@@ -48,17 +80,24 @@ The nugget values are ratios \eqn{\eta} to the structured sill
 of \code{model}. Value \eqn{\eta} stands for \code{model} with a \code{Nug} component of
 partial sill \eqn{\eta \sigma^2}, replacing the nugget of \code{model} or added
 to it; the other components (ranges, anisotropy, nesting) are kept. Its
-row equals \code{\link[=kcv_metrics]{kcv_metrics()}} of the leave-one-out \code{\link[=kcv]{kcv()}} with that model.
+row equals \code{\link[=kcv_metrics]{kcv_metrics()}} of \code{\link[=kcv]{kcv()}} with that model and the same
+\code{nfold}, \code{folds}, \code{buffer} and \code{targets}.
 
 With \eqn{S} the covariance matrix of the non-nugget components, the
 covariance matrix of value \eqn{\eta} is \eqn{C = S + \eta \sigma^2 I}.
 One eigendecomposition \eqn{S = V \Lambda V'} (LAPACK \code{dsyevd}) gives
 \eqn{C^{-1} = V (\Lambda + \eta \sigma^2 I)^{-1} V'} for every value, and
 with it the leave-one-out residuals and variances in \eqn{O(n^2 p)}
-operations per value (\eqn{p} trend coefficients). The eigendecomposition
-costs several times the factorization of \code{\link[=kcv]{kcv()}}. It needs three \eqn{n \times n} matrices
-(\eqn{24 n^2} bytes), checked against the \code{fastkcv.max_gb} budget (see
-\code{\link[=kcv_engine]{kcv_engine()}}).
+operations per value (\eqn{p} trend coefficients). A fold or buffered
+hold-out set of \eqn{m} observations adds \eqn{O(m^2 n)} operations per
+value, so for k-fold and buffered leave-one-out the path saves the
+factorization of each value but not the work on the hold-out sets. The
+eigendecomposition costs several times the factorization of \code{\link[=kcv]{kcv()}}. It
+needs three \eqn{n \times n} matrices (\eqn{24 n^2} bytes), checked
+against the \code{fastkcv.max_gb} budget (see \code{\link[=kcv_engine]{kcv_engine()}}); the budget left
+after one of them must also hold the hold-out set with the most
+observations, about \eqn{8 \max(n m + m^2, 4 m^2)} bytes, and with
+\code{buffer} the hold-out sets (4 bytes per member).
 
 Column \code{rcond} is the exact reciprocal condition number of \eqn{C} in
 the 2-norm, \eqn{(\lambda_{min} + \eta \sigma^2) / (\lambda_{max} + \eta
@@ -75,6 +114,10 @@ path <- kcv_nugget_path(log(zinc) ~ 1, ~ x + y, meuse, model = v,
   nugget = c(0, 0.05, 0.1, 0.2, 0.5, 1))
 path[c("nugget", "rmse", "msdr", "rcond")]
 attr(path, "best")
+
+# Buffered leave-one-out: neighbors within 300 m are held out too.
+kcv_nugget_path(log(zinc) ~ 1, ~ x + y, meuse, model = v,
+  nugget = c(0.05, 0.2, 0.5), buffer = 300)[c("nugget", "rmse")]
 }
 \seealso{
 \code{\link[=kcv_metrics]{kcv_metrics()}} for the columns; \code{\link[=kcv_rescale]{kcv_rescale()}} for the sill.

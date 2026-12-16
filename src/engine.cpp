@@ -682,20 +682,22 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
   }
 }
 
-// Leave-one-out along a nugget path: C = S + g I for several nugget values
-// g, from one eigendecomposition S = V diag(l) V' of the structured
+// Cross-validation along a nugget path: C = S + g I for several nugget
+// values g, from one eigendecomposition S = V diag(l) V' of the structured
 // covariance (the model without its nugget). With d = 1 / (l + g),
 // C^{-1} = V diag(d) V', so
 //   diag(C^{-1})_i = sum_k V_ik^2 d_k,   C^{-1} y = V (d % V'y),
 // and for ordinary/universal kriging, with P = V'U (U the orthonormal trend
-// basis), A = U'C^{-1}U = P' diag(d) P and C^{-1}U = V diag(d) P; diag(Q)
-// and Q y then follow as in factor_inplace() and compute_Qy(). Each value
-// costs O(n^2 p) instead of a new factorization.
+// basis), A = U'C^{-1}U = P' diag(d) P, S_A = chol(A) and
+// G = S_A^{-T} (V diag(d) P)', so that Q = V diag(d) V' - G'G; diag(Q) and
+// Q y then follow as in factor_inplace() and compute_Qy(), in O(n^2 p) per
+// value instead of a new factorization. A hold-out set I of size m > 1
+// takes Q[I, I] = V_I diag(d) V_I' - G_I' G_I, O(m^2 n) per value.
 //
 // prepare_eigen_cpp() fills S in place (one n x n buffer, which dsyevd
 // overwrites with V) and precomputes P and z = V'y (y - F beta for simple
-// kriging). The leave-one-out statuses that do not depend on g (3, 4) come
-// first, before the fill.
+// kriging). The statuses that do not depend on g (3, 4) are checked first
+// for every hold-out set in `sets` (0-based rows), before the fill.
 // [[Rcpp::export]]
 Rcpp::List prepare_eigen_cpp(const Rcpp::NumericMatrix& coords,
                              const Rcpp::IntegerVector& type,
@@ -705,15 +707,13 @@ Rcpp::List prepare_eigen_cpp(const Rcpp::NumericMatrix& coords,
                              const Rcpp::NumericVector& ang1,
                              const Rcpp::NumericVector& anis1,
                              const arma::mat& U, const arma::vec& y,
-                             bool simple) {
+                             bool simple, const Rcpp::List& sets) {
   try {
     const int n = coords.nrow();
-    if (n == 1) return fail(3, 1);
-    if (!simple) {
-      const arma::vec lev = arma::sum(arma::square(U), 1);
-      for (int i = 0; i < n; ++i) {
-        if (1.0 - lev[i] < ident_tol) return fail(4, i + 1);
-      }
+    for (int f = 0; f < sets.size(); ++f) {
+      const arma::uvec idx = Rcpp::as<arma::uvec>(sets[f]);
+      if (idx.n_elem == arma::uword(n)) return fail(3, f + 1);
+      if (!simple && !identifiable(U, idx)) return fail(4, f + 1);
     }
     std::vector<fastkcv::Component> comp =
         fastkcv::make_components(type, psill, range, kappa, ang1, anis1);
@@ -734,14 +734,20 @@ Rcpp::List prepare_eigen_cpp(const Rcpp::NumericMatrix& coords,
   }
 }
 
-// Leave-one-out residuals and variances for one nugget value g, with
-// l_min + g > 0 (checked in R). Status 2 or 5 (at the 1-based point `fold`)
-// as in factor_inplace() and run_cpp().
+// Cross-validation residuals and variances for one nugget value g, with
+// l_min + g > 0 (checked in R), over the hold-out sets `sets` (0-based,
+// sorted rows). Without `targets` the sets partition the rows into folds
+// and every row is scored; with `targets` (buffered leave-one-out) set f is
+// scored at row targets[f] only, as in run_buffer_cpp(). A set of size one
+// takes the leave-one-out formulas. Status 2 or 5 (at the 1-based set
+// `fold`) as in factor_inplace() and run_cpp().
 // [[Rcpp::export]]
-Rcpp::List nugget_loo_cpp(const Rcpp::NumericMatrix& Vr, const arma::vec& l,
-                          const arma::mat& P, const arma::vec& z, double g,
-                          bool simple) {
-  const arma::uword n = Vr.nrow();
+Rcpp::List nugget_cv_cpp(const Rcpp::NumericMatrix& Vr, const arma::vec& l,
+                         const arma::mat& P, const arma::vec& z, double g,
+                         bool simple, const Rcpp::List& sets,
+                         const arma::uvec& targets) {
+  const arma::uword n = Vr.nrow(), ns = sets.size();
+  const bool buffered = targets.n_elem > 0;
   const arma::mat V(const_cast<double*>(Vr.begin()), n, n, false, true);
   const arma::vec d = 1.0 / (l + g);
   arma::vec qdiag(n, arma::fill::zeros);
@@ -750,9 +756,10 @@ Rcpp::List nugget_loo_cpp(const Rcpp::NumericMatrix& Vr, const arma::vec& l,
     for (arma::uword i = 0; i < n; ++i) qdiag[i] += d[k] * col[i] * col[i];
   }
   arma::vec Qy = V * (d % z);
+  arma::mat G;
   if (!simple) {
     const arma::mat DP = P.each_col() % d;
-    arma::mat S, G, x;
+    arma::mat S, x;
     if (!arma::chol(S, arma::symmatu(P.t() * DP))) return fail(2, 0);
     if (!(arma::rcond(arma::mat(S.t())) >= DBL_EPSILON)) return fail(2, 0);
     if (!solve_tri(G, S.t(), (V * DP).t(), false)) return fail(2, 0);
@@ -760,16 +767,71 @@ Rcpp::List nugget_loo_cpp(const Rcpp::NumericMatrix& Vr, const arma::vec& l,
     qdiag -= arma::sum(arma::square(G), 0).t();
     Qy -= G.t() * x;
   }
-  for (arma::uword i = 0; i < n; ++i) {
-    if (!(qdiag[i] > 0.0) || !std::isfinite(qdiag[i])) {
-      return fail(5, int(i + 1));
+  const arma::rowvec sd = arma::sqrt(d).t();
+  arma::vec e(buffered ? ns : n), var(buffered ? ns : n);
+  for (arma::uword f = 0; f < ns; ++f) {
+    const arma::uvec idx = Rcpp::as<arma::uvec>(sets[f]);
+    if (idx.n_elem == 1) {
+      const arma::uword i = idx[0], o = buffered ? f : i;
+      if (!(qdiag[i] > 0.0) || !std::isfinite(qdiag[i])) {
+        return fail(5, int(f + 1));
+      }
+      e[o] = Qy[i] / qdiag[i];
+      var[o] = 1.0 / qdiag[i];
+      continue;
     }
+    // V_I diag(d) V_I' as X X' with X = V_I diag(sqrt(d)), so the product
+    // goes to dsyrk. shortcut: one block per set, also when buffered sets
+    // overlap (no pair cache as in run_buffer_cpp()); add one if a benchmark
+    // shows buffered paths dominate.
+    arma::mat X = V.rows(idx);
+    X.each_row() %= sd;
+    arma::mat Qii = X * X.t();
+    if (!simple) {
+      const arma::mat Gi = G.cols(idx);
+      Qii -= Gi.t() * Gi;
+    }
+    const arma::vec qi = Qy.elem(idx);
+    if (buffered) {
+      arma::uword pos = 0;
+      while (idx[pos] != targets[f]) ++pos;
+      arma::vec v;
+      if (!solve_unit(Qii, pos, v)) return fail(5, int(f + 1));
+      e[f] = arma::dot(v, qi);
+      var[f] = v[pos];
+    } else {
+      arma::mat Vf;
+      if (!fold_inverse(Qii, Vf)) return fail(5, int(f + 1));
+      e.elem(idx) = Vf * qi;
+      var.elem(idx) = Vf.diag();
+    }
+    Rcpp::checkUserInterrupt();
   }
-  const arma::vec e = Qy / qdiag, var = 1.0 / qdiag;
   return Rcpp::List::create(
       Rcpp::Named("status") = 0,
       Rcpp::Named("residual") = Rcpp::NumericVector(e.begin(), e.end()),
       Rcpp::Named("var") = Rcpp::NumericVector(var.begin(), var.end()));
+}
+
+// Hold-out sets of buffered leave-one-out for `targets` (0-based), each
+// sorted, as run_buffer_cpp() forms them. They take at most 4 n^2 bytes, less
+// than the budget left once the three matrices of the path fit.
+// [[Rcpp::export]]
+Rcpp::List buffer_sets_cpp(const arma::mat& coords, double radius,
+                           const arma::uvec& targets) {
+  const arma::vec x = coords.col(0), y = coords.col(1);
+  const arma::uvec ord = arma::sort_index(x);
+  const arma::vec xs = x.elem(ord);
+  Rcpp::List sets(targets.n_elem);
+  std::vector<arma::uword> buf;
+  for (arma::uword t = 0; t < targets.n_elem; ++t) {
+    buf.clear();
+    neighbors(x, y, ord, xs, targets[t], radius, buf);
+    std::sort(buf.begin(), buf.end());
+    sets[t] = Rcpp::IntegerVector(buf.begin(), buf.end());
+    if (t % 256 == 0) Rcpp::checkUserInterrupt();
+  }
+  return sets;
 }
 
 // Test-only hook for the numerically singular Q[I, I] branch of
