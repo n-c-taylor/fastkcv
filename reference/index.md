@@ -2,16 +2,18 @@
 
 ## Cross-validation
 
+Start here.
 [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
-is
-[`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)
-from one factorization;
+replaces a call to
+[`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html).
+To compare several fold designs, buffer radii or responses on the same
+data and model, factorize once with
 [`kcv_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-and
-[`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
-reuse that factorization for any number of fold designs and responses;
+and run each with
+[`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md);
 [`kcv_repeat()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_repeat.md)
-averages the metrics over repeated random fold draws.
+averages the metrics over repeated random fold draws, since one draw is
+noisy.
 
 - [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
   : Fast exact cross-validation for global kriging
@@ -19,25 +21,34 @@ averages the metrics over repeated random fold draws.
   [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
   : Factorize once, cross-validate many times
 - [`kcv_repeat()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_repeat.md)
-  : Repeated fold draws from one factorization
+  : Average metrics over repeated random folds
 
 ## Fold designs
 
-Random, spatial block and k-means folds for `nfold` or `folds`.
+Build the folds to pass as `folds`: random folds as in
+[`krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html),
+or spatial blocks and k-means clusters when nearby observations should
+be held out together, so that the scores reflect prediction away from
+the data.
 
 - [`fold_random()`](https://n-c-taylor.github.io/fastkcv/reference/folds.md)
   [`fold_blocks()`](https://n-c-taylor.github.io/fastkcv/reference/folds.md)
   [`fold_kmeans()`](https://n-c-taylor.github.io/fastkcv/reference/folds.md)
   : Fold builders for cross-validation
 
-## Summaries
+## Scores and summaries
+
+Turn a cross-validation into numbers to compare models or fold designs:
+prediction error, calibration of the kriging variances and proper
+scores, overall or per fold.
 
 - [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
   : Summary statistics of a cross-validation
 
 ## Sill calibration
 
-Rescale every partial sill, for example by the `msdr` of
+When the z-scores show that the kriging variances are too large or too
+small, rescale the sill of the model, for example by the `msdr` of
 [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md),
 without a new factorization.
 
@@ -47,16 +58,18 @@ without a new factorization.
 
 ## Variogram tuning
 
-Cross-validate a model for many nugget values from one
-eigendecomposition.
+Choose the nugget by cross-validation: score a model for many nugget
+values in one call.
 
 - [`kcv_nugget()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget.md)
-  : Cross-validation along a path of nugget values
+  : Compare nugget values by cross-validation
 
 ## Precomputed covariance matrix
 
-The same computation from any covariance matrix.
+For a covariance matrix that does not come from a gstat variogram model
+(another package’s kernel, or one built by hand): the same
+cross-validation from the matrix itself.
 
 - [`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
   [`kcv_cov_prepare()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
-  : Exact kriging cross-validation from a covariance matrix
+  : Cross-validation from your own covariance matrix

@@ -1,16 +1,14 @@
 # Rescale the sill of a prepared model
 
-Multiplying every partial sill of the variogram model by \\s \> 0\\
-(every nested component and the nugget) multiplies the covariance matrix
-by \\s\\. The cross-validation residuals do not change: the kriging
-weights, including the generalized least squares trend of ordinary and
-universal kriging, are invariant to the scale of the covariance. The
-kriging variances are multiplied by \\s\\ and the z-scores divided by
-\\\sqrt{s}\\, for every fold design and for buffered leave-one-out. The
-mean squared z-score (`msdr` in
+`kcv_rescale()` multiplies the sill of a prepared model (the variance of
+the process, the sum of all partial sills including the nugget) by a
+factor, without a new factorization; `scale_vgm()` does the same to a
+gstat model. Use them when cross-validation shows that the kriging
+variances are too large or too small overall: a mean squared z-score
+(`msdr` in
 [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md))
-is therefore divided by \\s\\, and rescaling by \\s\\ = `msdr` makes it
-exactly 1.
+above 1 means they are too small. Rescaling by `msdr` makes it exactly 1
+and leaves the predictions unchanged.
 
 ## Usage
 
@@ -46,6 +44,17 @@ scale_vgm(model, s)
 `scale_vgm()`: `model` with every `psill` multiplied by `s`.
 
 ## Details
+
+Multiplying every partial sill of the variogram model by \\s \> 0\\
+(every nested component and the nugget) multiplies the covariance matrix
+by \\s\\. The cross-validation residuals do not change: the kriging
+weights, including the generalized least squares trend of ordinary and
+universal kriging, are invariant to the scale of the covariance. The
+kriging variances are multiplied by \\s\\ and the z-scores divided by
+\\\sqrt{s}\\, for every fold design and for buffered leave-one-out. The
+mean squared z-score (`msdr` in
+[`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md))
+is therefore divided by \\s\\.
 
 `kcv_rescale()` returns the prepared object of the scaled model without
 a new factorization: with \\C = R'R\\, the Cholesky factor of \\sC\\ is

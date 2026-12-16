@@ -1,8 +1,19 @@
-# Cross-validation along a path of nugget values
+# Compare nugget values by cross-validation
 
-Cross-validates a variogram model for each of several nugget values,
-from one eigendecomposition instead of one factorization per value, by
-leave-one-out, k-fold or buffered leave-one-out.
+Cross-validates a variogram model for each of several values of its
+nugget (the part of the variance that is uncorrelated between locations:
+measurement error and variation at scales below the sampling distance)
+and returns the
+[`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
+of each value, so that the nugget can be chosen by how well the model
+predicts rather than by fitting the empirical variogram. Leave-one-out,
+k-fold and buffered leave-one-out are available, as in
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md).
+All values come from one eigendecomposition instead of one factorization
+each, which pays off from about ten values on; for a few values, a loop
+over
+[`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
+is about as fast.
 
 ## Usage
 

@@ -3,12 +3,18 @@
 factorizing the covariance matrix, which depends only on the locations,
 the variogram model and the trend) and returns it as an object.
 kcv_run() then computes the cross-validation for one fold scheme from
-it, at a fraction of the cost. fastkcv(...) is equivalent to
+it, at a fraction of the cost. Use them whenever the same data and model
+are cross-validated more than once: several fold designs, buffer radii,
+random fold draws (kcv_repeat()) or new responses at the same
+locations. fastkcv(...) is equivalent to
 kcv_run(kcv_prepare(...), ...)."><meta property="og:description" content="kcv_prepare() does the expensive part of fastkcv() (building and
 factorizing the covariance matrix, which depends only on the locations,
 the variogram model and the trend) and returns it as an object.
 kcv_run() then computes the cross-validation for one fold scheme from
-it, at a fraction of the cost. fastkcv(...) is equivalent to
+it, at a fraction of the cost. Use them whenever the same data and model
+are cross-validated more than once: several fold designs, buffer radii,
+random fold draws (kcv_repeat()) or new responses at the same
+locations. fastkcv(...) is equivalent to
 kcv_run(kcv_prepare(...), ...)."><meta property="og:image" content="https://n-c-taylor.github.io/fastkcv/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -54,7 +60,10 @@ kcv_run(kcv_prepare(...), ...)."><meta property="og:image" content="https://n-c-
 factorizing the covariance matrix, which depends only on the locations,
 the variogram model and the trend) and returns it as an object.
 <code>kcv_run()</code> then computes the cross-validation for one fold scheme from
-it, at a fraction of the cost. <code>fastkcv(...)</code> is equivalent to
+it, at a fraction of the cost. Use them whenever the same data and model
+are cross-validated more than once: several fold designs, buffer radii,
+random fold draws (<code><a href="kcv_repeat.html">kcv_repeat()</a></code>) or new responses at the same
+locations. <code>fastkcv(...)</code> is equivalent to
 <code>kcv_run(kcv_prepare(...), ...)</code>.</p>
     </div>
 

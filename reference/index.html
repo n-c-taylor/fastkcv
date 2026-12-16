@@ -40,7 +40,7 @@
     <div class="section level2">
       <h2 id="cross-validation">Cross-validation<a class="anchor" aria-label="anchor" href="#cross-validation"></a></h2>
 
-      <div class="section-desc"><p><code><a href="../reference/fastkcv.html">fastkcv()</a></code> is <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> from one factorization; <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> and <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code> reuse that factorization for any number of fold designs and responses; <code><a href="../reference/kcv_repeat.html">kcv_repeat()</a></code> averages the metrics over repeated random fold draws.</p></div>
+      <div class="section-desc"><p>Start here. <code><a href="../reference/fastkcv.html">fastkcv()</a></code> replaces a call to <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code>. To compare several fold designs, buffer radii or responses on the same data and model, factorize once with <code><a href="../reference/kcv_prepare.html">kcv_prepare()</a></code> and run each with <code><a href="../reference/kcv_prepare.html">kcv_run()</a></code>; <code><a href="../reference/kcv_repeat.html">kcv_repeat()</a></code> averages the metrics over repeated random fold draws, since one draw is noisy.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -66,11 +66,11 @@
           <code><a href="kcv_repeat.html">kcv_repeat()</a></code>
 
         </dt>
-        <dd>Repeated fold draws from one factorization</dd>
+        <dd>Average metrics over repeated random folds</dd>
       </dl></div><div class="section level2">
       <h2 id="fold-designs">Fold designs<a class="anchor" aria-label="anchor" href="#fold-designs"></a></h2>
 
-      <div class="section-desc"><p>Random, spatial block and k-means folds for <code>nfold</code> or <code>folds</code>.</p></div>
+      <div class="section-desc"><p>Build the folds to pass as <code>folds</code>: random folds as in <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code>, or spatial blocks and k-means clusters when nearby observations should be held out together, so that the scores reflect prediction away from the data.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -84,9 +84,9 @@
         </dt>
         <dd>Fold builders for cross-validation</dd>
       </dl></div><div class="section level2">
-      <h2 id="summaries">Summaries<a class="anchor" aria-label="anchor" href="#summaries"></a></h2>
+      <h2 id="scores-and-summaries">Scores and summaries<a class="anchor" aria-label="anchor" href="#scores-and-summaries"></a></h2>
 
-
+      <div class="section-desc"><p>Turn a cross-validation into numbers to compare models or fold designs: prediction error, calibration of the kriging variances and proper scores, overall or per fold.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -102,7 +102,7 @@
       </dl></div><div class="section level2">
       <h2 id="sill-calibration">Sill calibration<a class="anchor" aria-label="anchor" href="#sill-calibration"></a></h2>
 
-      <div class="section-desc"><p>Rescale every partial sill, for example by the <code>msdr</code> of <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code>, without a new factorization.</p></div>
+      <div class="section-desc"><p>When the z-scores show that the kriging variances are too large or too small, rescale the sill of the model, for example by the <code>msdr</code> of <code><a href="../reference/kcv_metrics.html">kcv_metrics()</a></code>, without a new factorization.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -118,7 +118,7 @@
       </dl></div><div class="section level2">
       <h2 id="variogram-tuning">Variogram tuning<a class="anchor" aria-label="anchor" href="#variogram-tuning"></a></h2>
 
-      <div class="section-desc"><p>Cross-validate a model for many nugget values from one eigendecomposition.</p></div>
+      <div class="section-desc"><p>Choose the nugget by cross-validation: score a model for many nugget values in one call.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -130,11 +130,11 @@
           <code><a href="kcv_nugget.html">kcv_nugget()</a></code>
 
         </dt>
-        <dd>Cross-validation along a path of nugget values</dd>
+        <dd>Compare nugget values by cross-validation</dd>
       </dl></div><div class="section level2">
       <h2 id="precomputed-covariance-matrix">Precomputed covariance matrix<a class="anchor" aria-label="anchor" href="#precomputed-covariance-matrix"></a></h2>
 
-      <div class="section-desc"><p>The same computation from any covariance matrix.</p></div>
+      <div class="section-desc"><p>For a covariance matrix that does not come from a gstat variogram model (another package’s kernel, or one built by hand): the same cross-validation from the matrix itself.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -146,7 +146,7 @@
           <code><a href="kcv_cov.html">kcv_cov()</a></code> <code><a href="kcv_cov.html">kcv_cov_prepare()</a></code>
 
         </dt>
-        <dd>Exact kriging cross-validation from a covariance matrix</dd>
+        <dd>Cross-validation from your own covariance matrix</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

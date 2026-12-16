@@ -7,7 +7,13 @@ or
 [`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md)
 (or of
 [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html),
-which has the same columns), overall or per fold.
+which has the same columns), overall or per fold, to compare variogram
+models or fold designs on the same data. The columns say how close the
+predictions are (`rmse`, `mae`, `bias`, `cor2`), whether the kriging
+variances match the errors (z-scores, `msdr`, interval coverage), and
+how good the predictive distribution is as a whole (`crps`, `log_score`,
+interval scores: proper scores, whose expected value is best for the
+true distribution; lower is better).
 
 ## Usage
 

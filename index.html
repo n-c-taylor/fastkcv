@@ -16,8 +16,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Fast Exact Cross-Validation for Global Kriging">
-<meta name="description" content="Fast, exact leave-one-out, k-fold and buffered leave-one-out cross-validation for global (unique neighborhood) simple, ordinary and universal kriging, computed from a single factorization of the covariance matrix (Dubrule (1983) &lt;doi:10.1007/BF01033232&gt;; Ginsbourger and Schärer (2024) &lt;doi:10.1080/10618600.2024.2353633&gt;). Takes the same inputs as gstat krige.cv() and reproduces its output to numerical precision, with nugget effects, nested and anisotropic variogram models. Includes random, spatial block and k-means fold builders and summary statistics for comparing fold designs.">
-<meta property="og:description" content="Fast, exact leave-one-out, k-fold and buffered leave-one-out cross-validation for global (unique neighborhood) simple, ordinary and universal kriging, computed from a single factorization of the covariance matrix (Dubrule (1983) &lt;doi:10.1007/BF01033232&gt;; Ginsbourger and Schärer (2024) &lt;doi:10.1080/10618600.2024.2353633&gt;). Takes the same inputs as gstat krige.cv() and reproduces its output to numerical precision, with nugget effects, nested and anisotropic variogram models. Includes random, spatial block and k-means fold builders and summary statistics for comparing fold designs.">
+<meta name="description" content="The same results as gstat krige.cv() to numerical precision, much faster. Leave-one-out, k-fold and buffered leave-one-out cross-validation for simple, ordinary and universal kriging with every observation in the neighborhood (global kriging), computed from one factorization of the covariance matrix instead of one kriging fit per fold (Dubrule (1983) &lt;doi:10.1007/BF01033232&gt;; Ginsbourger and Schärer (2024) &lt;doi:10.1080/10618600.2024.2353633&gt;). Works with nugget effects, nested and anisotropic variogram models. Includes random, spatial block and k-means fold builders, scores for comparing models and fold designs, and cross-validation for many nugget values at once.">
+<meta property="og:description" content="The same results as gstat krige.cv() to numerical precision, much faster. Leave-one-out, k-fold and buffered leave-one-out cross-validation for simple, ordinary and universal kriging with every observation in the neighborhood (global kriging), computed from one factorization of the covariance matrix instead of one kriging fit per fold (Dubrule (1983) &lt;doi:10.1007/BF01033232&gt;; Ginsbourger and Schärer (2024) &lt;doi:10.1080/10618600.2024.2353633&gt;). Works with nugget effects, nested and anisotropic variogram models. Includes random, spatial block and k-means fold builders, scores for comparing models and fold designs, and cross-validation for many nugget values at once.">
 <meta property="og:image" content="https://n-c-taylor.github.io/fastkcv/logo.png">
 </head>
 <body>
@@ -68,16 +68,7 @@
 </div>
 <!-- badges: start -->
 
-<p>Fast, exact cross-validation for global kriging, as a companion to <a href="https://CRAN.R-project.org/package=gstat" class="external-link">gstat</a>. <code><a href="reference/fastkcv.html">fastkcv()</a></code> takes the same inputs as <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> and returns the same output. It factorizes the covariance matrix of the observations once, instead of refitting the kriging system for every fold, and the results agree with <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> to numerical precision. A covariance matrix too ill-conditioned for that (typically a Gaussian model without a nugget) gives a warning.</p>
-<ul>
-<li>Leave-one-out, k-fold and buffered (spatial) leave-one-out cross-validation for simple, ordinary and universal kriging.</li>
-<li>gstat variogram models <code>Nug</code>, <code>Exp</code>, <code>Sph</code>, <code>Gau</code>, <code>Mat</code>, <code>Ste</code>, <code>Cir</code>, <code>Pen</code>, <code>Bes</code>, <code>Wav</code> and <code>Hol</code>, nested sums of them and 2D geometric anisotropy. data.frame, <code>sf</code> and <code>sp</code> data.</li>
-<li>Random, spatial block and k-means fold builders, and <code><a href="reference/kcv_metrics.html">kcv_metrics()</a></code> to compare fold designs (RMSE, bias, z-scores, interval coverage, MSDR); <code><a href="reference/kcv_rescale.html">kcv_rescale()</a></code> calibrates the sill from the MSDR.</li>
-<li>Proper scores of the predictive distribution (CRPS, log score, interval scores), a per-fold chi-square test from the within-fold residual covariances, and <code><a href="reference/kcv_repeat.html">kcv_repeat()</a></code> for repeated random fold draws; the vignette section “Scoring and repeated fold draws” shows them.</li>
-<li>
-<code><a href="reference/kcv_prepare.html">kcv_prepare()</a></code> factorizes once and returns a prepared object; <code><a href="reference/kcv_prepare.html">kcv_run()</a></code> runs any number of fold schemes on it. <code><a href="reference/kcv_cov.html">kcv_cov()</a></code> does the same from a precomputed covariance matrix.</li>
-<li>Several responses at the same locations, cross-validated from one factorization: a matrix left-hand side (<code>cbind(z1, z2) ~ 1</code>), or new responses for a prepared object (<code>kcv_run(prepared, y = )</code>).</li>
-</ul>
+<p>Fast, exact cross-validation for global kriging, as a companion to <a href="https://CRAN.R-project.org/package=gstat" class="external-link">gstat</a>. <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> refits the kriging system for every fold, which is slow when there are many folds. <code><a href="reference/fastkcv.html">fastkcv()</a></code> takes the same inputs and returns the same output, in agreement with <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code> to numerical precision, but factorizes the covariance matrix of the observations only once. It is much faster, most of all for leave-one-out and many folds.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -100,16 +91,54 @@
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">meuse</span>, package <span class="op">=</span> <span class="st">"sp"</span><span class="op">)</span></span>
 <span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/gstat/reference/vgm.html" class="external-link">vgm</a></span><span class="op">(</span><span class="fl">0.59</span>, <span class="st">"Sph"</span>, <span class="fl">897</span>, <span class="fl">0.05</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Leave-one-out, as krige.cv(log(zinc) ~ 1, ~ x + y, meuse, model = v)</span></span>
+<span><span class="co"># Leave-one-out: the same output as krige.cv(), much faster</span></span>
 <span><span class="va">cv</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fastkcv.html">fastkcv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">zinc</span><span class="op">)</span> <span class="op">~</span> <span class="fl">1</span>, <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, model <span class="op">=</span> <span class="va">v</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">cv</span>, <span class="fu"><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">zinc</span><span class="op">)</span> <span class="op">~</span> <span class="fl">1</span>, <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, model <span class="op">=</span> <span class="va">v</span><span class="op">)</span><span class="op">)</span> <span class="co"># TRUE</span></span>
 <span><span class="fu"><a href="reference/kcv_metrics.html">kcv_metrics</a></span><span class="op">(</span><span class="va">cv</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># One factorization, several fold designs</span></span>
+<span><span class="co"># Factorize once, then try several fold designs</span></span>
 <span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/kcv_prepare.html">kcv_prepare</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">zinc</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">dist</span><span class="op">)</span>, <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, model <span class="op">=</span> <span class="va">v</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/kcv_metrics.html">kcv_metrics</a></span><span class="op">(</span><span class="fu"><a href="reference/kcv_prepare.html">kcv_run</a></span><span class="op">(</span><span class="va">p</span>, folds <span class="op">=</span> <span class="fu"><a href="reference/folds.html">fold_random</a></span><span class="op">(</span><span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/kcv_metrics.html">kcv_metrics</a></span><span class="op">(</span><span class="fu"><a href="reference/kcv_prepare.html">kcv_run</a></span><span class="op">(</span><span class="va">p</span>, folds <span class="op">=</span> <span class="fu"><a href="reference/folds.html">fold_blocks</a></span><span class="op">(</span><span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>, <span class="va">meuse</span>, blocks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># Buffered leave-one-out: also hold out the neighbors within 300 m</span></span>
 <span><span class="fu"><a href="reference/kcv_metrics.html">kcv_metrics</a></span><span class="op">(</span><span class="fu"><a href="reference/kcv_prepare.html">kcv_run</a></span><span class="op">(</span><span class="va">p</span>, buffer <span class="op">=</span> <span class="fl">300</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a>
+</h2>
+<p><strong>Cross-validation</strong></p>
+<ul>
+<li>
+<code><a href="reference/fastkcv.html">fastkcv()</a></code>: cross-validation with the inputs and output of <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code>.</li>
+<li>
+<code><a href="reference/kcv_prepare.html">kcv_prepare()</a></code>, <code><a href="reference/kcv_prepare.html">kcv_run()</a></code>: factorize once, then cross-validate any number of fold designs or responses from it.</li>
+<li>
+<code><a href="reference/kcv_repeat.html">kcv_repeat()</a></code>: average the metrics over repeated random fold draws.</li>
+</ul>
+<p><strong>Fold designs</strong></p>
+<ul>
+<li>
+<code><a href="reference/folds.html">fold_random()</a></code>, <code><a href="reference/folds.html">fold_blocks()</a></code>, <code><a href="reference/folds.html">fold_kmeans()</a></code>: random folds (as in <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">krige.cv()</a></code>), spatial blocks, or k-means clusters of the locations.</li>
+</ul>
+<p><strong>Scores and summaries</strong></p>
+<ul>
+<li>
+<code><a href="reference/kcv_metrics.html">kcv_metrics()</a></code>: RMSE, bias, z-scores, interval coverage and proper scores of a cross-validation, overall or per fold.</li>
+</ul>
+<p><strong>Sill calibration</strong></p>
+<ul>
+<li>
+<code><a href="reference/kcv_rescale.html">kcv_rescale()</a></code>, <code><a href="reference/kcv_rescale.html">scale_vgm()</a></code>: rescale the sill of a prepared model or of a gstat model, for example so that the mean squared z-score is 1.</li>
+</ul>
+<p><strong>Variogram tuning</strong></p>
+<ul>
+<li>
+<code><a href="reference/kcv_nugget.html">kcv_nugget()</a></code>: cross-validate a model for many nugget values at once.</li>
+</ul>
+<p><strong>Precomputed covariance matrix</strong></p>
+<ul>
+<li>
+<code><a href="reference/kcv_cov.html">kcv_cov()</a></code>, <code><a href="reference/kcv_cov.html">kcv_cov_prepare()</a></code>: the same computation from any covariance matrix, not only a gstat variogram model.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="performance">Performance<a class="anchor" aria-label="anchor" href="#performance"></a>
@@ -119,7 +148,7 @@
 <div class="section level2">
 <h2 id="scope">Scope<a class="anchor" aria-label="anchor" href="#scope"></a>
 </h2>
-<p>Global kriging only: every observation is in the kriging neighborhood. Local neighborhoods (<code>nmax</code>, <code>nmin</code>, <code>maxdist</code>), block kriging and unbounded variograms are not supported and give an error. Coordinates must be projected (planar, in the units of the variogram range): <code>sf</code> and <code>sp</code> objects with a geographic CRS give an error, while data.frame coordinates and objects without a CRS are used as given. The variogram is not refitted in each fold. Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before anything is allocated.</p>
+<p>The common gstat variogram models (the list is in <code><a href="reference/fastkcv.html">?fastkcv</a></code>), nested sums of them and 2D geometric anisotropy, with simple, ordinary and universal kriging. Global kriging only: each prediction uses all observations that are not held out, not a local neighborhood. Local neighborhoods (<code>nmax</code>, <code>nmin</code>, <code>maxdist</code>), block kriging and unbounded variograms are not supported and give an error. Coordinates must be projected (planar, in the units of the variogram range): <code>sf</code> and <code>sp</code> objects with a geographic CRS give an error, while data.frame coordinates and objects without a CRS are used as given. The variogram is not refitted in each fold. Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before anything is allocated.</p>
 </div>
 <div class="section level2">
 <h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
@@ -129,7 +158,7 @@
 <div class="section level2">
 <h2 id="use-of-ai-tools">Use of AI tools<a class="anchor" aria-label="anchor" href="#use-of-ai-tools"></a>
 </h2>
-<p>This package was developed with the help of an AI coding assistant (Anthropic’s Claude Opus 5.5), used for writing and reviewing code, tests and documentation. The author directed the work and is responsible for the package; its results are checked against <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> and independent R implementations by the test suite.</p>
+<p>This package was developed with the help of AI coding assistants, used for writing and reviewing code, tests and documentation. The author directed the work and is responsible for the package; its results are checked against <code><a href="https://r-spatial.github.io/gstat/reference/krige.cv.html" class="external-link">gstat::krige.cv()</a></code> and independent R implementations by the test suite.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

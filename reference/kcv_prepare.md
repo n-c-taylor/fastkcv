@@ -5,8 +5,12 @@
 (building and factorizing the covariance matrix, which depends only on
 the locations, the variogram model and the trend) and returns it as an
 object. `kcv_run()` then computes the cross-validation for one fold
-scheme from it, at a fraction of the cost. `fastkcv(...)` is equivalent
-to `kcv_run(kcv_prepare(...), ...)`.
+scheme from it, at a fraction of the cost. Use them whenever the same
+data and model are cross-validated more than once: several fold designs,
+buffer radii, random fold draws
+([`kcv_repeat()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_repeat.md))
+or new responses at the same locations. `fastkcv(...)` is equivalent to
+`kcv_run(kcv_prepare(...), ...)`.
 
 ## Usage
 

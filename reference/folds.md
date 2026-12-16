@@ -8,6 +8,11 @@ or
 [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md)
 (or as `nfold` to
 [`gstat::krige.cv()`](https://r-spatial.github.io/gstat/reference/krige.cv.html)).
+Random folds measure prediction at the spacing of the sample; spatial
+blocks and k-means clusters hold out whole regions, for scores of
+prediction away from the data.
+[`vignette("fastkcv")`](https://n-c-taylor.github.io/fastkcv/articles/fastkcv.md)
+compares the designs.
 
 ## Usage
 
