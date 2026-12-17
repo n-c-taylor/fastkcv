@@ -209,60 +209,66 @@ bool solve_unit(const arma::mat& Qii, arma::uword pos, arma::vec& x) {
   return true;
 }
 
-// In-place transpose of an n x n column-major matrix, in cache blocks.
-// std::size_t, not arma::uword (32 bits here), so that i + j n cannot wrap.
-void transpose_inplace(double* a, std::size_t n) {
-  const std::size_t bs = 64;
-  for (std::size_t jb = 0; jb < n; jb += bs) {
-    for (std::size_t ib = 0; ib <= jb; ib += bs) {
-      const std::size_t jmax = std::min(jb + bs, n);
-      for (std::size_t j = jb; j < jmax; ++j) {
-        const std::size_t imax = std::min(ib + bs, j);
-        for (std::size_t i = ib; i < imax; ++i) {
-          std::swap(a[i + j * n], a[j + i * n]);
-        }
-      }
+// 1-norm (largest absolute column sum) of the symmetric n x n matrix whose
+// upper triangle is in `a`.
+double norm1_upper(const double* a, std::size_t n) {
+  std::vector<double> colsum(n, 0.0);
+  for (std::size_t j = 0; j < n; ++j) {
+    const double* col = a + j * n;
+    double s = std::fabs(col[j]);
+    for (std::size_t i = 0; i < j; ++i) {
+      s += std::fabs(col[i]);
+      colsum[i] += std::fabs(col[i]);
     }
+    colsum[j] += s;
   }
+  double norm = 0.0;
+  for (double c : colsum) norm = std::max(norm, c);
+  return norm;
 }
 
-// Factorizes the covariance matrix held in `Wr` in place and returns the
-// prepared object, or a failure status. With C = R'R, the buffer ends up
-// holding Wt = R^{-T} (lower triangular), so that C^{-1} = Wt' Wt and the
-// rows of W = R^{-1} needed for Q[I, I] are contiguous columns of Wt.
+// Factorizes the covariance matrix held in the upper triangle of `Wr` in
+// place (the strict lower triangle is never read) and returns the prepared
+// object, or a failure status. With C = R'R, the buffer ends up holding
+// Wt = R^{-T} (lower triangular), so that C^{-1} = Wt' Wt and the rows of
+// W = R^{-1} needed for Q[I, I] are contiguous columns of Wt.
 Rcpp::List factor_inplace(Rcpp::NumericMatrix& Wr, const arma::mat& F,
                           bool simple) {
   const int n = Wr.nrow();
-  // 1-norm of C (largest absolute column sum), which dpocon needs and which
-  // is lost once dpotrf overwrites the buffer.
-  double anorm = 0.0;
-  for (int j = 0; j < n; ++j) {
-    const double* col = Wr.begin() + std::size_t(j) * n;
-    double s = 0.0;
-    for (int i = 0; i < n; ++i) s += std::fabs(col[i]);
-    anorm = std::max(anorm, s);
-  }
+  // dpocon needs the 1-norm of C, which is lost once dpotrf overwrites it.
+  const double anorm = norm1_upper(Wr.begin(), n);
   if (chol_upper_inplace(Wr.begin(), n) != 0) return fail(1, 0);
   // Estimated reciprocal condition number of C: predictions and variances
   // lose about log10(1 / rcond) digits. The R side warns when it is small.
   const double rcond = chol_rcond_upper(Wr.begin(), n, anorm);
   if (tri_inverse_upper_inplace(Wr.begin(), n) != 0) return fail(1, 0);
-  // Zero the (unreferenced) lower triangle of R^{-1}, then transpose.
+  // One pass in cache blocks: move R^{-1} from the upper into the lower
+  // triangle (Wt = R^{-T}), zero the upper one, and accumulate the diagonal
+  // of C^{-1}, qdiag[i] = sum_j R^{-1}[i, j]^2 (the squared norm of column i
+  // of Wt). std::size_t, not arma::uword (32 bits here), so that i + j n
+  // cannot wrap. dtrtri on the upper triangle rather than dtrtri("L") on a
+  // lower factor (no transpose needed): reference LAPACK's lower dtrtri is
+  // about 25% slower, which costs more than this pass.
   double* w = Wr.begin();
-  for (int j = 0; j < n; ++j) {
-    for (int i = j + 1; i < n; ++i) w[i + std::size_t(j) * n] = 0.0;
+  const std::size_t N = n, bs = 64;
+  arma::vec qdiag(n, arma::fill::zeros);
+  for (std::size_t jb = 0; jb < N; jb += bs) {
+    for (std::size_t ib = 0; ib <= jb; ib += bs) {
+      const std::size_t jmax = std::min(jb + bs, N);
+      for (std::size_t j = jb; j < jmax; ++j) {
+        const std::size_t imax = std::min(ib + bs, j + 1);
+        for (std::size_t i = ib; i < imax; ++i) {
+          const double v = w[i + j * N];
+          qdiag[i] += v * v;
+          if (i != j) {
+            w[j + i * N] = v;
+            w[i + j * N] = 0.0;
+          }
+        }
+      }
+    }
   }
-  transpose_inplace(w, n);
   arma::mat Wt(w, n, n, false, true);
-
-  // Diagonal of C^{-1}: squared norms of the columns of Wt.
-  arma::vec qdiag(n);
-  for (int j = 0; j < n; ++j) {
-    const double* col = Wt.colptr(j);
-    double s = 0.0;
-    for (int i = j; i < n; ++i) s += col[i] * col[i];
-    qdiag[j] = s;
-  }
 
   arma::mat B, S, G;
   if (!simple) {
@@ -311,8 +317,7 @@ void neighbors(const arma::vec& x, const arma::vec& y, const arma::uvec& ord,
 // failure status (8 a non-finite entry, 7 asymmetric). dpotrf reads only
 // the upper triangle, so an asymmetric matrix would otherwise be used
 // silently, and some LAPACK builds (OpenBLAS) do not flag a NaN on the
-// diagonal. Visits the pairs in cache blocks, as transpose_inplace() does,
-// without allocating.
+// diagonal. Visits the pairs in cache blocks without allocating.
 int check_matrix(const double* a, std::size_t n) {
   double dmax = 0.0;
   for (std::size_t j = 0; j < n; ++j) {
@@ -339,6 +344,7 @@ int check_matrix(const double* a, std::size_t n) {
   return symmetric ? 0 : 7;
 }
 
+
 }  // namespace
 
 // Builds the covariance matrix of `coords` directly in the buffer that is
@@ -356,7 +362,7 @@ Rcpp::List prepare_model_cpp(const Rcpp::NumericMatrix& coords,
     std::vector<fastkcv::Component> comp =
         fastkcv::make_components(type, psill, range, kappa, ang1, anis1);
     Rcpp::NumericMatrix W(Rcpp::no_init(coords.nrow(), coords.nrow()));
-    fastkcv::fill_cov(W.begin(), coords, comp);
+    fastkcv::fill_cov_upper(W.begin(), coords, comp);
     return factor_inplace(W, F, simple);
   } catch (std::bad_alloc&) {
     return fail(6, 0);
@@ -694,9 +700,9 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
 // value instead of a new factorization. A hold-out set I of size m > 1
 // takes Q[I, I] = V_I diag(d) V_I' - G_I' G_I, O(m^2 n) per value.
 //
-// prepare_eigen_cpp() fills S in place (one n x n buffer, which dsyevd
-// overwrites with V) and precomputes P and z = V'y (y - F beta for simple
-// kriging). The statuses that do not depend on g (3, 4) are checked first
+// prepare_eigen_cpp() fills the upper triangle of S in place (one n x n
+// buffer, which dsyevd overwrites with V) and precomputes P and z = V'y
+// (y - F beta for simple kriging). The statuses that do not depend on g (3, 4) are checked first
 // for every hold-out set in `sets` (0-based rows), before the fill.
 // [[Rcpp::export]]
 Rcpp::List prepare_eigen_cpp(const Rcpp::NumericMatrix& coords,
@@ -718,7 +724,7 @@ Rcpp::List prepare_eigen_cpp(const Rcpp::NumericMatrix& coords,
     std::vector<fastkcv::Component> comp =
         fastkcv::make_components(type, psill, range, kappa, ang1, anis1);
     Rcpp::NumericMatrix V(Rcpp::no_init(n, n));
-    fastkcv::fill_cov(V.begin(), coords, comp);
+    fastkcv::fill_cov_upper(V.begin(), coords, comp);
     Rcpp::NumericVector l(n);
     if (sym_eigen_inplace(V.begin(), l.begin(), n) != 0) return fail(9, 0);
     const arma::mat Vm(V.begin(), n, n, false, true);

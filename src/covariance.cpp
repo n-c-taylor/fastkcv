@@ -15,7 +15,13 @@ Rcpp::NumericMatrix cov_matrix_cpp(Rcpp::NumericMatrix coords,
                                    Rcpp::NumericVector anis1) {
   std::vector<fastkcv::Component> comp =
       fastkcv::make_components(type, psill, range, kappa, ang1, anis1);
-  Rcpp::NumericMatrix out(coords.nrow(), coords.nrow());
-  fastkcv::fill_cov(out.begin(), coords, comp);
+  const std::size_t n = coords.nrow();
+  Rcpp::NumericMatrix out(Rcpp::no_init(n, n));
+  fastkcv::fill_cov_upper(out.begin(), coords, comp);
+  // Mirror, so that the matrix is exactly symmetric.
+  double* a = out.begin();
+  for (std::size_t j = 0; j < n; ++j) {
+    for (std::size_t i = 0; i < j; ++i) a[j + i * n] = a[i + j * n];
+  }
   return out;
 }

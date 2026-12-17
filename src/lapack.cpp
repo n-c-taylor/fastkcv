@@ -42,7 +42,7 @@ double chol_rcond_upper(const double* r, int n, double anorm) {
   return info == 0 ? rcond : -1.0;
 }
 
-// Eigendecomposition A = V diag(w) V' of the symmetric matrix in `a` (lower
+// Eigendecomposition A = V diag(w) V' of the symmetric matrix in `a` (upper
 // triangle read) by divide and conquer (dsyevd): `a` is overwritten with V
 // and `w` receives the eigenvalues in ascending order. The workspace is
 // about 2 n^2 doubles. Returns the LAPACK info code (0 on success), or -1
@@ -50,7 +50,7 @@ double chol_rcond_upper(const double* r, int n, double anorm) {
 int sym_eigen_inplace(double* a, double* w, int n) {
   int info = 0, lwork = -1, liwork = -1, iwq = 0;
   double wq = 0.0;
-  F77_CALL(dsyevd)("V", "L", &n, a, &n, w, &wq, &lwork, &iwq, &liwork,
+  F77_CALL(dsyevd)("V", "U", &n, a, &n, w, &wq, &lwork, &iwq, &liwork,
                    &info FCONE FCONE);
   if (info != 0) return info;
   if (wq > INT_MAX) return -1;
@@ -58,7 +58,7 @@ int sym_eigen_inplace(double* a, double* w, int n) {
   liwork = iwq;
   std::vector<double> work(lwork);
   std::vector<int> iwork(liwork);
-  F77_CALL(dsyevd)("V", "L", &n, a, &n, w, work.data(), &lwork, iwork.data(),
+  F77_CALL(dsyevd)("V", "U", &n, a, &n, w, work.data(), &lwork, iwork.data(),
                    &liwork, &info FCONE FCONE);
   return info;
 }

@@ -33,6 +33,7 @@ cov_cases <- function() {
     Mat10 = gstat::vgm(1, "Mat", 50, kappa = 10),
     Ste01 = gstat::vgm(1, "Ste", 200, kappa = 0.1),
     Ste12 = gstat::vgm(1, "Ste", 200, kappa = 1.2),
+    Ste15 = gstat::vgm(1, "Ste", 200, kappa = 1.5),
     Ste5 = gstat::vgm(1, "Ste", 300, kappa = 5),
     Ste10 = gstat::vgm(1, "Ste", 300, kappa = 10),
     NugExpSph = gstat::vgm(0.5, "Sph", 500,
