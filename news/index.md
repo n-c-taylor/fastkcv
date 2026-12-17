@@ -30,6 +30,11 @@
   returns the
   [`kcv_metrics()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_metrics.md)
   of each value.
+- Preparing the factorization is faster at large n: the covariance
+  matrix is built with less work per pair and fewer passes over memory.
+  `"Mat"` and `"Ste"` models with `kappa` 0.5, 1.5 or 2.5 use closed
+  forms instead of the Bessel function. Results agree with earlier
+  versions up to rounding.
 
 ## fastkcv 0.8.1
 
