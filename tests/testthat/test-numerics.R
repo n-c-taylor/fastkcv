@@ -123,3 +123,44 @@ test_that("an ill-conditioned covariance matrix gives a warning", {
     "ill-conditioned")
   expect_identical(nrow(out), 30L)
 })
+
+test_that("a hold-out set that leaves the trend barely identifiable warns", {
+  m <- gstat::vgm(0.9, "Exp", 300, 0.1)
+  f <- z ~ x + y
+  # Without fold 1, the x slope rests on a spread of s around x = 500
+  # (identifiability criterion about 6e-11 at s = 0.01, 6e-5 at s = 10).
+  strip <- function(s) {
+    withr::with_seed(1, data.frame(
+      x = c(stats::runif(30, 0, 1000), 500 + s * stats::runif(10, -1, 1)),
+      y = stats::runif(40, 0, 1000), z = stats::rnorm(40)
+    ))
+  }
+  folds <- rep(1:3, c(30, 5, 5))
+  msg <- "Fold 1: the trend is barely identifiable"
+  expect_warning(fastkcv(f, ~ x + y, strip(0.01), model = m, folds = folds),
+    msg)
+  expect_no_warning(fastkcv(f, ~ x + y, strip(10), model = m, folds = folds))
+  expect_warning(kcv_nugget(f, ~ x + y, strip(0.01), model = m,
+    nugget = 0.1, folds = folds), msg)
+  # kcv_tune() warns once, not per evaluation.
+  n_warn <- 0
+  withCallingHandlers(
+    kcv_tune(f, ~ x + y, strip(0.01), model = m, folds = folds),
+    fastkcv_weak_trend = function(w) {
+      n_warn <<- n_warn + 1
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_identical(n_warn, 1)
+  # Buffered: the buffer of point 37 holds out the 4 points far from the
+  # strip.
+  far <- withr::with_seed(2, data.frame(
+    x = c(500 + 0.003 * stats::runif(36, -1, 1), 1000 + stats::runif(4, 0, 5)),
+    y = c(stats::runif(36, 0, 1000), 500 + stats::runif(4, 0, 5)),
+    z = stats::rnorm(40)
+  ))
+  msg <- "Point 37 \\(the buffer of radius 20 holds out 4 of 40 .* barely"
+  expect_warning(fastkcv(f, ~ x + y, far, model = m, buffer = 20), msg)
+  expect_warning(kcv_nugget(f, ~ x + y, far, model = m, nugget = 0.1,
+    buffer = 20), msg)
+})

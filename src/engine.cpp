@@ -28,6 +28,8 @@
 //   3 fold contains every observation 6 out of memory
 //   7 C not symmetric                 8 C has a non-finite entry
 //   9 eigendecomposition failed (nugget path)
+// A successful run also returns `weak` and `weak_ev` (see Weak) for the
+// R wrapper's warning.
 
 #include <RcppArmadillo.h>
 
@@ -45,6 +47,11 @@ namespace {
 // Folds whose remaining trend Gram matrix (in the orthonormal basis of F)
 // has an eigenvalue below this are declared unidentifiable.
 const double ident_tol = 1e-12;
+// Below this eigenvalue, a hold-out set of more than one point loses
+// accuracy in Q[I, I] (cancellation between (C^{-1})_II and the trend term)
+// without a small rcond of C or of Q[I, I], so the first such set is
+// reported for a warning. Size-one sets stay accurate.
+const double weak_tol = 1e-9;
 
 // `size` (buffered leave-one-out only) is the size of the hold-out set.
 Rcpp::List fail(int status, int fold, int size = 0) {
@@ -92,11 +99,20 @@ bool fold_inverse(const arma::mat& Qii, arma::mat& V) {
   return true;
 }
 
+// The first hold-out set (1-based position, 0 if none) that leaves the trend
+// barely identifiable, and its eigenvalue.
+struct Weak {
+  int pos = 0;
+  double ev = 0.0;
+};
+
 // Is the trend identifiable from the rows of F outside `idx`? U is an
 // orthonormal basis of the column space of F, so this holds exactly when
 // U[-idx, ]' U[-idx, ] is nonsingular. Computed from the smaller of the fold
-// and its complement.
-bool identifiable(const arma::mat& U, const arma::uvec& idx) {
+// and its complement. Set `pos` is recorded in `weak` if it is the first
+// with more than one point and an eigenvalue below weak_tol.
+bool identifiable(const arma::mat& U, const arma::uvec& idx, int pos,
+                  Weak& weak) {
   const arma::uword n = U.n_rows, p = U.n_cols;
   arma::mat Gm;
   if (2 * idx.n_elem <= n) {
@@ -113,8 +129,18 @@ bool identifiable(const arma::mat& U, const arma::uvec& idx) {
     arma::mat Ur = U.rows(rest);
     Gm = Ur.t() * Ur;
   }
-  arma::vec ev = arma::eig_sym(arma::symmatu(Gm));
-  return ev.min() >= ident_tol;
+  const double ev = arma::eig_sym(arma::symmatu(Gm)).min();
+  if (ev < ident_tol) return false;
+  if (ev < weak_tol && idx.n_elem > 1 && weak.pos == 0) {
+    weak.pos = pos;
+    weak.ev = ev;
+  }
+  return true;
+}
+
+void add_weak(Rcpp::List& out, const Weak& weak) {
+  out["weak"] = weak.pos;
+  out["weak_ev"] = weak.ev;
 }
 
 // Q y for ordinary/universal kriging, Q (y - F beta) for simple kriging,
@@ -413,6 +439,7 @@ Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
     arma::vec var(n);
     Rcpp::List cov(return_cov ? nf : 0);
 
+    Weak weak;
     bool loo = true;
     for (int f = 0; f < nf && loo; ++f) {
       loo = Rcpp::as<Rcpp::IntegerVector>(fold_idx[f]).size() == 1;
@@ -435,7 +462,9 @@ Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
         Rcpp::IntegerVector iv = fold_idx[f];
         arma::uvec idx = arma::sort(Rcpp::as<arma::uvec>(iv));
         if (idx.n_elem == static_cast<arma::uword>(n)) return fail(3, f + 1);
-        if (!simple && !identifiable(U, idx)) return fail(4, f + 1);
+        if (!simple && !identifiable(U, idx, f + 1, weak)) {
+          return fail(4, f + 1);
+        }
         arma::mat Qii = q_block(Wt, G, idx, simple);
         arma::mat V;
         if (!fold_inverse(Qii, V)) return fail(5, f + 1);
@@ -449,6 +478,7 @@ Rcpp::List run_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
         Rcpp::Named("status") = 0, Rcpp::Named("pred") = pred,
         Rcpp::Named("var") = Rcpp::NumericVector(var.begin(), var.end()));
     if (return_cov) out["cov"] = cov;
+    add_weak(out, weak);
     return out;
   } catch (std::bad_alloc&) {
     return fail(6, 0);
@@ -527,6 +557,7 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
     // that the first failing target in order is reported.
     arma::uword first_fail = nt;
     int fail_status = 0;
+    Weak weak;
     double cost_points = 0.0, bytes_points = 0.0, m_max = 0.0;
     for (arma::uword t = 0; t < nt && first_fail == nt; ++t) {
       const arma::uword i = targets[t], m = off[t + 1] - off[t];
@@ -537,7 +568,7 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
         fail_status = loo_status(lev, qdiag, i, simple);
         if (fail_status != 0) first_fail = t;
       } else {
-        if (!simple && !identifiable(U, set_of(t))) {
+        if (!simple && !identifiable(U, set_of(t), int(t + 1), weak)) {
           first_fail = t;
           fail_status = 4;
         }
@@ -678,11 +709,13 @@ Rcpp::List run_buffer_cpp(const Rcpp::NumericMatrix& Wr, const arma::mat& B,
       return fail(fail_status, int(targets[first_fail] + 1),
                   int(off[first_fail + 1] - off[first_fail]));
     }
-    return Rcpp::List::create(
+    Rcpp::List out = Rcpp::List::create(
         Rcpp::Named("status") = 0, Rcpp::Named("pred") = pred,
         Rcpp::Named("var") = Rcpp::NumericVector(var.begin(), var.end()),
         Rcpp::Named("size") = Rcpp::IntegerVector(size.begin(), size.end()),
         Rcpp::Named("method") = use_pairs ? "pairs" : "points");
+    add_weak(out, weak);
+    return out;
   } catch (std::bad_alloc&) {
     return fail(6, 0);
   }
@@ -716,10 +749,13 @@ Rcpp::List prepare_eigen_cpp(const Rcpp::NumericMatrix& coords,
                              bool simple, const Rcpp::List& sets) {
   try {
     const int n = coords.nrow();
+    Weak weak;
     for (int f = 0; f < sets.size(); ++f) {
       const arma::uvec idx = Rcpp::as<arma::uvec>(sets[f]);
       if (idx.n_elem == arma::uword(n)) return fail(3, f + 1);
-      if (!simple && !identifiable(U, idx)) return fail(4, f + 1);
+      if (!simple && !identifiable(U, idx, f + 1, weak)) {
+        return fail(4, f + 1);
+      }
     }
     std::vector<fastkcv::Component> comp =
         fastkcv::make_components(type, psill, range, kappa, ang1, anis1);
@@ -731,10 +767,12 @@ Rcpp::List prepare_eigen_cpp(const Rcpp::NumericMatrix& coords,
     arma::mat P;
     if (!simple) P = Vm.t() * U;
     const arma::vec z = Vm.t() * y;
-    return Rcpp::List::create(
+    Rcpp::List out = Rcpp::List::create(
         Rcpp::Named("status") = 0, Rcpp::Named("V") = V,
         Rcpp::Named("values") = l, Rcpp::Named("P") = P,
         Rcpp::Named("z") = Rcpp::NumericVector(z.begin(), z.end()));
+    add_weak(out, weak);
+    return out;
   } catch (std::bad_alloc&) {
     return fail(6, 0);
   }

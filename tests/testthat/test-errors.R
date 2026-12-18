@@ -466,14 +466,16 @@ test_that("C++ and R agree on fold identifiability at the 1e-6 boundary", {
     d <- target / s1
     a <- sv(d)
     expect_equal(a$s, target, tolerance = 1e-3)
-    cpp <- tryCatch(cov_cv(C, a$F, y, folds), error = identity)
+    cpp <- tryCatch(cov_cv(C, a$F, y, folds), error = identity,
+      warning = identity)
     r <- tryCatch(kcv_engine_r(C, a$F, y, folds), error = identity)
     if (target < 1e-6) {
       expect_s3_class(cpp, "error")
       expect_match(conditionMessage(cpp), "Fold 1: the trend is not identifiable")
       expect_identical(conditionMessage(r), conditionMessage(cpp))
     } else {
-      expect_false(inherits(cpp, "error"))
+      # Accepted, with a warning (criterion 4e-12 < 1e-9).
+      expect_s3_class(cpp, "fastkcv_weak_trend")
       expect_false(inherits(r, "error"))
     }
   }

@@ -161,6 +161,13 @@ nugget_path <- function(inp, model, beta, scheme) {
       scheme$buffer, n)
   }
   if (e$status != 0) raise_status(e$status, labels[e$fold], n, matrices = 3)
+  if (e$weak > 0) {
+    warn_weak_trend(e$weak_ev, if (buffered) {
+      buffer_label(labels[e$weak], size[e$weak], scheme$buffer, n)
+    } else {
+      paste("Fold", labels[e$weak])
+    }, buffered)
+  }
   l <- e$values # ascending
   obs <- if (buffered) y[labels] else y
   scored <- if (buffered) labels - 1L else integer(0)

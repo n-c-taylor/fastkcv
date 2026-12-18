@@ -194,6 +194,13 @@ the leave-one-out RMSE above that threshold and reached
 \eqn{10^{-3}} just below it. Such matrices typically come from a
 Gaussian (or another very smooth) model without a nugget, or from nearly
 coincident locations; a small nugget usually restores the accuracy.
+A fold or buffer of more than one observation whose removal leaves the
+trend barely identifiable loses accuracy even when the covariance matrix
+is well conditioned, so it gets its own warning when the identifiability
+criterion of \code{\link[=kcv_cov]{kcv_cov()}} ("Trend checks") is below \eqn{10^{-9}}: the
+error in \code{var1.pred} stayed below \eqn{10^{-4}} of the leave-one-out RMSE
+above that value and reached twice the RMSE near the cutoff
+\eqn{10^{-12}}.
 }
 
 \section{Cross-validation error of a fitted model}{

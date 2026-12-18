@@ -124,16 +124,21 @@ kcv_tune <- function(formula, locations, data, model,
   # A failed evaluation counts as ten times the start value, finite so
   # that L-BFGS-B's finite differences stay finite.
   penalty <- 10 * trace[[1]]$mse
+  # The weak-trend warning depends on the folds only, so the start model
+  # has already given it.
   evaluate <- function(lx) {
     x <- stats::setNames(exp(lx), outer)
     m <- tune_model(model, x)
-    row <- if (nug) {
-      tune_nugget(nugget_path(inp, m, NULL, scheme), bounds[, "nugget"], eta)
-    } else {
-      tryCatch(exact(m), error = function(e) {
-        data.frame(mse = NA_real_, sill_scale = NA_real_, rcond = NA_real_)
-      })
-    }
+    row <- withCallingHandlers(
+      if (nug) {
+        tune_nugget(nugget_path(inp, m, NULL, scheme), bounds[, "nugget"], eta)
+      } else {
+        tryCatch(exact(m), error = function(e) {
+          data.frame(mse = NA_real_, sill_scale = NA_real_, rcond = NA_real_)
+        })
+      },
+      fastkcv_weak_trend = function(w) invokeRestart("muffleWarning")
+    )
     trace[[length(trace) + 1]] <<- data.frame(c(as.list(x), row))
     if (is.finite(row$mse)) row$mse else penalty
   }

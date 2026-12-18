@@ -351,6 +351,12 @@ run_buffer_prepared <- function(p, y, radius, targets = NULL,
   if (res$status != 0) {
     raise_buffer_status(res$status, res$fold, res$size, radius, n)
   }
+  if (res$weak > 0) {
+    warn_weak_trend(res$weak_ev,
+      buffer_label(targets[res$weak], res$size[res$weak], radius, n),
+      buffered = TRUE
+    )
+  }
   pred <- res$pred
   dimnames(pred) <- list(rownames(y)[targets], colnames(y))
   # `method` (the strategy used) is read only by the tests and benchmarks.
@@ -414,6 +420,9 @@ run_prepared <- function(p, y, folds, return_cov = FALSE) {
   if (res$status != 0) {
     f <- if (res$fold > 0) labels[res$fold] else NA
     raise_status(res$status, f, nrow(y), 0)
+  }
+  if (res$weak > 0) {
+    warn_weak_trend(res$weak_ev, paste("Fold", labels[res$weak]))
   }
   pred <- res$pred
   dimnames(pred) <- dimnames(y)
@@ -629,13 +638,32 @@ err_singular <- function(f, label = paste("Fold", f), region = "fold") {
   )
 }
 
-# Errors of buffered leave-one-out, naming the point (row number) and its
-# hold-out set.
-raise_buffer_status <- function(status, i, m, radius, n) {
-  label <- paste0(
+# A hold-out set of more than one point whose identifiability criterion
+# (`ev`, see ?kcv_cov, "Trend checks") lies between the error cutoff and
+# 1e-9 (weak_tol in src/engine.cpp); see ?fastkcv, "Ill-conditioned
+# covariance matrices". Classed so that kcv_tune() can show it once.
+warn_weak_trend <- function(ev, label, buffered = FALSE) {
+  region <- if (buffered) "the buffer" else "this fold"
+  advice <- if (buffered) "a smaller radius" else "different folds"
+  warning(warningCondition(paste0(
+    label, ": the trend is barely identifiable from the data outside ",
+    region, " (criterion ", format(signif(ev, 2)), ", below 1e-9), so its ",
+    "predictions may be inaccurate. Use ", advice, " or a simpler trend."
+  ), class = "fastkcv_weak_trend"))
+}
+
+# Names point i (row number) of buffered leave-one-out and its hold-out set.
+buffer_label <- function(i, m, radius, n) {
+  paste0(
     "Point ", i, " (the buffer of radius ", format(radius), " holds out ",
     m, " of ", n, " observations)"
   )
+}
+
+# Errors of buffered leave-one-out, naming the point (row number) and its
+# hold-out set.
+raise_buffer_status <- function(status, i, m, radius, n) {
+  label <- buffer_label(i, m, radius, n)
   # Status 1 belongs to the prepare stage; 2 only for a modified prepared
   # object whose S fails the solve in compute_Qy().
   switch(status,
