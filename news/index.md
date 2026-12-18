@@ -2,6 +2,16 @@
 
 ## fastkcv (development version)
 
+- A fold or buffer of more than one observation whose removal leaves the
+  trend barely identifiable now gives a warning (in
+  [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md),
+  [`kcv_cov()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_cov.md),
+  [`kcv_run()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_prepare.md),
+  [`kcv_nugget()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget.md)
+  and
+  [`kcv_tune()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_tune.md)):
+  its predictions can be inaccurate even when the covariance matrix is
+  well conditioned.
 - Clearer names: `kcv()` is now
   [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)
   (spmodel also exports a `kcv()`), `kcv_engine()` is now
