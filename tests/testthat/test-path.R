@@ -1,9 +1,3 @@
-# The model of nugget ratio `eta`: the Nug row of `v` replaced or added.
-path_model <- function(v, eta) {
-  s <- v[v$model != "Nug", ]
-  gstat::vgm(eta * sum(s$psill), "Nug", 0, add.to = s)
-}
-
 test_that("every nugget value equals fastkcv() with that nugget", {
   eta <- c(0, 0.05, 0.3, 1)
   sim <- simulate_field(200, gstat::vgm(1, "Exp", 200), seed = 3)
@@ -28,7 +22,7 @@ test_that("every nugget value equals fastkcv() with that nugget", {
         cs[[2]], eta, beta = cs[[4]]), schemes[[sc]]))
       ref <- do.call(rbind, lapply(eta, function(e) {
         kcv_metrics(do.call(fastkcv, c(list(cs[[3]], ~ x + y, cs[[1]],
-          path_model(cs[[2]], e), beta = cs[[4]]), schemes[[sc]])))
+          with_nugget(cs[[2]], e), beta = cs[[4]]), schemes[[sc]])))
       }))
       lab <- paste(deparse(cs[[3]]), sc)
       expect_close(as.matrix(path[names(ref)]), as.matrix(ref), 1e-10,
@@ -39,7 +33,7 @@ test_that("every nugget value equals fastkcv() with that nugget", {
     }
   }
   # rcond is exact: 1 / kappa(C) in the 2-norm.
-  C <- covariance_matrix(path_model(m_nugsph, 0.3), meuse_xy())
+  C <- covariance_matrix(with_nugget(m_nugsph, 0.3), meuse_xy())
   expect_close(kcv_nugget(log(zinc) ~ 1, ~ x + y,
     meuse_df(), m_nugsph, 0.3)$rcond, 1 / kappa(C, exact = TRUE), 1e-10)
 })

@@ -44,10 +44,12 @@ reference:
       - kcv_rescale
   - title: Variogram tuning
     desc: >
-      Choose the nugget by cross-validation: score a model for many nugget
-      values in one call.
+      Choose variogram parameters by cross-validation instead of by fitting
+      the empirical variogram: score a model for many nugget values in one
+      call, or tune its range, nugget and smoothness.
     contents:
       - kcv_nugget
+      - kcv_tune
   - title: Precomputed covariance matrix
     desc: >
       For a covariance matrix that does not come from a gstat variogram model

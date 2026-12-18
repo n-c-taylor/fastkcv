@@ -70,8 +70,8 @@
 #' kcv_nugget(log(zinc) ~ 1, ~ x + y, meuse, model = v,
 #'   nugget = c(0.05, 0.2, 0.5), buffer = 300)[c("nugget", "rmse")]
 kcv_nugget <- function(formula, locations, data, model, nugget, nfold,
-                            folds = NULL, beta = NULL, buffer = NULL,
-                            targets = NULL) {
+                       folds = NULL, beta = NULL, buffer = NULL,
+                       targets = NULL) {
   inp <- kcv_inputs(formula, locations, data, model, beta)
   model <- inp$model
   inp <- inp$inp
@@ -81,35 +81,64 @@ kcv_nugget <- function(formula, locations, data, model, nugget, nfold,
       call. = FALSE
     )
   }
+  check_single(inp, "kcv_nugget()")
+  check_path_model(model)
+  scheme <- path_scheme(nfold, folds, buffer, targets, nrow(inp$y))
+  path <- nugget_path(inp, model, beta, scheme)
+  out <- do.call(rbind, lapply(nugget, path))
+  rownames(out) <- NULL
+  if (any(out$rcond > 0)) check_rcond(min(out$rcond[out$rcond > 0]))
+  attr(out, "best") <- out$nugget[which.min(out$rmse)[1]]
+  out
+}
+
+check_single <- function(inp, fun) {
   if (ncol(inp$y) > 1) {
-    stop("kcv_nugget() takes a single response.", call. = FALSE)
+    stop(fun, " takes a single response.", call. = FALSE)
   }
+}
+
+check_path_model <- function(model) {
   is_nug <- model$model == "Nug"
-  sill <- sum(model$psill[!is_nug])
-  if (sum(is_nug) > 1 || !(sill > 0)) {
+  if (sum(is_nug) > 1 || !(sum(model$psill[!is_nug]) > 0)) {
     stop("`model` needs a non-nugget component with a positive partial ",
       "sill and at most one Nug component: the `nugget` values are ratios ",
       "to the sum of the non-nugget partial sills.",
       call. = FALSE
     )
   }
-  y <- drop(inp$y)
-  n <- length(y)
-  buffered <- !is.null(buffer) || !is.null(targets)
-  if (buffered) {
+}
+
+# The hold-out scheme of kcv_nugget() and kcv_tune(), resolved once (random
+# folds are drawn here). `nfold` may be missing, as in fastkcv().
+path_scheme <- function(nfold, folds, buffer, targets, n) {
+  if (!is.null(buffer) || !is.null(targets)) {
     rows <- check_buffer_args(buffer, missing(nfold), folds, targets, n)
-    labels <- if (is.null(rows)) seq_len(n) else rows
-    advice <- "`targets` or a smaller `buffer`"
+    list(buffer = buffer, labels = if (is.null(rows)) seq_len(n) else rows)
   } else {
     fold <- resolve_folds(nfold, folds, n)
-    labels <- sort(unique(fold))
-    advice <- "more, smaller folds"
+    list(fold = fold, labels = sort(unique(fold)))
+  }
+}
+
+# Eigendecomposes the structured part of `model` once and returns a
+# function of the nugget ratio eta giving its one-row data.frame: `nugget`,
+# the kcv_metrics() columns, `sill_scale` and `rcond`. No rcond warning.
+nugget_path <- function(inp, model, beta, scheme) {
+  y <- drop(inp$y)
+  n <- length(y)
+  buffered <- !is.null(scheme$buffer)
+  labels <- scheme$labels
+  advice <- if (buffered) {
+    "`targets` or a smaller `buffer`"
+  } else {
+    "more, smaller folds"
   }
   check_memory(n, matrices = 3)
   sets <- if (buffered) {
-    buffer_sets_cpp(inp$coords, as.double(buffer), labels - 1L)
+    buffer_sets_cpp(inp$coords, as.double(scheme$buffer), labels - 1L)
   } else {
-    unname(split(seq_len(n) - 1L, match(fold, labels)))
+    unname(split(seq_len(n) - 1L, match(scheme$fold, labels)))
   }
   # Beside V: the sets, and for the largest set (m points) its rows of V,
   # Q[I, I], and the factor, inverse factor and inverse of Q[I, I].
@@ -119,6 +148,8 @@ kcv_nugget <- function(formula, locations, data, model, nugget, nfold,
     budget_after_factor(n)) {
     err_run_memory(advice)
   }
+  is_nug <- model$model == "Nug"
+  sill <- sum(model$psill[!is_nug])
   simple <- !is.null(beta)
   r <- if (simple) y - drop(inp$F %*% as.matrix(beta)) else y
   e <- do.call(prepare_eigen_cpp, c(
@@ -126,13 +157,14 @@ kcv_nugget <- function(formula, locations, data, model, nugget, nfold,
     list(U = trend_basis(inp$F, beta), y = r, simple = simple, sets = sets)
   ))
   if (buffered && e$status %in% 3:4) {
-    raise_buffer_status(e$status, labels[e$fold], size[e$fold], buffer, n)
+    raise_buffer_status(e$status, labels[e$fold], size[e$fold],
+      scheme$buffer, n)
   }
   if (e$status != 0) raise_status(e$status, labels[e$fold], n, matrices = 3)
   l <- e$values # ascending
   obs <- if (buffered) y[labels] else y
   scored <- if (buffered) labels - 1L else integer(0)
-  out <- do.call(rbind, lapply(nugget, function(eta) {
+  function(eta) {
     g <- eta * sill
     res <- list(residual = NA_real_, var = NA_real_)
     rcond <- 0
@@ -144,9 +176,5 @@ kcv_nugget <- function(formula, locations, data, model, nugget, nfold,
     m <- kcv_metrics(data.frame(observed = obs, residual = res$residual,
       var1.var = res$var))
     cbind(nugget = eta, m, sill_scale = m$msdr, rcond = rcond)
-  }))
-  rownames(out) <- NULL
-  if (any(out$rcond > 0)) check_rcond(min(out$rcond[out$rcond > 0]))
-  attr(out, "best") <- out$nugget[which.min(out$rmse)[1]]
-  out
+  }
 }

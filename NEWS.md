@@ -14,6 +14,9 @@
   leave-one-out, k-fold or buffered leave-one-out for many nugget values
   from one eigendecomposition and returns the `kcv_metrics()` of each
   value.
+* New `kcv_tune()` chooses the range, nugget and `kappa` of a variogram
+  model by minimizing the mean squared cross-validation error, and
+  calibrates its sill.
 * Preparing the factorization is faster at large n: the covariance matrix
   is built with less work per pair and fewer passes over memory.
   `"Mat"` and `"Ste"` models with `kappa` 0.5, 1.5 or 2.5 use closed forms

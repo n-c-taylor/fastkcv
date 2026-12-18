@@ -155,6 +155,14 @@
 #' \eqn{10^{-3}} just below it. Such matrices typically come from a
 #' Gaussian (or another very smooth) model without a nugget, or from nearly
 #' coincident locations; a small nugget usually restores the accuracy.
+#'
+#' @section Cross-validation error of a fitted model:
+#' Every fold uses `model` as given: the variogram is treated as known and
+#' is not refitted without the held-out observations. When it was fitted
+#' to the same data (by [gstat::fit.variogram()] or [kcv_tune()]), the
+#' held-out observations helped choose it, so the cross-validation error
+#' is optimistic as an estimate of the error of fitting and kriging at new
+#' locations.
 #' @export
 #' @examples
 #' library(sp)

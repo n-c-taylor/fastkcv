@@ -76,6 +76,8 @@ kcv_metrics(kcv_run(p, buffer = 300))
 **Variogram tuning**
 
 * `kcv_nugget()`: cross-validate a model for many nugget values at once.
+* `kcv_tune()`: choose the range, nugget and smoothness of a model by
+  cross-validation.
 
 **Precomputed covariance matrix**
 
@@ -100,7 +102,8 @@ variograms are not supported and give an error. Coordinates must be
 projected (planar, in the units of the variogram range): `sf` and `sp`
 objects with a geographic CRS give an error, while data.frame coordinates
 and objects without a CRS are used as given. The variogram is not refitted
-in each fold. Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at
+in each fold, which makes the error optimistic for a fitted model
+(see `?fastkcv`). Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at
 n = 20,000), checked before anything is allocated.
 
 ## Related packages
