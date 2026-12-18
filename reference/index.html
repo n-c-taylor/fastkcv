@@ -118,7 +118,7 @@
       </dl></div><div class="section level2">
       <h2 id="variogram-tuning">Variogram tuning<a class="anchor" aria-label="anchor" href="#variogram-tuning"></a></h2>
 
-      <div class="section-desc"><p>Choose the nugget by cross-validation: score a model for many nugget values in one call.</p></div>
+      <div class="section-desc"><p>Choose variogram parameters by cross-validation instead of by fitting the empirical variogram: score a model for many nugget values in one call, or tune its range, nugget and smoothness.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -131,6 +131,13 @@
 
         </dt>
         <dd>Compare nugget values by cross-validation</dd>
+
+        <dt>
+
+          <code><a href="kcv_tune.html">kcv_tune()</a></code>
+
+        </dt>
+        <dd>Tune a variogram model by cross-validation</dd>
       </dl></div><div class="section level2">
       <h2 id="precomputed-covariance-matrix">Precomputed covariance matrix<a class="anchor" aria-label="anchor" href="#precomputed-covariance-matrix"></a></h2>
 

@@ -274,6 +274,17 @@ the leave-one-out RMSE above that threshold and reached
 Gaussian (or another very smooth) model without a nugget, or from nearly
 coincident locations; a small nugget usually restores the accuracy.</p>
     </div>
+    <div class="section level2">
+    <h2 id="cross-validation-error-of-a-fitted-model">Cross-validation error of a fitted model<a class="anchor" aria-label="anchor" href="#cross-validation-error-of-a-fitted-model"></a></h2>
+
+
+<p>Every fold uses <code>model</code> as given: the variogram is treated as known and
+is not refitted without the held-out observations. When it was fitted
+to the same data (by <code><a href="https://r-spatial.github.io/gstat/reference/fit.variogram.html" class="external-link">gstat::fit.variogram()</a></code> or <code><a href="kcv_tune.html">kcv_tune()</a></code>), the
+held-out observations helped choose it, so the cross-validation error
+is optimistic as an estimate of the error of fitting and kriging at new
+locations.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

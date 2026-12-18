@@ -95,6 +95,9 @@ kcv_metrics(kcv_run(p, buffer = 300))
 
 - [`kcv_nugget()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget.md):
   cross-validate a model for many nugget values at once.
+- [`kcv_tune()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_tune.md):
+  choose the range, nugget and smoothness of a model by
+  cross-validation.
 
 **Precomputed covariance matrix**
 
@@ -124,8 +127,11 @@ variograms are not supported and give an error. Coordinates must be
 projected (planar, in the units of the variogram range): `sf` and `sp`
 objects with a geographic CRS give an error, while data.frame
 coordinates and objects without a CRS are used as given. The variogram
-is not refitted in each fold. Memory is one n x n matrix (8 n^2 bytes,
-3.2 GB at n = 20,000), checked before anything is allocated.
+is not refitted in each fold, which makes the error optimistic for a
+fitted model (see
+[`?fastkcv`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md)).
+Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked
+before anything is allocated.
 
 ## Related packages
 
@@ -202,11 +208,14 @@ without a new factorization.
 
 ## Variogram tuning
 
-Choose the nugget by cross-validation: score a model for many nugget
-values in one call.
+Choose variogram parameters by cross-validation instead of by fitting
+the empirical variogram: score a model for many nugget values in one
+call, or tune its range, nugget and smoothness.
 
 - [`kcv_nugget()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget.md)
   : Compare nugget values by cross-validation
+- [`kcv_tune()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_tune.md)
+  : Tune a variogram model by cross-validation
 
 ## Precomputed covariance matrix
 

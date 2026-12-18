@@ -133,6 +133,8 @@
 <ul>
 <li>
 <code><a href="reference/kcv_nugget.html">kcv_nugget()</a></code>: cross-validate a model for many nugget values at once.</li>
+<li>
+<code><a href="reference/kcv_tune.html">kcv_tune()</a></code>: choose the range, nugget and smoothness of a model by cross-validation.</li>
 </ul>
 <p><strong>Precomputed covariance matrix</strong></p>
 <ul>
@@ -148,7 +150,7 @@
 <div class="section level2">
 <h2 id="scope">Scope<a class="anchor" aria-label="anchor" href="#scope"></a>
 </h2>
-<p>The common gstat variogram models (the list is in <code><a href="reference/fastkcv.html">?fastkcv</a></code>), nested sums of them and 2D geometric anisotropy, with simple, ordinary and universal kriging. Global kriging only: each prediction uses all observations that are not held out, not a local neighborhood. Local neighborhoods (<code>nmax</code>, <code>nmin</code>, <code>maxdist</code>), block kriging and unbounded variograms are not supported and give an error. Coordinates must be projected (planar, in the units of the variogram range): <code>sf</code> and <code>sp</code> objects with a geographic CRS give an error, while data.frame coordinates and objects without a CRS are used as given. The variogram is not refitted in each fold. Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before anything is allocated.</p>
+<p>The common gstat variogram models (the list is in <code><a href="reference/fastkcv.html">?fastkcv</a></code>), nested sums of them and 2D geometric anisotropy, with simple, ordinary and universal kriging. Global kriging only: each prediction uses all observations that are not held out, not a local neighborhood. Local neighborhoods (<code>nmax</code>, <code>nmin</code>, <code>maxdist</code>), block kriging and unbounded variograms are not supported and give an error. Coordinates must be projected (planar, in the units of the variogram range): <code>sf</code> and <code>sp</code> objects with a geographic CRS give an error, while data.frame coordinates and objects without a CRS are used as given. The variogram is not refitted in each fold, which makes the error optimistic for a fitted model (see <code><a href="reference/fastkcv.html">?fastkcv</a></code>). Memory is one n x n matrix (8 n^2 bytes, 3.2 GB at n = 20,000), checked before anything is allocated.</p>
 </div>
 <div class="section level2">
 <h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>

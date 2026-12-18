@@ -58,11 +58,14 @@ without a new factorization.
 
 ## Variogram tuning
 
-Choose the nugget by cross-validation: score a model for many nugget
-values in one call.
+Choose variogram parameters by cross-validation instead of by fitting
+the empirical variogram: score a model for many nugget values in one
+call, or tune its range, nugget and smoothness.
 
 - [`kcv_nugget()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget.md)
   : Compare nugget values by cross-validation
+- [`kcv_tune()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_tune.md)
+  : Tune a variogram model by cross-validation
 
 ## Precomputed covariance matrix
 
