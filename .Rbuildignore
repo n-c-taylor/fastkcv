@@ -1,8 +1,9 @@
 ^LICENSE\.md$
 ^\.github$
 ^inst/bench$
-^CLAUDE\.md$
+^(AGENTS|CLAUDE|GEMINI)\.md$
 ^notes$
+^out$
 ^doc$
 ^Meta$
 ^.*\.Rproj$
