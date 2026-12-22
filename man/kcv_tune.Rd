@@ -54,7 +54,9 @@ Cannot be combined with \code{nfold} or \code{folds}.}
 \item{lower, upper}{Named vectors of bounds for some of the parameters
 in \code{tune}, finite and greater than 0, with \code{lower < upper}. Defaults:
 \code{range} 0.1 to 10 (the factor), \code{nugget} 1e-4 to 10 (the ratio),
-\code{kappa} 0.1 to 5.}
+\code{kappa} 0.1 to 5. When tuning the nugget, the search also tries
+zero separately unless you supply a lower bound for \code{nugget}.
+A fixed nugget stays at its original ratio.}
 }
 \value{
 A list with
@@ -79,7 +81,7 @@ leave-one-out, as in \code{\link[=fastkcv]{fastkcv()}}. The sill is then calibra
 the kriging variances match the cross-validation errors on average.
 }
 \details{
-The parameters in \code{tune} are searched on the log scale within \code{lower}
+Positive parameters in \code{tune} are searched on the log scale within \code{lower}
 and \code{upper}: \code{"range"} is one factor that multiplies every non-nugget
 range of \code{model} (ratios of nested ranges and the anisotropy are kept),
 \code{"kappa"} is the \code{kappa} of the single \code{Mat} or \code{Ste} component, and
@@ -91,12 +93,14 @@ parameter (the nugget along the path, or the only other one) is
 searched at five points spread over its bounds and at its start value,
 then by \code{\link[stats:optimize]{stats::optimize()}} around the best of them; two other
 parameters are searched by \code{\link[stats:optim]{stats::optim()}} (\code{"L-BFGS-B"}) from their
-start values. The start model is evaluated first
-and kept if nothing better is found, so the returned value is never
-above that of \code{model}. A value of the parameters that cannot be
-cross-validated (a covariance matrix that is not numerically positive
-definite, for example a Gaussian model without a nugget at a long
-range) gets \code{NA} in the trace and is avoided.
+start values clipped to the bounds. If this fails, the search tries
+the lower bounds for both parameters.
+
+The first trace row records the start model, even outside the bounds.
+If it can be scored and meets the bounds, the returned error is at
+most its error. A numerically singular model gets an \code{NA} score, so
+the search can continue even if the start model fails. If no model
+tried within the bounds can be scored, the search stops with an error.
 
 The mean squared error does not depend on the sill, so every partial
 sill of the best model is finally multiplied by its \code{msdr} (see

@@ -8,7 +8,7 @@
 #' leave-one-out, as in [fastkcv()]. The sill is then calibrated so that
 #' the kriging variances match the cross-validation errors on average.
 #'
-#' The parameters in `tune` are searched on the log scale within `lower`
+#' Positive parameters in `tune` are searched on the log scale within `lower`
 #' and `upper`: `"range"` is one factor that multiplies every non-nugget
 #' range of `model` (ratios of nested ranges and the anisotropy are kept),
 #' `"kappa"` is the `kappa` of the single `Mat` or `Ste` component, and
@@ -20,12 +20,14 @@
 #' searched at five points spread over its bounds and at its start value,
 #' then by [stats::optimize()] around the best of them; two other
 #' parameters are searched by [stats::optim()] (`"L-BFGS-B"`) from their
-#' start values. The start model is evaluated first
-#' and kept if nothing better is found, so the returned value is never
-#' above that of `model`. A value of the parameters that cannot be
-#' cross-validated (a covariance matrix that is not numerically positive
-#' definite, for example a Gaussian model without a nugget at a long
-#' range) gets `NA` in the trace and is avoided.
+#' start values clipped to the bounds. If this fails, the search tries
+#' the lower bounds for both parameters.
+#'
+#' The first trace row records the start model, even outside the bounds.
+#' If it can be scored and meets the bounds, the returned error is at
+#' most its error. A numerically singular model gets an `NA` score, so
+#' the search can continue even if the start model fails. If no model
+#' tried within the bounds can be scored, the search stops with an error.
 #'
 #' The mean squared error does not depend on the sill, so every partial
 #' sill of the best model is finally multiplied by its `msdr` (see
@@ -62,7 +64,9 @@
 #' @param lower,upper Named vectors of bounds for some of the parameters
 #'   in `tune`, finite and greater than 0, with `lower < upper`. Defaults:
 #'   `range` 0.1 to 10 (the factor), `nugget` 1e-4 to 10 (the ratio),
-#'   `kappa` 0.1 to 5.
+#'   `kappa` 0.1 to 5. When tuning the nugget, the search also tries
+#'   zero separately unless you supply a lower bound for `nugget`.
+#'   A fixed nugget stays at its original ratio.
 #' @return A list with
 #'   * `model`: the tuned model, with its sill calibrated, ready for
 #'     [fastkcv()] or [gstat::krige()];
@@ -95,7 +99,8 @@ kcv_tune <- function(formula, locations, data, model,
   inp <- inp$inp
   check_single(inp, "kcv_tune()")
   tune <- check_tune(tune, model)
-  bounds <- log(tune_bounds(tune, lower, upper))
+  bounds <- tune_bounds(tune, lower, upper)
+  try_zero <- !"nugget" %in% names(lower)
   scheme <- path_scheme(nfold, folds, buffer, NULL, nrow(inp$y))
   nug <- "nugget" %in% tune
   outer <- setdiff(tune, "nugget")
@@ -107,7 +112,7 @@ kcv_tune <- function(formula, locations, data, model,
   # rcond is checked.
   old <- options(fastkcv.rcond_warn = 0)
   on.exit(options(old))
-  exact <- function(m) {
+  exact <- function(m) tryCatch({
     p <- kcv_factor(inp, m, NULL)
     cv <- if (is.null(scheme$buffer)) {
       run_scheme(p, inp, scheme$fold, NULL, NULL, NULL, FALSE)
@@ -116,44 +121,64 @@ kcv_tune <- function(formula, locations, data, model,
     }
     met <- kcv_metrics(cv)
     data.frame(mse = met$rmse^2, sill_scale = met$msdr, rcond = p$rcond)
-  }
+  }, fastkcv_numerical = function(e) {
+    data.frame(mse = NA_real_, sill_scale = NA_real_, rcond = NA_real_)
+  })
   eta <- sum(model$psill[is_nug]) / sum(model$psill[!is_nug])
-  trace <- list(data.frame(c(
-    as.list(start), if (nug) list(nugget = eta), exact(model)
-  )))
-  # A failed evaluation counts as ten times the start value, finite so
-  # that L-BFGS-B's finite differences stay finite.
-  penalty <- 10 * trace[[1]]$mse
-  # The weak-trend warning depends on the folds only, so the start model
-  # has already given it.
-  evaluate <- function(lx) {
-    x <- stats::setNames(exp(lx), outer)
+  initial <- c(start, if (nug) c(nugget = eta))
+  feasible <- initial >= bounds[1, ] & initial <= bounds[2, ]
+  if (nug && try_zero && eta == 0) feasible["nugget"] <- TRUE
+
+  # A singular start may fail before the first weak-trend warning.
+  warned <- FALSE
+  warn_once <- function(w) {
+    if (warned) invokeRestart("muffleWarning")
+    warned <<- TRUE
+  }
+  first <- withCallingHandlers(exact(model), fastkcv_weak_trend = warn_once)
+  trace <- list(data.frame(c(as.list(initial), first)))
+  evaluate <- function(x) {
+    names(x) <- outer
     m <- tune_model(model, x)
     row <- withCallingHandlers(
       if (nug) {
-        tune_nugget(nugget_path(inp, m, NULL, scheme), bounds[, "nugget"], eta)
+        tune_nugget(nugget_path(inp, m, NULL, scheme), bounds[, "nugget"],
+          eta, try_zero)
       } else {
-        tryCatch(exact(m), error = function(e) {
-          data.frame(mse = NA_real_, sill_scale = NA_real_, rcond = NA_real_)
-        })
+        exact(m)
       },
-      fastkcv_weak_trend = function(w) invokeRestart("muffleWarning")
+      fastkcv_weak_trend = warn_once
     )
     trace[[length(trace) + 1]] <<- data.frame(c(as.list(x), row))
-    if (is.finite(row$mse)) row$mse else penalty
+    row$mse
   }
   if (length(outer) == 0) {
     evaluate(numeric(0))
   } else if (length(outer) == 1) {
-    search_1d(evaluate, bounds[, outer], log(start))
+    search_1d(evaluate, bounds[, outer], start)
   } else {
-    stats::optim(pmin(pmax(log(start), bounds[1, outer]), bounds[2, outer]),
-      evaluate,
-      method = "L-BFGS-B", lower = bounds[1, outer], upper = bounds[2, outer]
-    )
+    lo <- bounds[1, outer]
+    hi <- bounds[2, outer]
+    seed <- pmin(pmax(start, lo), hi)
+    score <- if (!nug && all(feasible)) first$mse else evaluate(seed)
+    if (!is.finite(score) && any(seed != lo)) {
+      seed <- lo
+      score <- evaluate(seed)
+    }
+    if (is.finite(score)) {
+      stats::optim(log(seed), penalized(function(lx) {
+        evaluate(pmin(pmax(exp(lx), lo), hi))
+      }, score), method = "L-BFGS-B", lower = log(lo), upper = log(hi))
+    }
   }
   trace <- do.call(rbind, trace)
-  b <- which.min(trace$mse)
+  eligible <- is.finite(trace$mse)
+  eligible[1] <- eligible[1] && all(feasible)
+  if (!any(eligible)) {
+    stop("No model tried within the bounds could be cross-validated.",
+      call. = FALSE)
+  }
+  b <- which(eligible)[which.min(trace$mse[eligible])]
   best <- model
   if (b > 1) {
     best <- tune_model(model, unlist(trace[b, outer, drop = FALSE]))
@@ -229,26 +254,52 @@ with_nugget <- function(model, eta) {
   gstat::vgm(eta * sum(s$psill), "Nug", 0, add.to = s)
 }
 
-# The best nugget ratio of `path` (from nugget_path()) within log bounds
-# `lb`, starting from ratio `eta`: its row, reduced to the trace columns.
-tune_nugget <- function(path, lb, eta) {
+# Zero is a separate candidate outside the positive log-scale search.
+tune_nugget <- function(path, bounds, eta, try_zero) {
   best <- NULL
-  search_1d(function(le) {
-    r <- path(exp(le))
-    if (is.null(best) || isTRUE(r$rmse < best$rmse)) best <<- r
-    if (is.finite(r$rmse)) r$rmse^2 else .Machine$double.xmax
-  }, lb, log(eta))
+  score <- function(x) {
+    r <- path(x)
+    if (is.finite(r$rmse) && (is.null(best) || r$rmse < best$rmse)) {
+      best <<- r
+    }
+    r$rmse^2
+  }
+  if (try_zero) score(0)
+  search_1d(score, bounds, eta)
+  if (is.null(best)) {
+    return(data.frame(nugget = NA_real_, mse = NA_real_,
+      sill_scale = NA_real_, rcond = NA_real_))
+  }
   data.frame(nugget = best$nugget, mse = best$rmse^2,
     sill_scale = best$sill_scale, rcond = best$rcond)
 }
 
-# Minimizes `f` over the interval `lb`: first at 5 points spread over it
-# and at `x0` (the start, if inside), so that a basin missed by a golden
-# section search from the ends is still found, then by optimize() between
-# the neighbors of the best of them.
-search_1d <- function(f, lb, x0) {
-  x <- sort(unique(c(seq(lb[1], lb[2], length.out = 5),
-    x0[is.finite(x0) & x0 > lb[1] & x0 < lb[2]])))
-  i <- which.min(vapply(x, f, 0))
-  stats::optimize(f, x[c(max(i - 1, 1), min(i + 1, length(x)))])
+# Give the optimizer a finite value worse than its seed on failure.
+# The trace keeps the actual score, never the penalty.
+penalized <- function(f, seed) {
+  penalty <- min(.Machine$double.xmax, seed + max(1, abs(seed)))
+  function(x) {
+    value <- f(x)
+    if (is.finite(value)) value else penalty
+  }
+}
+
+# Refine the best finite grid point between its neighbors on the log scale.
+search_1d <- function(f, bounds, start) {
+  lo <- bounds[1]
+  hi <- bounds[2]
+  # Distinct ratios can round to the same log value at a boundary.
+  grid <- seq(log(lo), log(hi), length.out = 5)
+  x <- sort(unique(c(grid, log(start[start > lo & start < hi]))))
+  evaluate <- function(lx) {
+    if (lx <= log(lo)) return(f(lo))
+    if (lx >= log(hi)) return(f(hi))
+    f(exp(lx))
+  }
+  scores <- vapply(x, evaluate, 0)
+  scores[!is.finite(scores)] <- NA_real_
+  i <- which.min(scores)
+  if (!length(i) || length(x) == 1) return(NULL)
+  interval <- x[c(max(i - 1, 1), min(i + 1, length(x)))]
+  stats::optimize(penalized(evaluate, scores[i]), interval)
 }

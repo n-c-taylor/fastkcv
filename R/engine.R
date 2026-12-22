@@ -558,12 +558,16 @@ budget_after_factor <- function(n, matrices = 1) {
 }
 
 # Error conditions shared by the C++ and R engines.
+# Tuning can skip a singular model, but input and resource errors must stop it.
+err_numerical <- function(...) {
+  stop(errorCondition(paste0(...), class = "fastkcv_numerical"))
+}
+
 err_not_pd <- function() {
-  stop(
+  err_numerical(
     "The covariance matrix is not positive definite (Cholesky failed). ",
     "This usually means duplicate or near-duplicate locations, or a ",
-    "Gaussian model without nugget; consider adding a small nugget.",
-    call. = FALSE
+    "Gaussian model without nugget; consider adding a small nugget."
   )
 }
 
@@ -599,11 +603,10 @@ err_rank_deficient <- function(cols, cond, uses_coords) {
 # precision. Since cond(U'C^-1 U) <= cond(C), this means C is too
 # ill-conditioned, not that the trend is badly scaled.
 err_trend_singular <- function() {
-  stop(
+  err_numerical(
     "The generalized least squares matrix F'C^-1 F of the trend is ",
     "numerically singular, so the trend cannot be estimated: the ",
-    "covariance matrix is too ill-conditioned. Consider adding a nugget.",
-    call. = FALSE
+    "covariance matrix is too ill-conditioned. Consider adding a nugget."
   )
 }
 
@@ -631,10 +634,9 @@ err_unidentifiable <- function(f, label = paste("Fold", f),
 }
 
 err_singular <- function(f, label = paste("Fold", f), region = "fold") {
-  stop(
+  err_numerical(
     label, ": the matrix Q[I, I] is numerically singular, so this ",
-    region, " cannot be predicted from the remaining data.",
-    call. = FALSE
+    region, " cannot be predicted from the remaining data."
   )
 }
 
