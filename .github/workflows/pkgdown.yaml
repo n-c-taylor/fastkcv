@@ -3,6 +3,17 @@
 on:
   push:
     branches: [main, master]
+    paths:
+      - 'README.md'
+      - 'NEWS.md'
+      - 'LICENSE*'
+      - 'DESCRIPTION'
+      - 'NAMESPACE'
+      - 'man/**'
+      - 'vignettes/**'
+      - '_pkgdown.yml'
+      - 'pkgdown/**'
+      - '.github/workflows/pkgdown.yaml'
   release:
     types: [published]
   workflow_dispatch:
