@@ -134,7 +134,9 @@ Cannot be combined with <code>nfold</code> or <code>folds</code>.</p></dd>
 <dd><p>Named vectors of bounds for some of the parameters
 in <code>tune</code>, finite and greater than 0, with <code>lower &lt; upper</code>. Defaults:
 <code>range</code> 0.1 to 10 (the factor), <code>nugget</code> 1e-4 to 10 (the ratio),
-<code>kappa</code> 0.1 to 5.</p></dd>
+<code>kappa</code> 0.1 to 5. When tuning the nugget, the search also tries
+zero separately unless you supply a lower bound for <code>nugget</code>.
+A fixed nugget stays at its original ratio.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -150,7 +152,7 @@ it).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The parameters in <code>tune</code> are searched on the log scale within <code>lower</code>
+    <p>Positive parameters in <code>tune</code> are searched on the log scale within <code>lower</code>
 and <code>upper</code>: <code>"range"</code> is one factor that multiplies every non-nugget
 range of <code>model</code> (ratios of nested ranges and the anisotropy are kept),
 <code>"kappa"</code> is the <code>kappa</code> of the single <code>Mat</code> or <code>Ste</code> component, and
@@ -162,12 +164,13 @@ parameter (the nugget along the path, or the only other one) is
 searched at five points spread over its bounds and at its start value,
 then by <code><a href="https://rdrr.io/r/stats/optimize.html" class="external-link">stats::optimize()</a></code> around the best of them; two other
 parameters are searched by <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optim()</a></code> (<code>"L-BFGS-B"</code>) from their
-start values. The start model is evaluated first
-and kept if nothing better is found, so the returned value is never
-above that of <code>model</code>. A value of the parameters that cannot be
-cross-validated (a covariance matrix that is not numerically positive
-definite, for example a Gaussian model without a nugget at a long
-range) gets <code>NA</code> in the trace and is avoided.</p>
+start values clipped to the bounds. If this fails, the search tries
+the lower bounds for both parameters.</p>
+<p>The first trace row records the start model, even outside the bounds.
+If it can be scored and meets the bounds, the returned error is at
+most its error. A numerically singular model gets an <code>NA</code> score, so
+the search can continue even if the start model fails. If no model
+tried within the bounds can be scored, the search stops with an error.</p>
 <p>The mean squared error does not depend on the sill, so every partial
 sill of the best model is finally multiplied by its <code>msdr</code> (see
 <code><a href="kcv_rescale.html">kcv_rescale()</a></code>), which makes the mean squared z-score of the returned

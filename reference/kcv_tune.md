@@ -87,7 +87,10 @@ kcv_tune(
 
   Named vectors of bounds for some of the parameters in `tune`, finite
   and greater than 0, with `lower < upper`. Defaults: `range` 0.1 to 10
-  (the factor), `nugget` 1e-4 to 10 (the ratio), `kappa` 0.1 to 5.
+  (the factor), `nugget` 1e-4 to 10 (the ratio), `kappa` 0.1 to 5. When
+  tuning the nugget, the search also tries zero separately unless you
+  supply a lower bound for `nugget`. A fixed nugget stays at its
+  original ratio.
 
 ## Value
 
@@ -110,11 +113,12 @@ A list with
 
 ## Details
 
-The parameters in `tune` are searched on the log scale within `lower`
-and `upper`: `"range"` is one factor that multiplies every non-nugget
-range of `model` (ratios of nested ranges and the anisotropy are kept),
-`"kappa"` is the `kappa` of the single `Mat` or `Ste` component, and
-`"nugget"` is the nugget as a ratio to the structured sill, as in
+Positive parameters in `tune` are searched on the log scale within
+`lower` and `upper`: `"range"` is one factor that multiplies every
+non-nugget range of `model` (ratios of nested ranges and the anisotropy
+are kept), `"kappa"` is the `kappa` of the single `Mat` or `Ste`
+component, and `"nugget"` is the nugget as a ratio to the structured
+sill, as in
 [`kcv_nugget()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_nugget.md).
 With `"nugget"`, each value of the other parameters takes one
 eigendecomposition, along which the nugget is optimized; without it,
@@ -125,12 +129,14 @@ searched at five points spread over its bounds and at its start value,
 then by [`stats::optimize()`](https://rdrr.io/r/stats/optimize.html)
 around the best of them; two other parameters are searched by
 [`stats::optim()`](https://rdrr.io/r/stats/optim.html) (`"L-BFGS-B"`)
-from their start values. The start model is evaluated first and kept if
-nothing better is found, so the returned value is never above that of
-`model`. A value of the parameters that cannot be cross-validated (a
-covariance matrix that is not numerically positive definite, for example
-a Gaussian model without a nugget at a long range) gets `NA` in the
-trace and is avoided.
+from their start values clipped to the bounds. If this fails, the search
+tries the lower bounds for both parameters.
+
+The first trace row records the start model, even outside the bounds. If
+it can be scored and meets the bounds, the returned error is at most its
+error. A numerically singular model gets an `NA` score, so the search
+can continue even if the start model fails. If no model tried within the
+bounds can be scored, the search stops with an error.
 
 The mean squared error does not depend on the sill, so every partial
 sill of the best model is finally multiplied by its `msdr` (see

@@ -2,6 +2,10 @@
 
 ## fastkcv (development version)
 
+- [`kcv_tune()`](https://n-c-taylor.github.io/fastkcv/reference/kcv_tune.md)
+  respects parameter bounds even when the starting model is outside
+  them, tries a zero nugget unless a positive lower bound excludes it,
+  and can recover from a numerically singular starting model.
 - A fold or buffer of more than one observation whose removal leaves the
   trend barely identifiable now gives a warning (in
   [`fastkcv()`](https://n-c-taylor.github.io/fastkcv/reference/fastkcv.md),
